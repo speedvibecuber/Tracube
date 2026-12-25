@@ -2,6 +2,21 @@ import { test, expect, type Page } from "@playwright/test";
 import { setup, pll } from "../src/cube";
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).click();
+async function wavePosition(p: Page) {
+  return p
+    .locator(".waves path")
+    .first()
+    .evaluate((el) => (el as SVGPathElement).getPointAtLength(0).y);
+}
+
+async function expectStillWaves(p: Page) {
+  const pos = await wavePosition(p);
+  await p.evaluate(async () => {
+    for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
+  });
+  expect(await wavePosition(p)).toBe(pos);
+}
+
 async function turns(p: Page, seq: string[]) {
   for (const m of seq) {
     for (let i = 0; i < (m.endsWith("2") ? 2 : 1); i++)
@@ -51,7 +66,10 @@ test("PLL T correction, live moves, replay, repeated case and isolation", async 
   await expect(p.locator(".alg")).toHaveText("B' " + setup.join(" "));
   await turns(p, ["B'", ...setup]);
   await expect(p.getByText(/Prêt ·/)).toBeVisible();
-  await turns(p, pll);
+  await turns(p, pll.slice(0, 1));
+  await expect(p.locator(".solving")).toBeVisible();
+  await expectStillWaves(p);
+  await turns(p, pll.slice(1));
   await expect(p.getByText("Validé")).toBeVisible();
   await click(p, "Revoir");
   await click(p, "Suivant");
@@ -214,4 +232,33 @@ test("Sillage defaults, decor preference and real session trend", async ({
   await p.locator(".trace").click();
   await expect(p.locator("h1")).toHaveText("Progression");
   await expect(p.locator(".history button")).toHaveCount(2);
+});
+
+test("Sillage flows, pauses during timing and follows motion preferences", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.goto("./");
+  const position = () => wavePosition(p);
+  const start = await position();
+  await expect.poll(position).not.toBe(start);
+  await p.keyboard.down("Space");
+  await expect(p.locator(".hold,.ready")).toBeVisible();
+  const frozen = await position();
+  await expect(p.locator(".ready")).toBeVisible();
+  await p.keyboard.up("Space");
+  await expect(p.locator(".running")).toBeVisible();
+  expect(await position()).toBe(frozen);
+  await p.keyboard.press("Space");
+  await expect.poll(position).not.toBe(frozen);
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await expectStillWaves(p);
+  const still = await position();
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(position).not.toBe(still);
+  await click(p, "Réglages");
+  await p.getByLabel("Animations", { exact: true }).uncheck();
+  await expectStillWaves(p);
+  await p.reload();
+  await expectStillWaves(p);
 });

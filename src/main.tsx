@@ -564,7 +564,7 @@ function App() {
           document.activeElement.blur();
       }}
     >
-      {prefs.waves && <Waves />}
+      {prefs.waves && <Waves paused={!motion || active || solving} />}
       {!topHidden && (
         <header>
           <a className="brand" href="#timer" aria-label="Tracube">
