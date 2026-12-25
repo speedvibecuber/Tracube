@@ -22,13 +22,14 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Guider le calibrage des six faces et tester les 24 orientations simulées avec une PLL T stricte.
 - [x] Comparer les durées du cube et du navigateur dans le replay et signaler les horodatages indisponibles ou incohérents.
 - [x] Étudier la reconnexion du pilote 3.0.2 et tester la reprise avec sélection manuelle après coupure simulée.
-- [ ] [Vérifier le GAN i4](GAN.md#fiche-gan-i4) sur matériel et noter le firmware.
-- [ ] [Vérifier le GAN i Carry 4](GAN.md#fiche-gan-i-carry-4) sur matériel et noter le firmware.
-- [ ] Valider sur les deux cubes le repère des faces et la fidélité des horloges avec une mesure indépendante.
+- [x] Confirmer les coups et le parcours PLL T sur le GAN i4 (retour du testeur).
+- [x] Régler la vue de calibrage de face avec 15° d’inclinaison et vérifier dans Chromium la réception de rafales simulées.
+- [ ] [Retester les mouvements rapides sur le GAN i4](GAN.md#mouvements-rapides) et relever le firmware. Seul ce modèle fait partie des essais matériels en cours.
+- [ ] Valider sur le i4 le recentrage, la reprise après coupure et la fidélité des horloges avec une mesure indépendante.
 
 ### Recette logicielle
 
-18 tests Vitest et 14 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+27 tests Vitest et 14 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 

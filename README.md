@@ -1,6 +1,6 @@
 # Tracube
 
-Chronomètre 3×3 et atelier PLL T pour Chrome sur ordinateur. L’application fonctionne en local, sans compte ni télémétrie. Voir [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md) et les [fiches GAN](GAN.md).
+Chronomètre 3×3 et atelier PLL T pour Chrome sur ordinateur. L’application fonctionne en local, sans compte ni télémétrie. Voir [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md) et la [fiche GAN i4](GAN.md).
 
 ## Accès public
 
@@ -16,7 +16,8 @@ Avec Node.js 24 et npm, exécuter `npm ci`, puis `npm run dev`. Ouvrir l’URL a
 
 - **Chrono** — Maintenir Espace pendant 300 ms, relâcher pour démarrer, appuyer pour arrêter. Échap annule. Le maintien et la touche se règlent dans les préférences. Le bouton + accepte une durée en secondes. Cliquer sur un temps pour appliquer +2 ou DNF ou le supprimer avec possibilité d’annuler.
 - **Entraînement** — Choisir le simulateur ou un GAN expérimental. Suivre la préparation depuis le cube résolu. Le premier mouvement après « Prêt » lance le chrono. Le dernier mouvement qui valide l’objectif l’arrête. Le délai avant le premier mouvement estime la réaction. Il est exclu du temps.
-- **Calibrage** — Après connexion d’un GAN, effectuer un quart de tour puis son inverse sur chacune des six faces. La séquence ne compte ni dans le mélange ni dans les temps. Pour essayer sans cube, choisir **Entraînement → Simulateur → Calibrer les faces**. Voir le [protocole de test](GAN.md#protocole-commun).
+- **Calibrage** — Tenir le GAN i4 face verte devant soi avec un peu de blanc visible en haut. Effectuer un quart de tour puis son inverse sur chacune des six faces. La séquence ne compte ni dans le mélange ni dans les temps. Pour essayer sans cube, choisir **Entraînement → Simulateur → Calibrer les faces**. Voir le [protocole de test](GAN.md#protocole-gan-i4).
+- **Mouvements rapides** — La réception ordonnée tolère les états décalés et les doublons. Les temps avec un coup récupéré pendant l’exécution ou des bornes de chronométrage incertaines restent hors records. Voir le [test des rafales sur le i4](GAN.md#mouvements-rapides).
 - **Simulateur** — Utiliser U, R, F, D, L et B, avec Maj pour un mouvement inverse. Deux quarts de tour dans le même sens valent un demi-tour. Les boutons à l’écran permettent aussi de saisir les mouvements. Une fois le cube résolu, choisir « Revoir » ou appuyer sur Entrée pour répéter.
 - **Bibliothèque** — Parcourir la solution de la permutation T, mouvement par mouvement. La cible est produite par inversion de la solution. Le moteur vérifie l’état des 54 facettes.
 - **Progression** — Les temps manuels et les exercices GAN sont séparés. Les simulations, les tentatives interrompues, les séquences refusées, les mouvements récupérés et les essais assistés restent hors des statistiques réelles. Un DNF compte dans la fenêtre. La meilleure et la pire valeur sont retirées des moyennes d’entraînement Ao5 et Ao12.

@@ -11,6 +11,7 @@ export type Sink = (e: SensorEvent) => void;
 export interface Adapter {
   close(): void;
   sync(): Promise<void>;
+  requestState?(): Promise<void>;
 }
 
 export class Simulator implements Adapter {
@@ -79,6 +80,9 @@ export async function connectGan(
     close() {
       subscription.unsubscribe();
       void cube.disconnect().catch(() => {});
+    },
+    async requestState() {
+      await cube.sendCubeCommand({ type: "REQUEST_FACELETS" });
     },
     async sync() {
       for (const type of [

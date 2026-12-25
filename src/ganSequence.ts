@@ -1,0 +1,154 @@
+import type { SensorEvent } from "./adapters";
+import { apply, faces, inverse, turn, validMove } from "./cube";
+import type { Attempt, Drill, Move } from "./training";
+
+type Packet = Extract<SensorEvent, { kind: "turn" | "state" }>;
+type Slot = { move?: Move; state?: string; at: number };
+export type Loss = "gap" | "mismatch" | "calibration";
+const quarterTurns = [...faces].flatMap((f) => [f, f + "'"]);
+
+function uniqueTurn(before: string, after: string) {
+  const matches = quarterTurns.filter((move) => turn(before, move) === after);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+// The driver handles GAN history. Match its moves and asynchronous snapshots
+// on the 8-bit counter before passing them to the strict drill state machine.
+export class GanSequence {
+  private slots = new Map<number, Slot>();
+  private probe?: ReturnType<typeof setTimeout>;
+  private timeout?: ReturnType<typeof setTimeout>;
+  private lastAt = 0;
+  private closed = false;
+
+  constructor(
+    private drill: Drill,
+    private save: (a: Attempt) => void,
+    private lost: (reason: Loss) => void,
+    private requestState: () => void,
+    private refresh: () => void,
+  ) {}
+
+  close() {
+    this.closed = true;
+    this.clearTimers();
+    this.slots.clear();
+  }
+
+  private clearTimers() {
+    clearTimeout(this.probe);
+    clearTimeout(this.timeout);
+    this.probe = this.timeout = undefined;
+  }
+
+  private fail(reason: Loss) {
+    this.close();
+    if (this.drill.synced) {
+      const row = this.drill.interrupt("lost");
+      if (row) this.save(row);
+    }
+    this.lost(reason);
+  }
+
+  receive(packet: Packet) {
+    const d = this.drill;
+    if (this.closed || !d.synced) return;
+    const serial = packet.kind === "turn" ? packet.event.serial : packet.serial;
+    // Manual confirmation has no counter until the first notification.
+    if (d.serial === undefined) {
+      d.serial = packet.kind === "turn" ? (serial + 255) % 256 : serial;
+    }
+    const distance = (serial - d.serial + 256) % 256;
+    if (distance > 127) return;
+    if (distance === 0) {
+      if (packet.kind === "state" && packet.state !== d.sensorState)
+        this.fail("mismatch");
+      return;
+    }
+    const slot = this.slots.get(serial) ?? { at: performance.now() };
+    if (packet.kind === "state") {
+      slot.state = packet.state;
+    } else if (!slot.move || slot.move.recovered) {
+      slot.move = packet.event;
+    }
+    this.slots.set(serial, slot);
+    this.drain();
+  }
+
+  private drain() {
+    const d = this.drill;
+    while (this.slots.size) {
+      const serial = (d.serial! + 1) % 256;
+      const slot = this.slots.get(serial);
+      // A late snapshot of position 255 may already carry counter 0.
+      if (serial === 0 && slot?.state === d.sensorState) {
+        delete slot.state;
+        if (!slot.move) {
+          this.slots.delete(serial);
+          if (!this.slots.size) return this.clearTimers();
+        }
+      }
+      if (!slot?.move) {
+        if (this.timeout === undefined) {
+          // A fresh snapshot can trigger the driver's own missing-move recovery.
+          this.probe = setTimeout(this.requestState, 650);
+          this.timeout = setTimeout(() => this.recover(serial), 1500);
+        }
+        return;
+      }
+      this.clearTimers();
+      this.slots.delete(serial);
+      const event = slot.move;
+      if (
+        !validMove(event.move) ||
+        (slot.state !== undefined &&
+          turn(d.sensorState, event.move) !== slot.state)
+      )
+        return this.fail("mismatch");
+      // Preserve the actual reception time when delivery had to be reordered.
+      const ordered =
+        event.at < this.lastAt
+          ? { ...event, receivedAt: event.at, at: this.lastAt }
+          : event;
+      this.lastAt = ordered.at;
+      const row = d.feed(ordered);
+      if (row) this.save(row);
+      if (!d.synced) return this.fail(d.calibration ? "calibration" : "gap");
+    }
+  }
+
+  private recover(serial: number) {
+    if (this.drill.calibration) return this.fail("calibration");
+    // A snapshot can cover later moves too. Undo only the known suffix.
+    // Stop at a second hole: several missing turns cannot be reconstructed safely.
+    const suffix: string[] = [];
+    let at = performance.now();
+    for (let offset = 0; offset < 127; offset++) {
+      const slot = this.slots.get((serial + offset) % 256);
+      if (offset > 0) {
+        if (!slot?.move || !validMove(slot.move.move)) break;
+        suffix.push(slot.move.move);
+      }
+      if (slot) at = Math.min(at, slot.at);
+      if (!slot?.state) continue;
+      const after = apply(inverse(suffix), slot.state);
+      const move = uniqueTurn(this.drill.sensorState, after);
+      if (!move) break;
+      this.slots.set(serial, {
+        at,
+        state: after,
+        move: {
+          move,
+          serial,
+          at: Math.max(this.lastAt, at),
+          cubeMs: null,
+          recovered: true,
+        },
+      });
+      this.drain();
+      this.refresh();
+      return;
+    }
+    this.fail("gap");
+  }
+}

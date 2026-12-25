@@ -386,7 +386,7 @@ test("six faces in the simulator, wrong move and a fresh start without a solve",
   await expect(p.getByTitle("Historique")).toContainText("0 temps");
 });
 
-test("GAN fixture calibrates a rotated sensor frame, compares clocks and reconnects after interruption", async ({
+test("GAN i4 fixture handles gyro, burst snapshots, replay and reconnect", async ({
   page: p,
 }) => {
   await p.addInitScript(() =>
@@ -403,17 +403,18 @@ test("GAN fixture calibrates a rotated sensor frame, compares clocks and reconne
       let stamp=0;
       window.addEventListener("fixture",({detail:seq})=>{
         for(const move of seq){
-          if(move.length === 54) next?.({type:"FACELETS",serial,facelets:move});
+          if(typeof move === "object") next?.(move);
+          else if(move.length === 54) next?.({type:"FACELETS",serial,facelets:move});
           else if(move==="disconnect") next?.({type:"DISCONNECT"});
           else next?.({type:"MOVE",move,serial:++serial%256,cubeTimestamp:stamp+=110,localTimestamp:stamp});
         }
       });
       return {
         events$:{subscribe(observer){next=observer.next;return {unsubscribe(){next=null}}}},
-        deviceName:"GAN test",
+        deviceName:"GAN i4 test",
         async sendCubeCommand({type}){
           if(type==="REQUEST_FACELETS") next({type:"FACELETS",serial,facelets:"${solved}"});
-          if(type==="REQUEST_HARDWARE") next({type:"HARDWARE",hardwareName:"GAN test",softwareVersion:"fixture"});
+          if(type==="REQUEST_HARDWARE") next({type:"HARDWARE",hardwareName:"GAN i4 test",softwareVersion:"fixture"});
           if(type==="REQUEST_BATTERY") next({type:"BATTERY",batteryLevel:81});
         },
         async disconnect(){}
@@ -422,7 +423,16 @@ test("GAN fixture calibrates a rotated sensor frame, compares clocks and reconne
   `,
     }),
   );
-  const send = (moves: string[]) =>
+  const send = (
+    moves: (
+      | string
+      | { type: "FACELETS"; serial: number; facelets: string }
+      | {
+          type: "GYRO";
+          quaternion: { x: number; y: number; z: number; w: number };
+        }
+    )[],
+  ) =>
     p.evaluate((detail) => {
       window.dispatchEvent(new CustomEvent("fixture", { detail }));
     }, moves);
@@ -431,6 +441,19 @@ test("GAN fixture calibrates a rotated sensor frame, compares clocks and reconne
   await p.goto("./#training");
   await click(p, "Connecter un GAN");
   await expect(p.locator(".exercise")).toContainText("81 %");
+  const visible = p.locator(".stage .cube > g");
+  const orientation = () =>
+    visible.evaluateAll((groups) =>
+      groups.map((group) => group.getAttribute("transform")),
+    );
+  await expect(visible).toHaveCount(2);
+  const front = await orientation();
+  await send([{ type: "GYRO", quaternion: { x: 0, y: 0, z: 0.6, w: 0.8 } }]);
+  expect(await orientation()).toEqual(front);
+  const heights = await visible.evaluateAll((groups) =>
+    groups.map((group) => group.getBoundingClientRect().height),
+  );
+  expect(heights[0] / heights[1]).toBeCloseTo(Math.tan(Math.PI / 12), 2);
   await expect(p.locator(".faceTurn")).toHaveText("U");
   await send([
     "U",
@@ -449,7 +472,24 @@ test("GAN fixture calibrates a rotated sensor frame, compares clocks and reconne
   await expect(p.locator(".exercise")).toContainText("Faces calibrées");
   await send([...setup.map(orient), apply(setup.map(orient))]);
   await expect(p.locator(".guide")).toContainText("Prêt");
-  await send(pll.map(orient));
+  const startSerial = 249 + 12 + setup.length;
+  const before = setup.map(orient);
+  const burst = pll.map(orient);
+  await send([
+    {
+      type: "FACELETS",
+      serial: startSerial + 8,
+      facelets: apply([...before, ...burst.slice(0, 8)]),
+    },
+    ...burst.slice(0, 9),
+    {
+      type: "FACELETS",
+      serial: startSerial + 3,
+      facelets: apply([...before, ...burst.slice(0, 3)]),
+    },
+  ]);
+  await expect(p.locator(".solving")).toBeVisible();
+  await send(burst.slice(9));
   await click(p, "Revoir");
   await expect(p.locator(".replay")).toContainText("Horloge du cube · 1430 ms");
   await expect(p.locator(".replay")).toContainText("URFDLB → UBRDFL");

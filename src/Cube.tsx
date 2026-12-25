@@ -13,16 +13,20 @@ const identity = [0, 0, 0, 1];
 export function Cube({
   state,
   label,
+  front = false,
   gyro = identity,
   origin = identity,
 }: {
   state: string;
   label: string;
+  front?: boolean;
   gyro?: number[];
   origin?: number[];
 }) {
   const id = useId();
-  const [[yaw, pitch], set] = useState([-0.68, 0.48]);
+  const [[yaw, pitch], set] = useState(
+    front ? [0, Math.PI / 12] : [-0.68, 0.48],
+  );
   const drag = useRef<number[]>([]);
   const [a, b, c, d] = gyro,
     [i, j, k, l] = origin;

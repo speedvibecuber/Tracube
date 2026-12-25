@@ -41,7 +41,7 @@ import { apply, faces, pll, scramble, target } from "./cube";
 import { Cube } from "./Cube";
 import { CalibrationGuide } from "./CalibrationGuide";
 import { format } from "./timer";
-import { time, average, eligible } from "./analysis";
+import { time, average, eligible, timingIssue } from "./analysis";
 import { attempts, backup, restore } from "./storage";
 import type { Attempt } from "./training";
 import { useDrill } from "./useDrill";
@@ -263,9 +263,13 @@ function App() {
       "Connexion ou lecture impossible. Vérifiez Bluetooth, le modèle et les autorisations dans Chrome sur HTTPS ou localhost.",
       "Cannot connect or read. Check Bluetooth, your model and Chrome permissions on HTTPS or localhost.",
     ),
-    lost: t(
-      "Perte de synchronisation. Essai hors records.",
-      "Sync lost. Attempt excluded from records.",
+    gap: t(
+      "Coup manquant après la rafale. Essai hors records. Résolvez le cube puis relisez-le.",
+      "Missing move after a burst. Attempt excluded. Solve the cube and read it again.",
+    ),
+    mismatch: t(
+      "L’état reçu ne correspond pas aux coups. Essai hors records. Résolvez le cube puis relisez-le.",
+      "Cube state differs from the moves. Attempt excluded. Solve the cube and read it again.",
     ),
     disconnect: t(
       "Cube déconnecté. Reconnectez-le pour reprendre.",
@@ -403,11 +407,12 @@ function App() {
   function cube() {
     return (
       <Cube
-        key={camera}
+        key={camera + (d?.calibration ? "-calibration" : "-live")}
         label={titles.cube}
         state={preview}
-        gyro={device.gyro}
-        origin={device.origin}
+        front={!!d?.calibration || d?.source === "gan"}
+        gyro={d?.calibration ? undefined : device.gyro}
+        origin={d?.calibration ? undefined : device.origin}
       />
     );
   }
@@ -532,12 +537,25 @@ function App() {
       )}
       <small>
         {t(
-          "GAN i4 et i Carry 4 en essai. Compatibilité à confirmer. Les simulations sont exclues des statistiques.",
-          "GAN i4 and i Carry 4 are experimental. Compatibility unconfirmed. Simulations are excluded from statistics.",
+          "Essais sur GAN i4. Les simulations sont exclues des statistiques.",
+          "Testing with GAN i4. Simulations are excluded from statistics.",
         )}
       </small>
     </>
   );
+  function timingNotice(a: Attempt) {
+    const issue = timingIssue(a);
+    if (issue === "recovered")
+      return t(
+        "Coup récupéré · Temps estimé hors records",
+        "Recovered move · Estimated time excluded from records",
+      );
+    if (issue === "boundary")
+      return t(
+        "Chronométrage incertain · Hors records",
+        "Uncertain timing · Excluded from records",
+      );
+  }
   const review = (a: Attempt) => (
     <div className="choices">
       {a.moves.length > 0 && (
@@ -843,6 +861,9 @@ function App() {
                 )}
                 {d.result ? (
                   <>
+                    {timingNotice(d.result) && (
+                      <small role="status">{timingNotice(d.result)}</small>
+                    )}
                     {review(d.result)}
                     <small>{t("Entrée pour répéter", "Enter to repeat")}</small>
                   </>
@@ -1062,12 +1083,8 @@ function App() {
                     {t("Réaction estimée", "Estimated reaction")}{" "}
                     {format(selected.reaction ?? 0)} s · {selected.moves.length}{" "}
                     {t("mouvements", "moves")} ·{" "}
-                    {selected.moves.some((m) => m.recovered)
-                      ? t(
-                          "Perte récupérée, hors records",
-                          "Recovered move, excluded",
-                        )
-                      : t("Temps à réception", "Reception time")}
+                    {timingNotice(selected) ??
+                      t("Temps à réception", "Reception time")}
                   </small>
                   <button
                     className="primary"

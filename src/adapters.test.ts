@@ -19,6 +19,11 @@ it("requests state first, forwards sensor events and releases the subscription",
     "REQUEST_HARDWARE",
     "REQUEST_BATTERY",
   ]);
+  await device.requestState?.();
+  expect(mock.sendCubeCommand).toHaveBeenCalledTimes(4);
+  expect(mock.sendCubeCommand).toHaveBeenLastCalledWith({
+    type: "REQUEST_FACELETS",
+  });
   const { next } = mock.events$.subscribe.mock.calls[0][0];
   next({ type: "HARDWARE", softwareVersion: "fixture" });
   next({ type: "BATTERY", batteryLevel: 73 });

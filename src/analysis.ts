@@ -4,12 +4,22 @@ export function time(a: Attempt) {
     ? Infinity
     : a.ms + (a.penalty === "+2" ? 2000 : 0);
 }
+// An out-of-order pair at either edge can shorten the measured interval.
+// Interior reordering alone does not affect the start or finish.
+export function timingIssue(a: Attempt) {
+  if (a.moves.some((m) => m.recovered)) return "recovered";
+  if (
+    a.source === "gan" &&
+    (a.moves[0]?.receivedAt !== undefined ||
+      a.moves[1]?.receivedAt !== undefined ||
+      a.moves.at(-1)?.receivedAt !== undefined ||
+      a.ms <= 0)
+  )
+    return "boundary";
+}
 export function eligible(a: Attempt) {
   return (
-    a.source !== "sim" &&
-    a.status === "ok" &&
-    !a.assisted &&
-    !a.moves.some((m) => m.recovered)
+    a.source !== "sim" && a.status === "ok" && !a.assisted && !timingIssue(a)
   );
 }
 // Newest first, within one discipline. One worst and one best are discarded.

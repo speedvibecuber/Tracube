@@ -14,6 +14,7 @@ export type Source = "keyboard" | "entry" | "sim" | "gan";
 export type Move = {
   move: string;
   at: number;
+  receivedAt?: number;
   serial: number;
   cubeMs: number | null;
   recovered: boolean;

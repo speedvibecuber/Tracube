@@ -52,8 +52,8 @@ export function CalibrationGuide({
       </div>
       <small>
         {t(
-          "Blanc en haut, vert devant. Gardez cette orientation.",
-          "White up, green front. Keep this orientation.",
+          "Vert face à vous, blanc légèrement visible au-dessus.",
+          "Green facing you, with a little white visible on top.",
         )}
       </small>
       <div className="calibrationAction">
