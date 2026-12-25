@@ -1,12 +1,11 @@
+import { findCase, oriented, type Task } from "./catalog";
 import { Calibration } from "./calibration";
 import {
   faces,
   inverse,
-  pll,
-  setup,
+  apply,
   simplify,
   solved,
-  target,
   turn,
   validMove,
 } from "./cube";
@@ -26,6 +25,7 @@ export type Attempt = {
   ms: number;
   penalty: "ok" | "+2" | "DNF";
   scramble: string[];
+  caseId?: string;
   initial: string;
   moves: Move[];
   status: "ok" | "strict" | "lost" | "disconnect" | "cancel";
@@ -40,28 +40,35 @@ export type Attempt = {
 };
 export type Result = Attempt["status"];
 export const aufStates = ["U", "U2", "U'"].map((u) => turn(solved, u));
-const quarters = (seq: string[]) =>
-  seq.flatMap((m) => (m.endsWith("2") ? [m[0], m[0]] : [m]));
-const expected = quarters(pll);
-function matches(seq: string[], auf: boolean) {
-  const actual = quarters(seq);
-  const doubled = pll.indexOf("R2");
-  if (actual[doubled] === "R'" && actual[doubled + 1] === "R'")
-    actual.splice(doubled, 2, "R", "R");
+function matches(seq: string[], expected: string[], auf: boolean) {
+  let index = 0;
+  for (const step of expected) {
+    const m = seq[index++];
+    if (m === step) continue;
+    if (!step.endsWith("2") || m?.[0] !== step[0] || seq[index++] !== m)
+      return false;
+  }
   return (
-    actual.slice(0, expected.length).join() === expected.join() &&
-    (actual.length === expected.length ||
-      (auf && actual.slice(expected.length).every((m) => m[0] === "U")))
+    index === seq.length || (auf && seq.slice(index).every((m) => m[0] === "U"))
   );
 }
-// A correction undoes the deviation and follows the original route. The target never moves.
+
+export type RoutePlan = {
+  from: string;
+  to: string;
+  delay: number;
+  status: "waiting" | "calculating" | "failed";
+};
 export class Drill {
   state = solved;
   // FACELETS snapshots use the original sensor frame, even after calibration.
   sensorState = solved;
   sensorFaces?: string;
   calibration?: Calibration;
-  route = setup.slice();
+  route: string[];
+  plan?: RoutePlan;
+  feedback?: "face" | "direction";
+  private mistakes = 0;
   moves: Move[] = [];
   preparation: Move[] = [];
   preparedFrom = solved;
@@ -74,7 +81,71 @@ export class Drill {
     public source: "gan" | "sim",
     public strict = false,
     public auf = false,
-  ) {}
+    public task: Task = findCase(),
+  ) {
+    this.route = task.scramble.slice();
+  }
+
+  replan(delay = 0) {
+    this.feedback = undefined;
+    this.mistakes = 0;
+    this.plan = {
+      from: this.state,
+      to: this.task.target,
+      delay,
+      status: delay ? "waiting" : "calculating",
+    };
+  }
+  installRoute(plan: RoutePlan, moves: string[] | null) {
+    if (
+      !this.synced ||
+      this.plan !== plan ||
+      this.state !== plan.from ||
+      this.task.target !== plan.to
+    )
+      return;
+    if (
+      !moves?.length ||
+      !moves.every(validMove) ||
+      apply(moves, this.state) !== this.task.target
+    ) {
+      plan.status = "failed";
+      return;
+    }
+    this.route = moves;
+    this.plan = undefined;
+  }
+  startAt(state: string, now: number) {
+    this.state = this.sensorState = state;
+    this.repeat(now);
+  }
+  private guide(event: Move) {
+    this.preparation.push(event);
+    const expected = this.route[0];
+    const m = event.move;
+    const correct =
+      expected === m || (expected?.endsWith("2") && m[0] === expected[0]);
+    // Keep a short exact correction for a single slip, including a half-turn in either direction.
+    if (!this.plan) this.route = simplify([...inverse([m]), ...this.route]);
+    if (this.state === this.task.target) {
+      this.readyAt = event.at;
+      this.route = [];
+      this.feedback = undefined;
+      this.plan = undefined;
+      return;
+    }
+    if (this.plan) {
+      this.replan(1500);
+      return;
+    }
+    this.feedback = correct
+      ? undefined
+      : expected?.[0] === m[0]
+        ? "direction"
+        : "face";
+    this.mistakes = correct ? 0 : this.mistakes + 1;
+    if (this.mistakes >= 2) this.replan(1500);
+  }
   startCalibration() {
     if (
       this.state !== solved ||
@@ -116,24 +187,25 @@ export class Drill {
       event = { ...event, move: logical + event.move.slice(1) };
     }
     this.state = turn(this.state, event.move);
-    this.route = simplify([...inverse([event.move]), ...this.route]);
-    if (this.state === solved) this.route = setup.slice();
     if (this.result) return;
     if (this.readyAt === undefined) {
-      this.preparation.push(event);
-      if (this.state === target) {
-        this.readyAt = event.at;
-        this.route = [];
-      }
+      this.guide(event);
       return;
     }
     this.moves.push(event);
-    if (this.state === solved || (this.auf && aufStates.includes(this.state))) {
+    const auf = this.auf && this.task.family === "PLL";
+    if (
+      this.task.family === "OLL"
+        ? oriented(this.state)
+        : this.state === solved || (auf && aufStates.includes(this.state))
+    ) {
       return this.finish(
-        this.strict &&
+        this.task.family !== "3×3" &&
+          this.strict &&
           !matches(
             this.moves.map((m) => m.move),
-            this.auf,
+            this.task.solution,
+            auf,
           )
           ? "strict"
           : "ok",
@@ -153,8 +225,9 @@ export class Drill {
       id: crypto.randomUUID(),
       date: Date.now(),
       source: this.source,
-      scramble: setup,
-      initial: target,
+      caseId: this.task.id,
+      scramble: this.task.scramble,
+      initial: this.task.target,
       moves: this.moves.slice(),
       ms: first === undefined || last === undefined ? 0 : last - first,
       reaction: first === undefined ? undefined : first - this.readyAt!,
@@ -162,8 +235,8 @@ export class Drill {
       sensorFaces: this.sensorFaces,
       penalty: "ok",
       status,
-      strict: this.strict,
-      auf: this.auf,
+      strict: this.task.family !== "3×3" && this.strict,
+      auf: this.task.family === "PLL" && this.auf,
       assisted: this.assisted,
       preparation: this.preparation.slice(),
       preparedFrom: this.preparedFrom,
@@ -171,13 +244,23 @@ export class Drill {
     this.result = result;
     return result;
   }
-  repeat(now: number) {
+  repeat(now: number, task: Task = this.task) {
+    this.task = task;
+    this.mistakes = 0;
+    this.feedback = undefined;
+    this.plan = undefined;
     this.result = undefined;
     this.moves = [];
     this.assisted = false;
     this.preparation = [];
     this.preparedFrom = this.state;
-    this.readyAt = this.state === target ? now : undefined;
-    if (this.readyAt !== undefined) this.route = [];
+    this.readyAt = this.state === task.target ? now : undefined;
+    this.route = this.readyAt === undefined ? task.scramble.slice() : [];
+    if (this.readyAt === undefined && this.state !== solved) {
+      const offset = aufStates.indexOf(this.state);
+      if (offset !== -1)
+        this.route = simplify([["U'", "U2", "U"][offset], ...this.route]);
+      else this.replan();
+    }
   }
 }

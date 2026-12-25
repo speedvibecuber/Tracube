@@ -24,16 +24,22 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Étudier la reconnexion du pilote 3.0.2 et tester la reprise avec sélection manuelle après coupure simulée.
 - [x] Confirmer les coups et le parcours PLL T sur le GAN i4 (retour du testeur).
 - [x] Régler la vue de calibrage de face avec 15° d’inclinaison et vérifier dans Chromium la réception de rafales simulées.
-- [ ] [Retester les mouvements rapides sur le GAN i4](GAN.md#mouvements-rapides) et relever le firmware. Seul ce modèle fait partie des essais matériels en cours.
+- [x] Confirmer les mouvements rapides sur le GAN i4 après correction (retour du testeur).
+- [x] Guider le mélange de la session libre et des exercices depuis une position valide, corriger un écart et recalculer le trajet après deux erreurs consécutives.
+- [ ] [Tester le mélange intelligent sur le GAN i4](GAN.md#mélange-intelligent) et relever le firmware. Seul ce modèle fait partie des essais matériels en cours.
 - [ ] Valider sur le i4 le recentrage, la reprise après coupure et la fidélité des horloges avec une mesure indépendante.
 
 ### Recette logicielle
 
-27 tests Vitest et 14 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+33 tests Vitest et 17 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 
-- [ ] Catalogue CFOP, variantes, diagrammes, sources, exercices, révisions et maîtrise.
+- [x] Intégrer [21 PLL et 57 OLL](README.md#bibliothèque-oll-et-pll), avec un algorithme par cas, un diagramme, des favoris et une vue 3D pas à pas et la lecture à vitesse réglable.
+- [x] Vérifier les 78 préparations, les solutions strictes et l’unicité des motifs à un ajustement de la face supérieure près.
+- [x] Accepter une OLL avec les deux premiers étages intacts, passer au cas suivant depuis la position réelle et isoler les statistiques par cas.
+- [ ] Ajouter les variantes, les cas personnels, les algorithmes en deux temps et les fingertricks vérifiés.
+- [ ] Compléter la croix, X-Cross, F2L, COLL, Winter Variation et ZBLL. Organiser les révisions et suivre la maîtrise.
 - [ ] Reconstruire les phases et identifier les pauses sur une résolution complète. Tester X-Cross et saut PLL.
 - [ ] Coaching ciblé, comparaison des replays, objectifs et programme quotidien.
 

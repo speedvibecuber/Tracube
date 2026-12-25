@@ -7,6 +7,9 @@ import {
 } from "./adapters";
 import { Drill, type Attempt } from "./training";
 import { solved } from "./cube";
+import { extract } from "./cubies";
+import type { Task } from "./catalog";
+import { useRoute } from "./useRoute";
 import { GanSequence, type Loss } from "./ganSequence";
 
 type Info = { battery?: number; firmware?: string; name?: string };
@@ -24,6 +27,7 @@ export function useDrill(save: (a: Attempt) => void) {
     "wait" | Loss | "unsolved" | "error" | "disconnect" | "refused" | null
   >(null);
   const [, refresh] = useReducer((n) => n + 1, 0);
+  useRoute(current.current, refresh);
   const generation = useRef(0);
   function stopSequence() {
     sequence.current?.close();
@@ -79,8 +83,13 @@ export function useDrill(save: (a: Attempt) => void) {
       case "state":
         if (!d.synced) {
           if (pending.current !== d) return;
-          if (e.state === solved) confirm(e.serial);
-          else setMessage("unsolved");
+          try {
+            extract(e.state);
+          } catch {
+            setMessage("unsolved");
+            return;
+          }
+          confirm(e.serial, e.state);
         } else sequence.current?.receive(e);
         break;
       case "turn":
@@ -98,13 +107,18 @@ export function useDrill(save: (a: Attempt) => void) {
     if (row) save(row);
     refresh();
   }
-  function simulate(strict: boolean, auf: boolean) {
+  function simulate(strict: boolean, auf: boolean, task: Task) {
     close();
-    current.current = new Drill("sim", strict, auf);
+    current.current = new Drill("sim", strict, auf, task);
     adapter.current = new Simulator(receive);
     refresh();
   }
-  async function connect(strict: boolean, auf: boolean, mac: string) {
+  async function connect(
+    strict: boolean,
+    auf: boolean,
+    task: Task,
+    mac: string,
+  ) {
     close();
     const token = generation.current;
     busy(true);
@@ -118,7 +132,7 @@ export function useDrill(save: (a: Attempt) => void) {
         return;
       }
       adapter.current = device;
-      resync(strict, auf);
+      resync(strict, auf, task);
     } catch (e) {
       if (token === generation.current)
         setMessage(
@@ -134,9 +148,9 @@ export function useDrill(save: (a: Attempt) => void) {
     center(latestGyro.current);
     setGyro(latestGyro.current);
   }
-  function resync(strict: boolean, auf: boolean) {
+  function resync(strict: boolean, auf: boolean, task: Task) {
     stopSequence();
-    const d = new Drill("gan", strict, auf);
+    const d = new Drill("gan", strict, auf, task);
     current.current = d;
     pending.current = d;
     d.synced = false;
@@ -146,13 +160,17 @@ export function useDrill(save: (a: Attempt) => void) {
     });
     refresh();
   }
-  function confirm(serial?: number) {
+  function confirm(serial?: number, state = solved) {
     const d = pending.current;
     if (!d) return;
     pending.current = null;
     d.serial = serial;
     d.synced = true;
-    d.startCalibration();
+    if (state === solved) d.startCalibration();
+    else {
+      d.startAt(state, performance.now());
+      resetGyro();
+    }
     sequence.current = new GanSequence(
       d,
       save,
@@ -168,17 +186,18 @@ export function useDrill(save: (a: Attempt) => void) {
   function move(m: string) {
     if (adapter.current instanceof Simulator) adapter.current.turn(m);
   }
-  function repeat() {
+  function repeat(task?: Task) {
     const d = current.current;
     if (!d) return;
     if (d.moves.length && !d.result) {
       const a = d.interrupt("cancel");
       if (a) save(a);
     }
-    if (d.source === "sim" && !d.synced) simulate(d.strict, d.auf);
-    else if (!d.synced) resync(d.strict, d.auf);
+    if (d.source === "sim" && !d.synced)
+      simulate(d.strict, d.auf, task ?? d.task);
+    else if (!d.synced) resync(d.strict, d.auf, task ?? d.task);
     else {
-      d.repeat(performance.now());
+      d.repeat(performance.now(), task);
       refresh();
     }
   }
@@ -206,5 +225,9 @@ export function useDrill(save: (a: Attempt) => void) {
       refresh();
     },
     repeat,
+    retry: () => {
+      current.current?.replan();
+      refresh();
+    },
   };
 }

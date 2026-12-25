@@ -1,5 +1,8 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
-const notices = [];
+const notices = [
+  "mogbang/tracube · route solver and last-layer tables",
+  await readFile("KHUBE-LICENSE.txt", "utf8"),
+];
 for (const pkg of [
   "lucide-react",
   "dexie",

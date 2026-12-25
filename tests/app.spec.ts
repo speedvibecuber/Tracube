@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { setup, pll, solved, apply } from "../src/cube";
+import { inverse, setup, pll, solved, apply } from "../src/cube";
+import { findCase } from "../src/catalog";
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).click();
 async function wavePosition(p: Page) {
@@ -413,7 +414,7 @@ test("GAN i4 fixture handles gyro, burst snapshots, replay and reconnect", async
         events$:{subscribe(observer){next=observer.next;return {unsubscribe(){next=null}}}},
         deviceName:"GAN i4 test",
         async sendCubeCommand({type}){
-          if(type==="REQUEST_FACELETS") next({type:"FACELETS",serial,facelets:"${solved}"});
+          if(type==="REQUEST_FACELETS") next({type:"FACELETS",serial,facelets:window.initialState ?? "${solved}"});
           if(type==="REQUEST_HARDWARE") next({type:"HARDWARE",hardwareName:"GAN i4 test",softwareVersion:"fixture"});
           if(type==="REQUEST_BATTERY") next({type:"BATTERY",batteryLevel:81});
         },
@@ -511,4 +512,96 @@ test("GAN i4 fixture handles gyro, burst snapshots, replay and reconnect", async
   ).toBeVisible();
   await p.getByRole("link", { name: "Progression" }).click();
   await expect(p.locator("article").last().locator(".count")).toHaveText("1");
+  await p.getByRole("link", { name: "Entraînement" }).click();
+  const mixed = apply(["B", "L", "F2", "D"]);
+  await p.evaluate((state) => {
+    Object.assign(window, { initialState: state });
+  }, mixed);
+  await click(p, "Connecter un GAN");
+  const path = await readGuide(p);
+  expect(apply(path, mixed)).toBe(apply(setup));
+  await send(path.flatMap((m) => (m.endsWith("2") ? [m[0], m[0]] : [m])));
+  await expect(p.getByText(/Prêt ·/)).toBeVisible();
+  await send(pll);
+  await expect(p.getByText("Validé")).toBeVisible();
+});
+
+async function readGuide(p: Page) {
+  await expect(p.locator(".guided strong")).toBeVisible({ timeout: 20000 });
+  return (await p.locator(".guided").innerText()).trim().split(/\s+/);
+}
+
+test("smart guide waits for stillness, replans offline and keeps the original target", async ({
+  page: p,
+  context,
+}) => {
+  await p.goto("./#training");
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await p.reload();
+  await click(p, "Simulateur");
+  await turns(p, ["B"]);
+  await expect(p.getByRole("status")).toContainText("Mauvaise face");
+  await turns(p, ["L"]);
+  await expect(p.locator(".guided")).toHaveCount(0);
+  await p.waitForTimeout(900);
+  await turns(p, ["D"]);
+  await p.waitForTimeout(850);
+  await expect(p.locator(".guideSpace")).toBeEmpty();
+  const path = await readGuide(p);
+  expect(apply(["B", "L", "D", ...path])).toBe(apply(setup));
+  await turns(p, path);
+  await expect(p.getByText(/Prêt ·/)).toBeVisible();
+  await turns(p, pll);
+  await expect(p.getByText("Validé")).toBeVisible();
+});
+
+test("smart scramble uses the displayed 3×3 mix and offers another one", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  const mix = (await p.locator(".sequence span").innerText())
+    .trim()
+    .split(/\s+/);
+  await click(p, "3×3 Session libre");
+  await click(p, "Mélange intelligent");
+  await click(p, "Simulateur");
+  expect(await readGuide(p)).toEqual(mix);
+  await turns(p, mix);
+  await expect(p.getByText(/Prêt ·/)).toBeVisible();
+  await turns(p, inverse(mix));
+  await expect(p.getByText("Validé")).toBeVisible();
+  await click(p, "Mélange suivant");
+  expect(await readGuide(p)).not.toEqual(mix);
+});
+
+test("library favorites, OLL practice and continuous case selection", async ({
+  page: p,
+}) => {
+  await p.goto("./#library");
+  await expect(p.locator(".diagramGrid button")).toHaveCount(21);
+  await click(p, "OLL 57");
+  await expect(p.locator(".diagramGrid button")).toHaveCount(57);
+  await click(p, "OLL 27");
+  await p.getByLabel("Vitesse").selectOption("2");
+  await click(p, "Lecture");
+  await expect(p.locator(".caseSteps small")).toHaveText("7 / 7", {
+    timeout: 9000,
+  });
+  await click(p, "Précédent");
+  await expect(p.getByLabel("Étape")).toHaveValue("6");
+  await click(p, "Favori");
+  await p.reload();
+  await click(p, "Favoris 1");
+  await expect(p.locator(".diagramGrid button")).toHaveText("OLL 27");
+  await click(p, "Travailler ce cas");
+  await click(p, "Simulateur");
+  const task = findCase("OLL 27");
+  expect(await readGuide(p)).toEqual(task.scramble);
+  await turns(p, [...task.scramble, ...task.solution]);
+  await expect(p.getByText("Validé")).toBeVisible();
+  await p.keyboard.press("Shift+Enter");
+  await expect(p.getByLabel("Exercice")).toHaveValue("OLL 28");
+  await p.getByLabel("Exercice").selectOption("PLL H");
+  expect(await readGuide(p)).toEqual(findCase("PLL H").scramble);
 });

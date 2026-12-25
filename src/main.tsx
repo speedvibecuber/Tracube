@@ -25,7 +25,6 @@ import {
   Minimize,
   RotateCcw,
   Target,
-  ArrowRight,
   X,
   Keyboard,
   Trash2,
@@ -37,7 +36,17 @@ import {
   Sparkle,
   CircleHelp,
 } from "lucide-react";
-import { apply, faces, pll, scramble, target } from "./cube";
+import { apply, faces, scramble, solved } from "./cube";
+import {
+  defaultId,
+  freeId,
+  freeTask,
+  findCase,
+  catalog,
+  type Task,
+} from "./catalog";
+import { Library } from "./Library";
+import { Guide } from "./Guide";
 import { Cube } from "./Cube";
 import { CalibrationGuide } from "./CalibrationGuide";
 import { format } from "./timer";
@@ -180,13 +189,23 @@ function App() {
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
-  const [libraryStep, step] = useState(0);
+  const [caseId, setCaseId] = useState(defaultId);
+  const study = findCase(caseId);
+  const choice = page === 0 || caseId === freeId ? freeTask(mix) : study;
   const all =
     useLiveQuery(() => attempts.orderBy("date").reverse().toArray()) ?? [];
   const manual = all.filter(
     (a) => a.source === "entry" || a.source === "keyboard",
   );
   const real = all.filter((a) => a.source === "gan" && eligible(a));
+  const groups = [...new Set(real.map((a) => a.caseId ?? defaultId))];
+  const series = [
+    { label: "3×3 · " + (lang === "fr" ? "Manuel" : "Manual"), list: manual },
+    ...(groups.length ? groups : [defaultId]).map((id) => ({
+      label: id + " · GAN",
+      list: real.filter((a) => (a.caseId ?? defaultId) === id),
+    })),
+  ];
   function save(a: Attempt) {
     void attempts
       .add(a)
@@ -252,8 +271,8 @@ function App() {
       "Calibration stopped. Solve the cube and read it again, or restart the simulator.",
     ),
     unsolved: t(
-      "Résolvez le cube, puis relisez son état.",
-      "Solve the cube, then read its state again.",
+      "État du cube invalide. Relisez le cube sans bouger les faces.",
+      "Invalid cube state. Hold the faces still and read the cube again.",
     ),
     refused: t(
       "Sélection annulée. Vous pouvez réessayer.",
@@ -264,12 +283,12 @@ function App() {
       "Cannot connect or read. Check Bluetooth, your model and Chrome permissions on HTTPS or localhost.",
     ),
     gap: t(
-      "Coup manquant après la rafale. Essai hors records. Résolvez le cube puis relisez-le.",
-      "Missing move after a burst. Attempt excluded. Solve the cube and read it again.",
+      "Coup manquant après la rafale. Essai hors records. Relisez le cube.",
+      "Missing move after a burst. Attempt excluded. Read the cube again.",
     ),
     mismatch: t(
-      "L’état reçu ne correspond pas aux coups. Essai hors records. Résolvez le cube puis relisez-le.",
-      "Cube state differs from the moves. Attempt excluded. Solve the cube and read it again.",
+      "L’état reçu ne correspond pas aux coups. Essai hors records. Relisez le cube.",
+      "Cube state differs from the moves. Attempt excluded. Read the cube again.",
     ),
     disconnect: t(
       "Cube déconnecté. Reconnectez-le pour reprendre.",
@@ -291,19 +310,69 @@ function App() {
     location.hash = routes[n];
     navigate(n);
   }
-  function simulation() {
-    device.simulate(strict, auf);
+  const task = d?.task ?? choice;
+  function simulation(item = choice) {
+    setCaseId(item.id);
+    device.simulate(strict, auf, item);
     go(1);
     hint(false);
   }
   async function connect() {
+    setCaseId(choice.id);
     await device.connect(
       strict,
       auf,
+      choice,
       t(
         "Adresse Bluetooth du cube, si connue",
         "Bluetooth address of the cube, if known",
       ),
+    );
+  }
+  function changeCase(item: Task) {
+    setCaseId(item.id);
+    if (item.family === freeId) shuffle(item.scramble);
+    if (d?.synced) device.repeat(item);
+    hint(false);
+    open(null);
+  }
+  function nextCase() {
+    if (task.family === freeId) changeCase(freeTask(scramble()));
+    else {
+      const group = catalog.filter((c) => c.family === task.family);
+      changeCase(
+        group[(group.findIndex((c) => c.id === task.id) + 1) % group.length],
+      );
+    }
+  }
+  function picker() {
+    return (
+      <select
+        className="casePicker"
+        aria-label={t("Exercice", "Exercise")}
+        value={task.id}
+        onChange={(e) => {
+          changeCase(
+            e.target.value === freeId
+              ? freeTask(mix)
+              : findCase(e.target.value),
+          );
+          e.target.blur();
+        }}
+      >
+        <option value={freeId}>
+          {t("3×3 · Session libre", "3×3 · Free session")}
+        </option>
+        {["PLL", "OLL"].map((family) => (
+          <optgroup key={family} label={family}>
+            {catalog
+              .filter((item) => item.family === family)
+              .map((item) => (
+                <option key={item.id}>{item.id}</option>
+              ))}
+          </optgroup>
+        ))}
+      </select>
     );
   }
   function detail(a: Attempt) {
@@ -316,17 +385,14 @@ function App() {
     open(null);
   }
   function practice(a: Attempt) {
-    if (d?.result?.id === a.id && d.synced) {
-      repeat();
-      go(1);
-    } else if (d?.source === "gan" && d.synced) {
-      device.repeat();
-      go(1);
-    } else if (a.source === "sim") simulation();
-    else {
-      go(1);
-      open("connect");
-    }
+    const item =
+      a.caseId === freeId || a.source === "keyboard" || a.source === "entry"
+        ? freeTask(a.scramble)
+        : findCase(a.caseId);
+    if (d?.result?.id === a.id && d.synced) repeat();
+    else if (!d && a.source === "sim") simulation(item);
+    else changeCase(item);
+    go(1);
   }
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -387,7 +453,8 @@ function App() {
         )
       ) {
         e.preventDefault();
-        repeat();
+        if (e.shiftKey) nextCase();
+        else repeat();
       }
       const face = e.key.toUpperCase();
       if (
@@ -416,7 +483,11 @@ function App() {
       />
     );
   }
-  const rows = trained ? all.filter((a) => a.source === d?.source) : manual;
+  const rows = trained
+    ? all.filter(
+        (a) => a.source === d?.source && (a.caseId ?? defaultId) === task.id,
+      )
+    : manual;
   function history(list: Attempt[]) {
     return list.length ? (
       <div className="history">
@@ -428,6 +499,7 @@ function App() {
               {a.penalty === "+2" ? " +" : ""}
             </b>
             <small>
+              {a.caseId && a.caseId !== defaultId ? a.caseId + " · " : ""}
               {a.assisted
                 ? t("Assisté", "Assisted")
                 : a.status === "ok"
@@ -486,7 +558,7 @@ function App() {
             ? t("Reconnecter le GAN", "Reconnect GAN")
             : t("Connecter un GAN", "Connect GAN")}
       </button>
-      <button className="border" onClick={simulation}>
+      <button className="border" onClick={() => simulation()}>
         <Keyboard />
         {sources.sim}
       </button>
@@ -502,30 +574,33 @@ function App() {
         />
         {t("Séquence stricte", "Strict sequence")}
       </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={auf}
-          onChange={(e) => change({ auf: e.target.checked })}
-        />
-        {t("AUF final accepté", "Allow final AUF")}
-      </label>
+      {task.family === "PLL" && (
+        <label>
+          <input
+            type="checkbox"
+            checked={auf}
+            onChange={(e) => change({ auf: e.target.checked })}
+          />
+          {t("AUF final accepté", "Allow final AUF")}
+        </label>
+      )}
     </div>
   );
   const connection = (
     <>
       <p>
+        {task.id} ·{" "}
         {t(
-          "PLL T · Placez le blanc en haut et le vert devant. Partez du cube résolu.",
-          "T PLL · Start solved, with white on top and green facing you.",
+          "Blanc en haut, vert devant. Vous pouvez partir d’un cube déjà mélangé.",
+          "White up, green front. You can start with a scrambled cube.",
         )}
       </p>
-      {!d && options}
+      {!d && task.family !== freeId && options}
       {choices}
       {message && <p role="status">{errors[message]}</p>}
       {d?.source === "gan" && !d.synced && message !== "disconnect" && (
         <div className="choices">
-          <button onClick={() => device.resync(strict, auf)}>
+          <button onClick={() => device.resync(strict, auf, task)}>
             {t("Relire le cube", "Read again")}
           </button>
           {(message === "wait" || message === "error") && (
@@ -570,7 +645,7 @@ function App() {
       </button>
     </div>
   );
-  const next = d?.readyAt === undefined ? d?.route : pll;
+
   const topHidden = running || solving;
   const connectionLabel = d?.synced
     ? sources[d.source]
@@ -778,9 +853,10 @@ function App() {
       )}
       {trained && (!d || !d.synced) && (
         <main className="sub trainingStart">
-          <h1>PLL T</h1>
+          <h1>{labels[1]}</h1>
+          {!d && picker()}
           <article className="start">
-            <Cube state={target} label="PLL T" />
+            <Cube state={task.target} label={task.id} />
             {connection}
             {d && (
               <button onClick={device.close}>{t("Quitter", "Exit")}</button>
@@ -794,10 +870,12 @@ function App() {
             <div className="exercise">
               <h1 className="mode">
                 <Box />
-                PLL T <i />
-                {sources[d.source]} ·{" "}
-                {d.strict ? t("Strict", "Strict") : t("Objectif", "Goal")}
-                {d.auf ? " · AUF" : ""}
+                {solving || d.calibration ? task.id : picker()} <i />
+                {sources[d.source]}
+                {task.family !== freeId &&
+                  " · " +
+                    (d.strict ? t("Strict", "Strict") : t("Objectif", "Goal"))}
+                {d.auf && task.family === "PLL" ? " · AUF" : ""}
               </h1>
               {d.source === "gan" && (
                 <small>
@@ -810,11 +888,7 @@ function App() {
               )}
               {!d.calibration &&
                 (d.readyAt === undefined || showHint) &&
-                !d.result && (
-                  <div className="alg">
-                    <strong>{next?.[0]}</strong> {next?.slice(1).join(" ")}
-                  </div>
-                )}
+                !d.result && <Guide drill={d} t={t} retry={device.retry} />}
             </div>
             <div className="live">
               <div className="stage">
@@ -822,6 +896,7 @@ function App() {
                 {recenter}
                 {d.source === "sim" &&
                   !d.calibration &&
+                  d.state === solved &&
                   !d.sensorFaces &&
                   !d.preparation.length &&
                   !d.result && (
@@ -843,7 +918,9 @@ function App() {
                       {d.result
                         ? statuses[d.result.status]
                         : d.readyAt === undefined
-                          ? t("Préparez le cas", "Set up the case")
+                          ? task.family === freeId
+                            ? t("Mélangez le cube", "Scramble the cube")
+                            : t("Préparez le cas", "Set up the case")
                           : solving
                             ? t("Exécution", "Execution")
                             : t(
@@ -865,11 +942,30 @@ function App() {
                       <small role="status">{timingNotice(d.result)}</small>
                     )}
                     {review(d.result)}
-                    <small>{t("Entrée pour répéter", "Enter to repeat")}</small>
+                    <button className="border" onClick={nextCase}>
+                      {task.family === freeId
+                        ? t("Mélange suivant", "Next scramble")
+                        : t("Cas suivant", "Next case")}
+                      <ChevronRight />
+                    </button>
+                    <small>
+                      {t(
+                        "Entrée pour répéter · Maj + Entrée pour enchaîner",
+                        "Enter to repeat · Shift + Enter for next",
+                      )}
+                    </small>
                   </>
                 ) : (
                   <>
-                    {d.readyAt !== undefined && (
+                    {task.family === freeId &&
+                      d.readyAt === undefined &&
+                      !d.calibration && (
+                        <button className="reset" onClick={nextCase}>
+                          <Shuffle />
+                          {t("Nouveau mélange", "New scramble")}
+                        </button>
+                      )}
+                    {d.readyAt !== undefined && task.family !== freeId && (
                       <button
                         onClick={() => {
                           d.assisted = true;
@@ -931,48 +1027,25 @@ function App() {
         </>
       )}
       {page === 2 && (
-        <main className="sub">
-          <h1>{labels[2]}</h1>
-          <article className="start">
-            <h2>PLL T</h2>
-            <Cube
-              state={apply(pll.slice(0, libraryStep), target)}
-              label="PLL T"
-            />
-            <div className="alg">
-              {pll.map((m, i) => (
-                <button
-                  className={i === libraryStep - 1 ? "chosen" : ""}
-                  key={i}
-                  onClick={() => step(i + 1)}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-            <input
-              aria-label={t("Étape", "Step")}
-              type="range"
-              min="0"
-              max={pll.length}
-              value={libraryStep}
-              onChange={(e) => step(+e.target.value)}
-            />
-            <button className="primary" onClick={() => go(1)}>
-              {t("Travailler ce cas", "Practice this case")}
-              <ArrowRight />
-            </button>
-          </article>
-        </main>
+        <Library
+          task={study}
+          select={(item) => setCaseId(item.id)}
+          t={t}
+          attempts={all}
+          start={() => {
+            changeCase(study);
+            go(1);
+          }}
+        />
       )}
       {page === 3 && (
         <main className="sub">
           <h1>{labels[3]}</h1>
-          {[manual, real].map((list, i) => (
-            <article key={i}>
+          {series.map(({ label, list }) => (
+            <article key={label}>
               <div className="row">
                 <h3>
-                  {i ? "PLL T · GAN" : "3×3 · " + t("Manuel", "Manual")}
+                  {label}
                   <span className="count">{list.length}</span>
                 </h3>
                 {averages(list)}
@@ -996,9 +1069,18 @@ function App() {
                 <Timer />
                 3×3 · {labels[0]}
               </button>
-              <button onClick={() => go(1)}>
+              <button onClick={() => open("connect")}>
+                <Bluetooth />
+                {t("Mélange intelligent", "Smart scramble")}
+              </button>
+              <button
+                onClick={() => {
+                  setCaseId(study.id);
+                  go(1);
+                }}
+              >
                 <Target />
-                PLL T · {labels[1]}
+                {study.id} · {labels[1]}
               </button>
               <button onClick={() => open("entry")}>
                 <Keyboard />
@@ -1053,7 +1135,9 @@ function App() {
           {modal === "connect" &&
             (d?.synced ? (
               <>
-                <p>{sources[d.source]} · PLL T</p>
+                <p>
+                  {sources[d.source]} · {task.id}
+                </p>
                 <button
                   className="border"
                   onClick={() => {
@@ -1072,6 +1156,7 @@ function App() {
               <div className="row">
                 <h2>{format(time(selected))}</h2>
                 <span>
+                  {selected.caseId && selected.caseId + " · "}
                   {sources[selected.source]} · {statuses[selected.status]}
                 </span>
               </div>

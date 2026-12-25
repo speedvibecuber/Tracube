@@ -12,6 +12,7 @@ const finite = (n: unknown) =>
 function valid(a: Attempt) {
   return (
     typeof a.id === "string" &&
+    (a.caseId === undefined || typeof a.caseId === "string") &&
     a.id.length > 0 &&
     finite(a.ms) &&
     finite(a.date) &&
