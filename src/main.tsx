@@ -3,9 +3,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   Timer,
-  Dumbbell,
-  BookOpen,
-  ChartNoAxesColumn,
+  ChevronRight,
+  LibraryBig,
+  ChartNoAxesCombined,
   Bluetooth,
   Settings2,
   Box,
@@ -15,7 +15,8 @@ import {
   Check,
   History,
   Plus,
-  Maximize2,
+  Maximize,
+  Minimize,
   RotateCcw,
   Target,
   ArrowRight,
@@ -39,12 +40,14 @@ import type { Attempt } from "./training";
 import { useDrill } from "./useDrill";
 import { useTimer } from "./useTimer";
 import { Replay } from "./Replay";
+import { Mark, Waves, Trace } from "./Sillage";
 import "./style.css";
 
 const defaults = {
   lang: "fr",
-  theme: "system",
-  accent: "#6949e6",
+  theme: "dark",
+  accent: "#61ecce",
+  waves: true,
   motion: true,
   delay: 300,
   key: "Space",
@@ -142,6 +145,16 @@ function App() {
     [camera, reset] = useState(0);
   const [notice, notify] = useState(""),
     [deleted, undo] = useState<Attempt>();
+  const [fullscreen, setFullscreen] = useState(
+    Boolean(document.fullscreenElement),
+  );
+  useEffect(() => {
+    function sync() {
+      setFullscreen(Boolean(document.fullscreenElement));
+    }
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
   const [libraryStep, step] = useState(0);
   const all =
     useLiveQuery(() => attempts.orderBy("date").reverse().toArray()) ?? [];
@@ -286,7 +299,7 @@ function App() {
     document.documentElement.lang = lang;
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.motion = String(motion);
-    document.documentElement.style.setProperty("--accent", accent);
+    document.documentElement.dataset.accent = accent;
   }, [lang, theme, motion, accent]);
   useEffect(() => {
     function hash() {
@@ -509,37 +522,102 @@ function App() {
   );
   const next = d?.readyAt === undefined ? d?.route : pll;
   const topHidden = running || solving;
+  const connectionLabel = d?.synced
+    ? sources[d.source]
+    : t("Connecter", "Connect");
+  const recent = manual.slice(0, 20).map(time).filter(Number.isFinite);
+  const historyButton = (
+    <button
+      className="historyLink"
+      title={titles.history}
+      onClick={() => open("history")}
+    >
+      <History />
+      {rows.length} {t("temps", rows.length === 1 ? "time" : "times")}
+      <ChevronRight />
+    </button>
+  );
+  const recenter = (
+    <button
+      className="reset"
+      title={t("Recentrer", "Recenter")}
+      onClick={() => {
+        reset((c) => c + 1);
+        device.recenter();
+      }}
+    >
+      <RotateCcw />
+      {t("Recentrer", "Recenter")}
+    </button>
+  );
+
   return (
     <div
-      className={"app " + (running ? "running" : "")}
+      className={"app " + (running ? "running" : solving ? "solving" : "")}
       onClick={(e) => {
-        if (e.detail && document.activeElement instanceof HTMLButtonElement)
+        if (
+          e.detail &&
+          e.target instanceof Element &&
+          e.target.closest("button,a") === document.activeElement &&
+          document.activeElement instanceof HTMLElement
+        )
           document.activeElement.blur();
       }}
     >
+      {prefs.waves && <Waves />}
       {!topHidden && (
         <header>
-          <a className="brand" href="#timer">
-            <img src={base + "cube.svg"} alt="" />
-            Tracube
+          <a className="brand" href="#timer" aria-label="Tracube">
+            <Mark />
+            tracube
           </a>
-          <nav>
-            {[Timer, Dumbbell, BookOpen, ChartNoAxesColumn].map((Icon, n) => (
+          <nav aria-label={t("Navigation principale", "Main navigation")}>
+            {[Timer, Target, LibraryBig, ChartNoAxesCombined].map((Icon, n) => (
               <a
                 aria-current={page === n ? "page" : undefined}
-                href={"#" + routes[n]}
+                aria-label={labels[n]}
+                title={labels[n]}
                 key={n}
+                href={"#" + routes[n]}
               >
                 <Icon />
-                {labels[n]}
               </a>
             ))}
           </nav>
           <div className="tools">
-            <button className="border connect" onClick={() => open("connect")}>
+            <button
+              title={connectionLabel}
+              aria-label={connectionLabel}
+              className={d?.synced ? "chosen" : ""}
+              onClick={() => open("connect")}
+            >
               <Bluetooth />
-              {d?.synced ? sources[d.source] : t("Connecter", "Connect")}
             </button>
+            <button title={titles.help} onClick={() => open("help")}>
+              <Keyboard />
+            </button>
+            {document.fullscreenEnabled && (
+              <button
+                title={
+                  fullscreen
+                    ? t("Quitter le plein écran", "Exit fullscreen")
+                    : t("Plein écran", "Fullscreen")
+                }
+                onClick={async () => {
+                  try {
+                    if (document.fullscreenElement)
+                      await document.exitFullscreen();
+                    else await document.documentElement.requestFullscreen();
+                  } catch {
+                    notify(
+                      t("Plein écran indisponible", "Fullscreen unavailable"),
+                    );
+                  }
+                }}
+              >
+                {fullscreen ? <Minimize /> : <Maximize />}
+              </button>
+            )}
             <button
               aria-label={titles.settings}
               title={titles.settings}
@@ -556,7 +634,9 @@ function App() {
             <div className="scramble">
               <button className="mode" onClick={() => open("mode")}>
                 <Box />
-                3×3 <ChevronDown />
+                3×3 <i />
+                {t("Session libre", "Free session")}
+                <ChevronDown />
               </button>
               <div className="sequence">
                 <span>{mix.join(" ")}</span>
@@ -619,208 +699,154 @@ function App() {
               </>
             )}
           </section>
-          {!running && (
-            <div className="panels">
-              <article>
-                <div className="row">
-                  <h3>
-                    <Box />
-                    {titles.cube}
-                  </h3>
-                  <div>
-                    <button
-                      title={t("Recentrer", "Reset view")}
-                      onClick={() => reset(camera + 1)}
-                    >
-                      <RotateCcw />
-                    </button>
-                    <button
-                      title={t("Agrandir", "Expand")}
-                      onClick={() => open("cube")}
-                    >
-                      <Maximize2 />
-                    </button>
-                  </div>
-                </div>
-                <div className="cubeBody">{cube()}</div>
-              </article>
-              <article>
-                <div className="row">
-                  <h3>
-                    <History />
-                    {titles.history}
-                    <span className="count">{manual.length}</span>
-                  </h3>
-                  <div>
-                    <button title={titles.entry} onClick={() => open("entry")}>
-                      <Plus />
-                    </button>
-                    <button
-                      title={t("Tout afficher", "View all")}
-                      onClick={() => open("history")}
-                    >
-                      <Maximize2 />
-                    </button>
-                  </div>
-                </div>
-                {history(manual.slice(0, 20))}
-              </article>
-              <article className="feature">
-                <div className="orbit">
-                  <i />
-                  <i />
-                  <Sparkle />
-                  <Sparkle />
-                  <Cube state={target} art label="PLL T" />
-                </div>
-                <h3>
-                  <Target />
-                  {labels[1]}
-                </h3>
-                <div className="promo">
-                  <strong>PLL T</strong>
-                  <span>{t("Permutation en T", "T permutation")}</span>
-                  <button className="primary" onClick={() => go(1)}>
-                    {t("S’entraîner", "Practice")}
-                    <ArrowRight />
-                  </button>
-                </div>
-              </article>
-            </div>
-          )}
         </main>
       )}
-      {trained && (
-        <main className="sub">
-          <div className="row">
-            <h1>PLL T</h1>
-            {d && (
-              <button className="border" onClick={device.close}>
-                {solving ? t("Interrompre", "Abort") : t("Quitter", "Exit")}
-              </button>
-            )}
+      {page === 0 && !running && (
+        <footer>
+          <div>
+            {historyButton}
+            <button title={titles.entry} onClick={() => open("entry")}>
+              <Plus />
+            </button>
           </div>
-          {!d || !d.synced ? (
-            <article className="start">
-              <Cube state={target} label="PLL T" />
-              {connection}
-            </article>
-          ) : (
-            <>
-              <article className="practice">
-                <div className="row">
-                  <b>
-                    {sources[d.source]} ·{" "}
-                    {d.strict ? t("Strict", "Strict") : t("Objectif", "Goal")}
-                    {d.auf ? " · AUF" : ""}
-                  </b>
-                  <small>
-                    {info.name} {info.firmware}{" "}
-                    {info.battery !== undefined ? info.battery + "%" : ""}
-                  </small>
+          <div>
+            {recent.length > 1 && (
+              <a
+                className="trace"
+                href="#progress"
+                title={labels[3]}
+                aria-label={labels[3]}
+              >
+                <Trace times={recent} />
+              </a>
+            )}
+            <button title={titles.cube} onClick={() => open("cube")}>
+              <Box />
+            </button>
+          </div>
+        </footer>
+      )}
+      {trained && (!d || !d.synced) && (
+        <main className="sub trainingStart">
+          <h1>PLL T</h1>
+          <article className="start">
+            <Cube state={target} label="PLL T" />
+            {connection}
+            {d && (
+              <button onClick={device.close}>{t("Quitter", "Exit")}</button>
+            )}
+          </article>
+        </main>
+      )}
+      {trained && d?.synced && (
+        <>
+          <main className="practice">
+            <div className="exercise">
+              <h1 className="mode">
+                <Box />
+                PLL T <i />
+                {sources[d.source]} ·{" "}
+                {d.strict ? t("Strict", "Strict") : t("Objectif", "Goal")}
+                {d.auf ? " · AUF" : ""}
+              </h1>
+              {d.source === "gan" && (
+                <small>
+                  {info.name} {info.firmware}{" "}
+                  {info.battery !== undefined ? info.battery + "%" : ""}
+                </small>
+              )}
+              {(d.readyAt === undefined || showHint) && !d.result && (
+                <div className="alg">
+                  <strong>{next?.[0]}</strong> {next?.slice(1).join(" ")}
                 </div>
-                <div className="live">
-                  <div>
-                    {cube()}
-                    <button
-                      title={t("Recentrer", "Recenter")}
-                      onClick={() => {
-                        reset(camera + 1);
-                        device.recenter();
-                      }}
-                    >
-                      <RotateCcw />
-                    </button>
-                  </div>
-                  <div className="guide">
-                    <b>
-                      {d.result
-                        ? statuses[d.result.status]
-                        : d.readyAt === undefined
-                          ? t("Préparez le cas", "Set up the case")
-                          : solving
-                            ? t("Exécution", "Execution")
-                            : t(
-                                "Prêt · Tournez une face",
-                                "Ready · Turn a face",
-                              )}
-                    </b>
-                    <div className="readout">
-                      <Clock
-                        start={solving ? d.moves[0].at : undefined}
-                        value={d.result?.ms ?? 0}
-                      />
-                    </div>
-                    {d.result ? (
-                      <>
-                        {review(d.result)}
-                        <small>
-                          {t("Entrée pour répéter", "Enter to repeat")}
-                        </small>
-                      </>
-                    ) : (
-                      <>
-                        {(d.readyAt === undefined || showHint) && (
-                          <div className="alg">{next?.join(" ")}</div>
-                        )}
-                        {d.readyAt !== undefined && (
-                          <button
-                            onClick={() => {
-                              d.assisted = true;
-                              hint(!showHint);
-                            }}
-                          >
-                            {showHint
-                              ? t("Masquer la solution", "Hide solution")
-                              : t("Voir la solution", "Show solution")}
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
+              )}
+            </div>
+            <div className="live">
+              <div className="stage">
+                {cube()}
+                {recenter}
+              </div>
+              <section className="guide">
+                <b>
+                  {d.result
+                    ? statuses[d.result.status]
+                    : d.readyAt === undefined
+                      ? t("Préparez le cas", "Set up the case")
+                      : solving
+                        ? t("Exécution", "Execution")
+                        : t("Prêt · Tournez une face", "Ready · Turn a face")}
+                </b>
+                <div className="readout">
+                  <Clock
+                    start={solving ? d.moves[0].at : undefined}
+                    value={d.result?.ms ?? 0}
+                  />
                 </div>
-                {d.source === "sim" && !d.result && (
+                {d.result ? (
                   <>
-                    <div className="keys">
-                      {[...faces].map((f) => (
-                        <div key={f}>
-                          {["", "'", "2"].map((s) => (
-                            <button key={s} onClick={() => device.move(f + s)}>
-                              {f + s}
-                            </button>
+                    {review(d.result)}
+                    <small>{t("Entrée pour répéter", "Enter to repeat")}</small>
+                  </>
+                ) : (
+                  <>
+                    {d.readyAt !== undefined && (
+                      <button
+                        onClick={() => {
+                          d.assisted = true;
+                          hint(!showHint);
+                        }}
+                      >
+                        {showHint
+                          ? t("Masquer la solution", "Hide solution")
+                          : t("Voir la solution", "Show solution")}
+                      </button>
+                    )}
+                    {d.source === "sim" && (
+                      <>
+                        <small>
+                          U R F D L B · <kbd>{t("Maj", "Shift")}</kbd>{" "}
+                          {t("pour inverser", "to reverse")}
+                        </small>
+                        <div className="keys">
+                          {[...faces].map((f) => (
+                            <div key={f}>
+                              {["", "'", "2"].map((s) => (
+                                <button
+                                  key={s}
+                                  onClick={() => device.move(f + s)}
+                                >
+                                  {f + s}
+                                </button>
+                              ))}
+                            </div>
                           ))}
                         </div>
-                      ))}
-                    </div>
-                    <small>
-                      {t(
-                        "Touches U R F D L B · Maj pour inverser · Simulation hors statistiques",
-                        "U R F D L B keys · Shift to reverse · Excluded from statistics",
-                      )}
-                    </small>
+                      </>
+                    )}
                   </>
                 )}
-                {d.source === "gan" && (
-                  <small>
-                    {t(
-                      "Temps à réception · Latence Bluetooth possible · Blanc en haut, vert devant",
-                      "Reception time · Bluetooth latency possible · White up, green front",
-                    )}
-                  </small>
-                )}
-              </article>
-              {!solving && (
-                <article>
-                  <h3>
-                    <History />
-                    {titles.history}
-                  </h3>
-                  {history(rows.slice(0, 5))}
-                </article>
-              )}
-            </>
-          )}
-        </main>
+                <small>
+                  {d.source === "sim"
+                    ? t(
+                        "Simulation hors statistiques",
+                        "Simulation excluded from statistics",
+                      )
+                    : t(
+                        "Temps à réception · Latence Bluetooth possible · Blanc en haut, vert devant",
+                        "Reception time · Bluetooth latency possible · White up, green front",
+                      )}
+                </small>
+              </section>
+            </div>
+          </main>
+          <footer>
+            <div>{!solving && historyButton}</div>
+            <button onClick={device.close}>
+              {solving ? t("Interrompre", "Abort") : t("Quitter", "Exit")}
+              <X />
+            </button>
+          </footer>
+        </>
       )}
       {page === 2 && (
         <main className="sub">
@@ -901,6 +927,7 @@ function App() {
           {modal === "cube" && (
             <div className="large">
               {cube()}
+              {recenter}
               <small>
                 <MousePointer2 />
                 {t(
@@ -1049,10 +1076,19 @@ function App() {
                   value={accent}
                   onChange={(e) => change({ accent: e.target.value })}
                 >
+                  <option value="#61ecce">{t("Menthe", "Mint")}</option>
                   <option value="#6949e6">Violet</option>
                   <option value="#08765a">{t("Vert", "Green")}</option>
                   <option value="#3159cf">{t("Bleu", "Blue")}</option>
                 </select>
+              </label>
+              <label>
+                {t("Vagues en arrière-plan", "Background waves")}
+                <input
+                  type="checkbox"
+                  checked={prefs.waves}
+                  onChange={(e) => change({ waves: e.target.checked })}
+                />
               </label>
               <label>
                 Animations

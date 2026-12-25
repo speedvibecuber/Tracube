@@ -24,19 +24,22 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
   await p.keyboard.down("Space");
   await p.keyboard.down("Space");
   await p.keyboard.up("Space");
-  await expect(p.locator(".history button")).toHaveCount(1);
+  await expect(p.getByTitle("Historique")).toContainText("1 temps");
   await p.reload();
-  await expect(p.locator(".history button")).toHaveCount(1);
+  await expect(p.getByTitle("Historique")).toContainText("1 temps");
   await p.getByTitle("Saisie manuelle").click();
   const field = p.locator("input[name=seconds]");
   await field.press("Space", { delay: 350 });
   await field.fill("12,34");
   await click(p, "Enregistrer");
   await expect(clock).toHaveText("12.34");
+  await p.getByTitle("Historique").click();
+  await expect(p.locator(".history button")).toHaveCount(2);
   await p.locator(".history button").first().click();
   await click(p, "+2");
   await p.getByTitle("Supprimer").click();
   await click(p, "Annuler");
+  await p.getByTitle("Historique").click();
   await expect(p.getByText("14.34 +")).toBeVisible();
 });
 test("PLL T correction, live moves, replay, repeated case and isolation", async ({
@@ -58,10 +61,10 @@ test("PLL T correction, live moves, replay, repeated case and isolation", async 
   await p.keyboard.press("Escape");
   await click(p, "Travailler ce cas");
   await turns(p, [...setup, ...pll]);
-  await expect(p.locator(".history button")).toHaveCount(2);
+  await expect(p.getByTitle("Historique")).toContainText("2 temps");
   await p.keyboard.press("Enter");
   await expect(p.locator(".alg")).toHaveText(setup.join(" "));
-  await p.getByText("Progression").click();
+  await p.getByRole("link", { name: "Progression" }).click();
   await expect(p.locator(".empty")).toHaveCount(2);
 });
 test("denied or unavailable Bluetooth with a working fallback", async ({
@@ -89,6 +92,7 @@ test("scramble, camera, library and JSON transfer", async ({ page: p }) => {
     initial = await seq.innerText();
   await p.getByTitle("Nouveau mélange").click();
   await expect(seq).not.toHaveText(initial);
+  await p.getByTitle("Cube 3D").click();
   const cube = p.locator(".cube");
   const rect = await cube.boundingBox();
   const view = await cube.innerHTML();
@@ -98,7 +102,8 @@ test("scramble, camera, library and JSON transfer", async ({ page: p }) => {
   await p.mouse.up();
   await expect.poll(() => cube.innerHTML()).not.toBe(view);
   await p.getByTitle("Recentrer").click();
-  await p.getByText("Bibliothèque").click();
+  await p.keyboard.press("Escape");
+  await p.getByRole("link", { name: "Bibliothèque" }).click();
   await p.locator(".alg button").last().click();
   await expect(p.locator(".chosen")).toHaveText("F'");
   await click(p, "Réglages");
@@ -174,7 +179,7 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
   await p.keyboard.press("KeyT");
   await expect(p.locator("header")).toHaveCount(0);
   await p.keyboard.press("Escape");
-  await click(p, "3×3");
+  await click(p, "3×3 Session libre");
   await click(p, "PLL T · Entraînement");
   await p.getByLabel("Séquence stricte").check();
   await click(p, "Simulateur");
@@ -185,5 +190,28 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
   await click(p, "Voir la solution");
   await expect(p.locator(".alg")).toHaveText(pll.join(" "));
   await turns(p, pll);
+  await p.getByTitle("Historique").click();
   await expect(p.locator(".history button").first()).toContainText("Assisté");
+});
+test("Sillage defaults, decor preference and real session trend", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(p.locator(".waves")).toBeVisible();
+  await expect(p.locator(".spark")).toHaveCount(0);
+  await click(p, "Réglages");
+  await p.getByLabel("Vagues en arrière-plan").uncheck();
+  await p.keyboard.press("Escape");
+  await p.reload();
+  await expect(p.locator(".waves")).toHaveCount(0);
+  for (const seconds of ["21.83", "20.50"]) {
+    await p.getByTitle("Saisie manuelle").click();
+    await p.locator("input[name=seconds]").fill(seconds);
+    await click(p, "Enregistrer");
+  }
+  await expect(p.locator(".spark")).toBeVisible();
+  await p.locator(".trace").click();
+  await expect(p.locator("h1")).toHaveText("Progression");
+  await expect(p.locator(".history button")).toHaveCount(2);
 });

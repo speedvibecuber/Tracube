@@ -15,14 +15,15 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Sauvegarde JSON des tentatives et restauration sans doublons.
 - [x] Manifeste, cache hors ligne, liens par fragment et build avec base configurable.
 - [x] Écrire le workflow de contrôle et de publication Pages.
-- [ ] Activer GitHub Pages et vérifier une publication effective.
+- [x] Activer GitHub Pages et vérifier une [publication publique](https://speedvibecuber.github.io/Tracube/).
+- [x] Intégrer la direction Sillage au chrono et aux exercices, avec navigation compacte, mode plein écran et vagues désactivables.
 - [ ] [Vérifier le GAN i4](GAN.md#fiche-gan-i4) sur matériel et noter le firmware.
 - [ ] [Vérifier le GAN i Carry 4](GAN.md#fiche-gan-i-carry-4) sur matériel et noter le firmware.
 - [ ] Valider le repère des faces et la fidélité des horloges. Étudier une reconnexion automatique selon les autorisations du pilote.
 
 ### Recette logicielle
 
-15 tests Vitest et 7 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+15 tests Vitest et 8 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 

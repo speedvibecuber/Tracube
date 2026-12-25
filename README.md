@@ -2,6 +2,12 @@
 
 Chronomètre 3×3 et atelier PLL T pour Chrome sur ordinateur. L’application fonctionne en local, sans compte ni télémétrie. Voir [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md) et les [fiches GAN](GAN.md).
 
+## Accès public
+
+[Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
+
+L’interface Sillage utilise le bleu nuit et la menthe par défaut. Les réglages permettent de changer de thème, de couleur et de masquer les vagues. En bas du chrono, l’historique et la saisie manuelle sont à gauche, le cube 3D à droite. La courbe résume les temps valides parmi les 20 dernières tentatives manuelles et apparaît à partir de deux résultats.
+
 ## Démarrer
 
 Avec Node.js 24 et npm, exécuter `npm ci`, puis `npm run dev`. Ouvrir l’URL affichée sous `/tracube/`.

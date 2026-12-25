@@ -12,6 +12,8 @@ for (const pkg of [
   "tslib",
   "gan-web-bluetooth",
   "@fontsource-variable/inter",
+  "@fontsource-variable/space-grotesk",
+  "@fontsource-variable/jetbrains-mono",
 ]) {
   const path = "node_modules/" + pkg + "/";
   notices.push(pkg);
