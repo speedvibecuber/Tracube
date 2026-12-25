@@ -1098,6 +1098,10 @@ function App() {
                   onChange={(e) => change({ motion: e.target.checked })}
                 />
               </label>
+              <a href={base + "sillage.html"} target="_blank" rel="noopener">
+                <Play />
+                {t("Voir la vidéo Sillage", "Watch the Sillage video")} · 6 s
+              </a>
               <label>
                 {t("Maintien", "Hold")} · {delay} ms
                 <input

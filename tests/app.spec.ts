@@ -262,3 +262,30 @@ test("Sillage flows, pauses during timing and follows motion preferences", async
   await p.reload();
   await expectStillWaves(p);
 });
+
+test("Sillage video plays and seeks from settings after offline cache installation", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await click(p, "Réglages");
+  const popup = p.waitForEvent("popup");
+  await p.getByRole("link", { name: /Voir la vidéo Sillage/ }).click();
+  const preview = await popup;
+  const video = preview.locator("video");
+  await expect(video).toBeVisible();
+  await video.evaluate((v: HTMLVideoElement) => v.play());
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(0.25);
+  await video.evaluate((v: HTMLVideoElement) => {
+    v.currentTime = 4;
+  });
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(4.2);
+  await expect(preview.locator("a[download]")).toHaveAttribute(
+    "href",
+    "Sillage.mp4",
+  );
+});

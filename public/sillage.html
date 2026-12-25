@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sillage · Tracube</title>
+    <link rel="icon" href="cube.svg" />
+    <style>
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        background: #091322;
+        color: #f2f7ff;
+        font:
+          500 1rem system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(94vw, 1280px, (100svh - 6rem) * 16 / 9);
+      }
+      header,
+      a {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      header {
+        justify-content: space-between;
+        margin-bottom: 1rem;
+      }
+      a {
+        color: #61ecce;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 12px;
+        outline: 1px solid #ffffff24;
+      }
+      video:focus-visible {
+        outline: 2px solid #61ecce;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="./"><img src="cube.svg" width="22" alt="" />Tracube</a>
+        <span>Sillage · 6 s</span>
+        <a href="Sillage.mp4" download>↓ MP4</a>
+      </header>
+      <video aria-label="Sillage" controls playsinline muted preload="metadata">
+        <source src="Sillage.mp4" type='video/mp4; codecs="avc1.64001f"' />
+        <source src="Sillage.webm" type="video/webm" />
+      </video>
+    </main>
+  </body>
+</html>

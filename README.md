@@ -4,7 +4,7 @@ Chronomètre 3×3 et atelier PLL T pour Chrome sur ordinateur. L’application f
 
 ## Accès public
 
-[Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
+[Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). [Voir la vidéo Sillage (6 s)](https://speedvibecuber.github.io/Tracube/sillage.html). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
 
 L’interface Sillage utilise le bleu nuit et la menthe par défaut. Les réglages permettent de changer de thème, de couleur et de masquer les vagues. Les vagues s’immobilisent pendant le chronométrage. Pour les laisser visibles et fixes, désactiver **Animations** dans les réglages. La préférence de réduction des animations du système est également respectée. En bas du chrono, l’historique et la saisie manuelle sont à gauche, le cube 3D à droite. La courbe résume les temps valides parmi les 20 dernières tentatives manuelles et apparaît à partir de deux résultats.
 
@@ -47,7 +47,7 @@ Si Chromium est déjà installé, définir `CHROMIUM_PATH` pour utiliser son ex�
 
 Dans **Settings → Pages → Build and deployment → Source**, sélectionner **GitHub Actions**. Vérifier que les Actions sont autorisées. Le [workflow](.github/workflows/pages.yml) vérifie les PR et les push vers `main`. Sur push uniquement, après tous les contrôles, il publie le contenu de `dist` avec les actions officielles. Après activation, relancer le déploiement du dernier push si nécessaire. Vérifier l’URL fournie par le job et son lien direct `#training`.
 
-La base locale est `/tracube/`. En CI, `PAGES_BASE` reprend la casse du dépôt, actuellement `/Tracube/`. Pour reproduire la CI en shell POSIX, lancer `export PAGES_BASE=/Tracube/` avant la compilation et les tests. Le manifeste, les fichiers de police et le service worker sont locaux. Le build inclut les notices des dépendances dans `third-party.txt`. Le service worker précharge la distribution et laisse une nouvelle version en attente tant que l’ancienne possède des onglets ouverts. Une première visite en ligne est nécessaire.
+La base locale est `/tracube/`. En CI, `PAGES_BASE` reprend la casse du dépôt, actuellement `/Tracube/`. Pour reproduire la CI en shell POSIX, lancer `export PAGES_BASE=/Tracube/` avant la compilation et les tests. Le manifeste, les fichiers de police et le service worker sont locaux. Le build inclut les notices des dépendances dans `third-party.txt`. La vidéo de démonstration se charge à la demande en ligne depuis les réglages. Le service worker précharge le reste de la distribution et laisse une nouvelle version en attente tant que l’ancienne possède des onglets ouverts. Une première visite en ligne est nécessaire.
 
 ## Transférer ses temps
 
