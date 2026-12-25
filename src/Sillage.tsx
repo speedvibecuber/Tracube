@@ -56,7 +56,6 @@ export const Waves = memo(function Waves({ paused }: { paused: boolean }) {
   const elapsed = useRef(0);
   useLayoutEffect(() => {
     if (paused) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const paths = ref.current!.querySelectorAll("path");
     let frame: number;
     let last: number;
@@ -74,16 +73,14 @@ export const Waves = memo(function Waves({ paused }: { paused: boolean }) {
     }
     function sync() {
       cancelAnimationFrame(frame);
-      if (reduced.matches || document.hidden) return;
+      if (document.hidden) return;
       last = performance.now();
       frame = requestAnimationFrame(draw);
     }
     sync();
-    reduced.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
       cancelAnimationFrame(frame);
-      reduced.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
   }, [paused]);

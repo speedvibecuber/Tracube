@@ -880,7 +880,7 @@ form {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
+  :root:not([data-motion="true"]) * {
     transition: none !important;
   }
 }

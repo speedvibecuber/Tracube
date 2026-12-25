@@ -1,5 +1,11 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   Timer,
@@ -43,12 +49,18 @@ import { Replay } from "./Replay";
 import { Mark, Waves, Trace } from "./Sillage";
 import "./style.css";
 
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function subscribeMotion(listener: () => void) {
+  reducedMotion.addEventListener("change", listener);
+  return () => reducedMotion.removeEventListener("change", listener);
+}
+
 const defaults = {
   lang: "fr",
   theme: "dark",
   accent: "#61ecce",
   waves: true,
-  motion: true,
+  motion: "system",
   delay: 300,
   key: "Space",
   strict: false,
@@ -125,11 +137,24 @@ function Dialog({
 }
 
 function App() {
-  const [prefs, setPrefs] = useState<typeof defaults>(() => ({
-    ...defaults,
-    ...JSON.parse(localStorage.getItem("tracube.options") || "{}"),
-  }));
-  const { lang, theme, accent, motion, delay, key, strict, auf } = prefs;
+  const [prefs, setPrefs] = useState<typeof defaults>(() => {
+    const saved = JSON.parse(localStorage.getItem("tracube.options") || "{}");
+    // The old checkbox used true for both the default and system-controlled motion.
+    const motion =
+      saved.motion === false || saved.motion === "off"
+        ? "off"
+        : saved.motion === "on"
+          ? "on"
+          : "system";
+    return { ...defaults, ...saved, motion };
+  });
+  const { lang, theme, accent, delay, key, strict, auf } = prefs;
+  const reduced = useSyncExternalStore(
+    subscribeMotion,
+    () => reducedMotion.matches,
+  );
+  const motion =
+    prefs.motion === "on" || (prefs.motion === "system" && !reduced);
   function change(p: Partial<typeof defaults>) {
     const next = { ...prefs, ...p };
     localStorage.setItem("tracube.options", JSON.stringify(next));
@@ -1092,13 +1117,24 @@ function App() {
               </label>
               <label>
                 Animations
-                <input
-                  type="checkbox"
-                  checked={motion}
-                  onChange={(e) => change({ motion: e.target.checked })}
-                />
+                <select
+                  value={prefs.motion}
+                  onChange={(e) => change({ motion: e.target.value })}
+                >
+                  <option value="system">
+                    {reduced
+                      ? t("Système · réduites", "System · reduced")
+                      : t("Système · activées", "System · on")}
+                  </option>
+                  <option value="on">{t("Activées", "On")}</option>
+                  <option value="off">{t("Désactivées", "Off")}</option>
+                </select>
               </label>
-              <a href={base + "sillage.html"} target="_blank" rel="noopener">
+              <a
+                href={base + "sillage.html" + (motion ? "#play" : "#pause")}
+                target="_blank"
+                rel="noopener"
+              >
                 <Play />
                 {t("Voir la vidéo Sillage", "Watch the Sillage video")} · 6 s
               </a>

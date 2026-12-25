@@ -257,7 +257,9 @@ test("Sillage flows, pauses during timing and follows motion preferences", async
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(position).not.toBe(still);
   await click(p, "Réglages");
-  await p.getByLabel("Animations", { exact: true }).uncheck();
+  await p
+    .getByRole("combobox", { name: "Animations", exact: true })
+    .selectOption("off");
   await expectStillWaves(p);
   await p.reload();
   await expectStillWaves(p);
@@ -269,12 +271,13 @@ test("Sillage video plays and seeks from settings after offline cache installati
   await p.goto("./");
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await click(p, "Réglages");
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.getByRole("combobox", { name: "Animations" }).selectOption("on");
   const popup = p.waitForEvent("popup");
   await p.getByRole("link", { name: /Voir la vidéo Sillage/ }).click();
   const preview = await popup;
   const video = preview.locator("video");
   await expect(video).toBeVisible();
-  await video.evaluate((v: HTMLVideoElement) => v.play());
   await expect
     .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
     .toBeGreaterThan(0.25);
@@ -288,4 +291,42 @@ test("Sillage video plays and seeks from settings after offline cache installati
     "href",
     "Sillage.mp4",
   );
+});
+
+test("explicit motion overrides system reduction, survives reload and can return to system", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./");
+  await p.evaluate(() =>
+    localStorage.setItem("tracube.options", JSON.stringify({ motion: true })),
+  );
+  await p.reload();
+  await expectStillWaves(p);
+  await click(p, "Réglages");
+  const animations = p.getByRole("combobox", {
+    name: "Animations",
+    exact: true,
+  });
+  await expect(animations).toHaveValue("system");
+  await expect(animations.locator("option:checked")).toHaveText(
+    "Système · réduites",
+  );
+  await animations.selectOption("on");
+  await p.keyboard.press("Escape");
+  const start = await wavePosition(p);
+  await expect.poll(() => wavePosition(p)).not.toBe(start);
+  await p.reload();
+  const afterReload = await wavePosition(p);
+  await expect.poll(() => wavePosition(p)).not.toBe(afterReload);
+  await click(p, "Réglages");
+  await expect(animations).toHaveValue("on");
+  await animations.selectOption("system");
+  await expectStillWaves(p);
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(animations.locator("option:checked")).toHaveText(
+    "Système · activées",
+  );
+  const resumed = await wavePosition(p);
+  await expect.poll(() => wavePosition(p)).not.toBe(resumed);
 });

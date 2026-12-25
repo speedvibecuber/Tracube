@@ -61,5 +61,11 @@
         <source src="Sillage.webm" type="video/webm" />
       </video>
     </main>
+    <script>
+      // Follow the app's motion choice when opened from settings.
+      const video = document.querySelector("video");
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      video.autoplay = location.hash === "#play" || (!location.hash && !reduced);
+    </script>
   </body>
 </html>

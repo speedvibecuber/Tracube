@@ -16,7 +16,11 @@ await writeFile(
   `
 const prefix='tracube-'+self.registration.scope+'-'
 const name=prefix+'${version}'
-self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(${JSON.stringify(["./", ...precache])}))))
+// Revalidate unversioned pages so an older browser cache cannot pin the previous UI.
+const files=${JSON.stringify(["./", ...precache])}
+self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(
+ files.map(file=>file==='./'||file.endsWith('.html')?new Request(file,{cache:'reload'}):file)
+))))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==name).map(k=>caches.delete(k))))))
 self.addEventListener('fetch',e=>{
  if(!e.request.headers.has('range')&&e.request.method==='GET'&&e.request.url.startsWith(self.registration.scope))
