@@ -1,0 +1,1 @@
+{"name":"Tracube","short_name":"Tracube","display":"standalone","scope":"./","start_url":"./","background_color":"#fafaff","theme_color":"#6749ea","icons":[{"src":"cube.svg","sizes":"any","type":"image/svg+xml"}]}

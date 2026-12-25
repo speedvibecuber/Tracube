@@ -1,0 +1,88 @@
+import { useEffect, useState } from "react";
+import { Play, Pause, ChevronLeft, ChevronRight } from "lucide-react";
+import { apply } from "./cube";
+import { Cube } from "./Cube";
+import type { Attempt } from "./training";
+import { format } from "./timer";
+export type Translate = (fr: string, en: string) => string;
+export function Replay({ attempt, t }: { attempt: Attempt; t: Translate }) {
+  const { moves, initial } = attempt;
+  const [pos, seek] = useState(0),
+    [speed, rate] = useState(1),
+    [playing, play] = useState(false);
+  const end = pos === moves.length;
+  useEffect(() => {
+    if (!playing || end) return;
+    const interval = pos ? moves[pos].at - moves[pos - 1].at : 0;
+    const handle = setTimeout(() => {
+      seek(pos + 1);
+      if (pos + 1 === moves.length) play(false);
+    }, interval / speed);
+    return () => clearTimeout(handle);
+  }, [pos, speed, playing, moves, end]);
+  const go = (i: number) => {
+    play(false);
+    seek(i);
+  };
+  return (
+    <section className="replay">
+      <Cube
+        label="3D"
+        state={apply(
+          moves.slice(0, pos).map((m) => m.move),
+          initial,
+        )}
+      />
+      <div className="row">
+        {pos} / {moves.length}
+        <strong>{moves[pos - 1]?.move}</strong>
+        {format(pos ? moves[pos - 1].at - moves[0].at : 0)}
+      </div>
+      <input
+        aria-label={t("Curseur", "Seek")}
+        type="range"
+        min={0}
+        max={moves.length}
+        value={pos}
+        onChange={(e) => go(+e.target.value)}
+      />
+      <div className="row">
+        <button
+          aria-label={t("Précédent", "Previous")}
+          disabled={!pos}
+          onClick={() => go(pos - 1)}
+        >
+          <ChevronLeft />
+        </button>
+        <button
+          aria-label={t("Lecture", "Play")}
+          className="primary"
+          onClick={() => {
+            if (end) seek(0);
+            play(!playing);
+          }}
+        >
+          {playing ? <Pause /> : <Play />}
+        </button>
+        <button
+          aria-label={t("Suivant", "Next")}
+          disabled={end}
+          onClick={() => go(pos + 1)}
+        >
+          <ChevronRight />
+        </button>
+        <select
+          aria-label={t("Vitesse", "Speed")}
+          value={speed}
+          onChange={(e) => rate(+e.target.value)}
+        >
+          {[0.25, 0.5, 1, 2].map((n) => (
+            <option key={n} value={n}>
+              {n}×
+            </option>
+          ))}
+        </select>
+      </div>
+    </section>
+  );
+}

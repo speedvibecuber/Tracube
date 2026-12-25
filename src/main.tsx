@@ -1,0 +1,1178 @@
+import { createRoot } from "react-dom/client";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import {
+  Timer,
+  Dumbbell,
+  BookOpen,
+  ChartNoAxesColumn,
+  Bluetooth,
+  Settings2,
+  Box,
+  ChevronDown,
+  Shuffle,
+  Copy,
+  Check,
+  History,
+  Plus,
+  Maximize2,
+  RotateCcw,
+  Target,
+  ArrowRight,
+  X,
+  Keyboard,
+  Trash2,
+  Play,
+  Repeat2,
+  Download,
+  Upload,
+  MousePointer2,
+  Sparkle,
+  CircleHelp,
+} from "lucide-react";
+import { apply, faces, pll, scramble, target } from "./cube";
+import { Cube } from "./Cube";
+import { format } from "./timer";
+import { time, average, eligible } from "./analysis";
+import { attempts, backup, restore } from "./storage";
+import type { Attempt } from "./training";
+import { useDrill } from "./useDrill";
+import { useTimer } from "./useTimer";
+import { Replay } from "./Replay";
+import "./style.css";
+
+const defaults = {
+  lang: "fr",
+  theme: "system",
+  accent: "#6949e6",
+  motion: true,
+  delay: 300,
+  key: "Space",
+  strict: false,
+  auf: false,
+};
+const base = import.meta.env.BASE_URL;
+const routes = ["timer", "training", "library", "progress"];
+const route = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
+type Modal =
+  | "connect"
+  | "settings"
+  | "cube"
+  | "history"
+  | "entry"
+  | "detail"
+  | "mode"
+  | "help"
+  | null;
+
+function Clock({ start, value }: { start?: number; value: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (start === undefined) return;
+    let frame = 0;
+    function tick() {
+      if (ref.current)
+        ref.current.textContent = format(performance.now() - start!);
+      frame = requestAnimationFrame(tick);
+    }
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [start]);
+  return (
+    <span key={String(start)} ref={ref}>
+      {format(value)}
+    </span>
+  );
+}
+
+function Dialog({
+  title,
+  children,
+  close,
+}: {
+  title: string;
+  children: ReactNode;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div className="dialogBody">
+        <div className="row">
+          <h2>{title}</h2>
+          <button aria-label="×" onClick={close}>
+            <X />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+function App() {
+  const [prefs, setPrefs] = useState<typeof defaults>(() => ({
+    ...defaults,
+    ...JSON.parse(localStorage.getItem("tracube.options") || "{}"),
+  }));
+  const { lang, theme, accent, motion, delay, key, strict, auf } = prefs;
+  function change(p: Partial<typeof defaults>) {
+    const next = { ...prefs, ...p };
+    localStorage.setItem("tracube.options", JSON.stringify(next));
+    setPrefs(next);
+  }
+  const t = (fr: string, en: string) => (lang === "fr" ? fr : en);
+  const [page, navigate] = useState(route);
+  const [modal, open] = useState<Modal>(null),
+    [selected, select] = useState<Attempt>();
+  const [mix, shuffle] = useState(scramble),
+    [last, show] = useState<Attempt>();
+  const [copied, copy] = useState(false),
+    [camera, reset] = useState(0);
+  const [notice, notify] = useState(""),
+    [deleted, undo] = useState<Attempt>();
+  const [libraryStep, step] = useState(0);
+  const all =
+    useLiveQuery(() => attempts.orderBy("date").reverse().toArray()) ?? [];
+  const manual = all.filter(
+    (a) => a.source === "entry" || a.source === "keyboard",
+  );
+  const real = all.filter((a) => a.source === "gan" && eligible(a));
+  function save(a: Attempt) {
+    void attempts
+      .add(a)
+      .catch(() =>
+        notify(t("Échec de la sauvegarde locale", "Local save failed")),
+      );
+  }
+  function manualSave(ms: number, source: "entry" | "keyboard") {
+    const a: Attempt = {
+      id: crypto.randomUUID(),
+      date: Date.now(),
+      source,
+      ms,
+      penalty: "ok",
+      moves: [],
+      initial: apply(mix),
+      scramble: mix,
+      status: "ok",
+      clock: "manual",
+    };
+    show(a);
+    save(a);
+    shuffle(scramble());
+  }
+  const device = useDrill(save);
+  const { d, info, message } = device;
+  const trained = page === 1;
+  const timer = useTimer(!!modal || page !== 0, delay, key, (ms) =>
+    manualSave(ms, "keyboard"),
+  );
+  const { phase } = timer;
+  const running = phase === "run",
+    active = phase !== "idle";
+  const solving = !!d?.moves.length && !d.result;
+  const [showHint, hint] = useState(false);
+  useEffect(() => {
+    if (!d || !d.synced) hint(false);
+  }, [d, d?.synced]);
+  const keyLabel = key === "Space" ? t("Espace", "Space") : key.slice(3);
+  const labels = [
+    t("Chrono", "Timer"),
+    t("Entraînement", "Training"),
+    t("Bibliothèque", "Library"),
+    t("Progression", "Progress"),
+  ];
+  const sources = {
+    entry: t("Saisie", "Entry"),
+    keyboard: t("Clavier", "Keyboard"),
+    sim: t("Simulateur", "Simulator"),
+    gan: "GAN",
+  };
+  const statuses = {
+    ok: t("Validé", "Complete"),
+    strict: t("Séquence refusée", "Sequence rejected"),
+    lost: t("Désynchronisé", "Out of sync"),
+    disconnect: t("Déconnecté", "Disconnected"),
+    cancel: t("Interrompu", "Interrupted"),
+  };
+  const errors = {
+    wait: t("Lecture du cube…", "Reading cube…"),
+    unsolved: t(
+      "Résolvez le cube, puis relisez son état.",
+      "Solve the cube, then read its state again.",
+    ),
+    refused: t(
+      "Sélection annulée. Vous pouvez réessayer.",
+      "Selection cancelled. You can try again.",
+    ),
+    error: t(
+      "Connexion ou lecture impossible. Vérifiez Bluetooth, le modèle et les autorisations dans Chrome sur HTTPS ou localhost.",
+      "Cannot connect or read. Check Bluetooth, your model and Chrome permissions on HTTPS or localhost.",
+    ),
+    lost: t(
+      "Perte de synchronisation. Essai hors records.",
+      "Sync lost. Attempt excluded from records.",
+    ),
+    disconnect: t(
+      "Cube déconnecté. Reconnectez-le pour reprendre.",
+      "Cube disconnected. Reconnect to resume.",
+    ),
+  };
+  const titles = {
+    connect: t("Connexion au cube", "Cube connection"),
+    settings: t("Réglages", "Settings"),
+    cube: t("Cube 3D", "3D cube"),
+    history: t("Historique", "History"),
+    entry: t("Saisie manuelle", "Manual entry"),
+    detail: t("Détails", "Details"),
+    mode: t("Mode de pratique", "Practice mode"),
+    help: t("Raccourcis", "Shortcuts"),
+  };
+  function go(n: number) {
+    open(null);
+    location.hash = routes[n];
+    navigate(n);
+  }
+  function simulation() {
+    device.simulate(strict, auf);
+    go(1);
+    hint(false);
+  }
+  async function connect() {
+    await device.connect(
+      strict,
+      auf,
+      t(
+        "Adresse Bluetooth du cube, si connue",
+        "Bluetooth address of the cube, if known",
+      ),
+    );
+  }
+  function detail(a: Attempt) {
+    select(a);
+    open("detail");
+  }
+  function repeat() {
+    device.repeat();
+    hint(false);
+    open(null);
+  }
+  function practice(a: Attempt) {
+    if (d?.result?.id === a.id && d.synced) {
+      repeat();
+      go(1);
+    } else if (d?.source === "gan" && d.synced) {
+      device.repeat();
+      go(1);
+    } else if (a.source === "sim") simulation();
+    else {
+      go(1);
+      open("connect");
+    }
+  }
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.motion = String(motion);
+    document.documentElement.style.setProperty("--accent", accent);
+  }, [lang, theme, motion, accent]);
+  useEffect(() => {
+    function hash() {
+      navigate(route());
+      open(null);
+    }
+    window.addEventListener("hashchange", hash);
+    return () => window.removeEventListener("hashchange", hash);
+  }, []);
+  useEffect(() => {
+    if (page !== 1 && d && modal !== "connect") device.close();
+  }, [page, modal]);
+  useEffect(() => {
+    if (d?.source === "gan" && d.synced && modal === "connect") {
+      go(1);
+      hint(false);
+    }
+  }, [d?.synced, d?.source, modal]);
+  useEffect(() => {
+    if (!notice && !deleted) return;
+    const id = setTimeout(() => {
+      notify("");
+      undo(undefined);
+    }, 6000);
+    return () => clearTimeout(id);
+  }, [notice, deleted]);
+  useEffect(() => {
+    function handle(e: KeyboardEvent) {
+      if (
+        modal ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        e.repeat ||
+        !trained ||
+        !d ||
+        !d.synced
+      )
+        return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest("input,select,textarea,[contenteditable]")
+      )
+        return;
+      if (
+        e.code === "Enter" &&
+        d.result &&
+        !(
+          e.target instanceof Element &&
+          e.target.closest("button:focus-visible")
+        )
+      ) {
+        e.preventDefault();
+        repeat();
+      }
+      const face = e.key.toUpperCase();
+      if (
+        d.source === "sim" &&
+        face.length === 1 &&
+        faces.includes(face) &&
+        !d.result
+      ) {
+        e.preventDefault();
+        device.move(face + (e.shiftKey ? "'" : ""));
+      }
+    }
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  });
+  const preview = trained && d ? d.state : apply(mix);
+  function cube() {
+    return (
+      <Cube
+        key={camera}
+        label={titles.cube}
+        state={preview}
+        gyro={device.gyro}
+        origin={device.origin}
+      />
+    );
+  }
+  const rows = trained ? all.filter((a) => a.source === d?.source) : manual;
+  function history(list: Attempt[]) {
+    return list.length ? (
+      <div className="history">
+        {list.map((a, i) => (
+          <button key={a.id} onClick={() => detail(a)}>
+            <span>#{list.length - i}</span>
+            <b>
+              {format(time(a))}
+              {a.penalty === "+2" ? " +" : ""}
+            </b>
+            <small>
+              {a.assisted
+                ? t("Assisté", "Assisted")
+                : a.status === "ok"
+                  ? sources[a.source]
+                  : statuses[a.status]}
+            </small>
+            <time>
+              {new Date(a.date).toLocaleTimeString(lang, {
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false,
+              })}
+            </time>
+          </button>
+        ))}
+      </div>
+    ) : (
+      <div className="empty">
+        <div className="watch">
+          <Timer />
+          <Sparkle />
+          <Sparkle />
+        </div>
+        <b>{t("Aucun temps enregistré", "No times recorded")}</b>
+        <small>
+          {t("Vos temps apparaîtront ici.", "Your times will appear here.")}
+        </small>
+      </div>
+    );
+  }
+  function averages(list: Attempt[]) {
+    return (
+      <div className="means">
+        {([5, 12] as const).map((n) => {
+          const val = average(list, n);
+          return (
+            <div key={n}>
+              Ao{n} <b>{val === undefined ? "—" : format(val)}</b>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  const choices = (
+    <div className="choices">
+      <button
+        className="primary"
+        onClick={connect}
+        disabled={device.connecting}
+      >
+        <Bluetooth />
+        {device.connecting
+          ? t("Connexion…", "Connecting…")
+          : t("Connecter un GAN", "Connect GAN")}
+      </button>
+      <button className="border" onClick={simulation}>
+        <Keyboard />
+        {sources.sim}
+      </button>
+    </div>
+  );
+  const options = (
+    <div className="options">
+      <label>
+        <input
+          type="checkbox"
+          checked={strict}
+          onChange={(e) => change({ strict: e.target.checked })}
+        />
+        {t("Séquence stricte", "Strict sequence")}
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={auf}
+          onChange={(e) => change({ auf: e.target.checked })}
+        />
+        {t("AUF final accepté", "Allow final AUF")}
+      </label>
+    </div>
+  );
+  const connection = (
+    <>
+      <p>
+        {t(
+          "PLL T · Placez le blanc en haut et le vert devant. Partez du cube résolu.",
+          "T PLL · Start solved, with white on top and green facing you.",
+        )}
+      </p>
+      {!d && options}
+      {choices}
+      {message && <p role="status">{errors[message]}</p>}
+      {d?.source === "gan" && !d.synced && message !== "disconnect" && (
+        <div className="choices">
+          <button onClick={() => device.resync(strict, auf)}>
+            {t("Relire le cube", "Read again")}
+          </button>
+          {(message === "wait" || message === "error") && (
+            <button className="border" onClick={device.confirm}>
+              {t("Je confirme le cube résolu", "I confirm the cube is solved")}
+            </button>
+          )}
+        </div>
+      )}
+      <small>
+        {t(
+          "GAN i4 et i Carry 4 en essai. Compatibilité à confirmer. Les simulations sont exclues des statistiques.",
+          "GAN i4 and i Carry 4 are experimental. Compatibility unconfirmed. Simulations are excluded from statistics.",
+        )}
+      </small>
+    </>
+  );
+  const review = (a: Attempt) => (
+    <div className="choices">
+      {a.moves.length > 0 && (
+        <button className="border" onClick={() => detail(a)}>
+          <Play />
+          {t("Revoir", "Replay")}
+        </button>
+      )}
+      <button className="primary" onClick={() => practice(a)}>
+        <Repeat2 />
+        {t("Travailler ce cas", "Practice this case")}
+      </button>
+    </div>
+  );
+  const next = d?.readyAt === undefined ? d?.route : pll;
+  const topHidden = running || solving;
+  return (
+    <div
+      className={"app " + (running ? "running" : "")}
+      onClick={(e) => {
+        if (e.detail && document.activeElement instanceof HTMLButtonElement)
+          document.activeElement.blur();
+      }}
+    >
+      {!topHidden && (
+        <header>
+          <a className="brand" href="#timer">
+            <img src={base + "cube.svg"} alt="" />
+            Tracube
+          </a>
+          <nav>
+            {[Timer, Dumbbell, BookOpen, ChartNoAxesColumn].map((Icon, n) => (
+              <a
+                aria-current={page === n ? "page" : undefined}
+                href={"#" + routes[n]}
+                key={n}
+              >
+                <Icon />
+                {labels[n]}
+              </a>
+            ))}
+          </nav>
+          <div className="tools">
+            <button className="border connect" onClick={() => open("connect")}>
+              <Bluetooth />
+              {d?.synced ? sources[d.source] : t("Connecter", "Connect")}
+            </button>
+            <button
+              aria-label={titles.settings}
+              title={titles.settings}
+              onClick={() => open("settings")}
+            >
+              <Settings2 />
+            </button>
+          </div>
+        </header>
+      )}
+      {page === 0 && (
+        <main className="home">
+          {!running && (
+            <div className="scramble">
+              <button className="mode" onClick={() => open("mode")}>
+                <Box />
+                3×3 <ChevronDown />
+              </button>
+              <div className="sequence">
+                <span>{mix.join(" ")}</span>
+                <div>
+                  <button
+                    title={t("Copier", "Copy")}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(mix.join(" "));
+                        copy(true);
+                        setTimeout(() => copy(false), 1600);
+                      } catch {
+                        notify(t("Copie impossible", "Could not copy"));
+                      }
+                    }}
+                  >
+                    {copied ? <Check /> : <Copy />}
+                  </button>
+                  <button
+                    title={t("Nouveau mélange", "New scramble")}
+                    onClick={() => shuffle(scramble())}
+                  >
+                    <Shuffle />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          <section className={"center " + phase}>
+            <div
+              className="digits"
+              data-testid="timer"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                timer.press();
+              }}
+              onPointerCancel={timer.reset}
+              onPointerUp={timer.release}
+            >
+              <Clock
+                start={timer.start}
+                value={active ? 0 : last ? time(last) : 0}
+              />
+            </div>
+            {!running && (
+              <>
+                {averages(manual)}
+                <div className="hint">
+                  {phase === "ready" ? (
+                    t("Relâchez pour démarrer", "Release to start")
+                  ) : phase === "hold" ? (
+                    t("Maintenez…", "Hold…")
+                  ) : (
+                    <>
+                      {t("Maintenez", "Hold")} <kbd>{keyLabel}</kbd>{" "}
+                      {t("pour démarrer", "to start")}
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+          </section>
+          {!running && (
+            <div className="panels">
+              <article>
+                <div className="row">
+                  <h3>
+                    <Box />
+                    {titles.cube}
+                  </h3>
+                  <div>
+                    <button
+                      title={t("Recentrer", "Reset view")}
+                      onClick={() => reset(camera + 1)}
+                    >
+                      <RotateCcw />
+                    </button>
+                    <button
+                      title={t("Agrandir", "Expand")}
+                      onClick={() => open("cube")}
+                    >
+                      <Maximize2 />
+                    </button>
+                  </div>
+                </div>
+                <div className="cubeBody">{cube()}</div>
+              </article>
+              <article>
+                <div className="row">
+                  <h3>
+                    <History />
+                    {titles.history}
+                    <span className="count">{manual.length}</span>
+                  </h3>
+                  <div>
+                    <button title={titles.entry} onClick={() => open("entry")}>
+                      <Plus />
+                    </button>
+                    <button
+                      title={t("Tout afficher", "View all")}
+                      onClick={() => open("history")}
+                    >
+                      <Maximize2 />
+                    </button>
+                  </div>
+                </div>
+                {history(manual.slice(0, 20))}
+              </article>
+              <article className="feature">
+                <div className="orbit">
+                  <i />
+                  <i />
+                  <Sparkle />
+                  <Sparkle />
+                  <Cube state={target} art label="PLL T" />
+                </div>
+                <h3>
+                  <Target />
+                  {labels[1]}
+                </h3>
+                <div className="promo">
+                  <strong>PLL T</strong>
+                  <span>{t("Permutation en T", "T permutation")}</span>
+                  <button className="primary" onClick={() => go(1)}>
+                    {t("S’entraîner", "Practice")}
+                    <ArrowRight />
+                  </button>
+                </div>
+              </article>
+            </div>
+          )}
+        </main>
+      )}
+      {trained && (
+        <main className="sub">
+          <div className="row">
+            <h1>PLL T</h1>
+            {d && (
+              <button className="border" onClick={device.close}>
+                {solving ? t("Interrompre", "Abort") : t("Quitter", "Exit")}
+              </button>
+            )}
+          </div>
+          {!d || !d.synced ? (
+            <article className="start">
+              <Cube state={target} label="PLL T" />
+              {connection}
+            </article>
+          ) : (
+            <>
+              <article className="practice">
+                <div className="row">
+                  <b>
+                    {sources[d.source]} ·{" "}
+                    {d.strict ? t("Strict", "Strict") : t("Objectif", "Goal")}
+                    {d.auf ? " · AUF" : ""}
+                  </b>
+                  <small>
+                    {info.name} {info.firmware}{" "}
+                    {info.battery !== undefined ? info.battery + "%" : ""}
+                  </small>
+                </div>
+                <div className="live">
+                  <div>
+                    {cube()}
+                    <button
+                      title={t("Recentrer", "Recenter")}
+                      onClick={() => {
+                        reset(camera + 1);
+                        device.recenter();
+                      }}
+                    >
+                      <RotateCcw />
+                    </button>
+                  </div>
+                  <div className="guide">
+                    <b>
+                      {d.result
+                        ? statuses[d.result.status]
+                        : d.readyAt === undefined
+                          ? t("Préparez le cas", "Set up the case")
+                          : solving
+                            ? t("Exécution", "Execution")
+                            : t(
+                                "Prêt · Tournez une face",
+                                "Ready · Turn a face",
+                              )}
+                    </b>
+                    <div className="readout">
+                      <Clock
+                        start={solving ? d.moves[0].at : undefined}
+                        value={d.result?.ms ?? 0}
+                      />
+                    </div>
+                    {d.result ? (
+                      <>
+                        {review(d.result)}
+                        <small>
+                          {t("Entrée pour répéter", "Enter to repeat")}
+                        </small>
+                      </>
+                    ) : (
+                      <>
+                        {(d.readyAt === undefined || showHint) && (
+                          <div className="alg">{next?.join(" ")}</div>
+                        )}
+                        {d.readyAt !== undefined && (
+                          <button
+                            onClick={() => {
+                              d.assisted = true;
+                              hint(!showHint);
+                            }}
+                          >
+                            {showHint
+                              ? t("Masquer la solution", "Hide solution")
+                              : t("Voir la solution", "Show solution")}
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+                {d.source === "sim" && !d.result && (
+                  <>
+                    <div className="keys">
+                      {[...faces].map((f) => (
+                        <div key={f}>
+                          {["", "'", "2"].map((s) => (
+                            <button key={s} onClick={() => device.move(f + s)}>
+                              {f + s}
+                            </button>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                    <small>
+                      {t(
+                        "Touches U R F D L B · Maj pour inverser · Simulation hors statistiques",
+                        "U R F D L B keys · Shift to reverse · Excluded from statistics",
+                      )}
+                    </small>
+                  </>
+                )}
+                {d.source === "gan" && (
+                  <small>
+                    {t(
+                      "Temps à réception · Latence Bluetooth possible · Blanc en haut, vert devant",
+                      "Reception time · Bluetooth latency possible · White up, green front",
+                    )}
+                  </small>
+                )}
+              </article>
+              {!solving && (
+                <article>
+                  <h3>
+                    <History />
+                    {titles.history}
+                  </h3>
+                  {history(rows.slice(0, 5))}
+                </article>
+              )}
+            </>
+          )}
+        </main>
+      )}
+      {page === 2 && (
+        <main className="sub">
+          <h1>{labels[2]}</h1>
+          <article className="start">
+            <h2>PLL T</h2>
+            <Cube
+              state={apply(pll.slice(0, libraryStep), target)}
+              label="PLL T"
+            />
+            <div className="alg">
+              {pll.map((m, i) => (
+                <button
+                  className={i === libraryStep - 1 ? "chosen" : ""}
+                  key={i}
+                  onClick={() => step(i + 1)}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            <input
+              aria-label={t("Étape", "Step")}
+              type="range"
+              min="0"
+              max={pll.length}
+              value={libraryStep}
+              onChange={(e) => step(+e.target.value)}
+            />
+            <button className="primary" onClick={() => go(1)}>
+              {t("Travailler ce cas", "Practice this case")}
+              <ArrowRight />
+            </button>
+          </article>
+        </main>
+      )}
+      {page === 3 && (
+        <main className="sub">
+          <h1>{labels[3]}</h1>
+          {[manual, real].map((list, i) => (
+            <article key={i}>
+              <div className="row">
+                <h3>
+                  {i ? "PLL T · GAN" : "3×3 · " + t("Manuel", "Manual")}
+                  <span className="count">{list.length}</span>
+                </h3>
+                {averages(list)}
+              </div>
+              {history(list)}
+            </article>
+          ))}
+          <button className="border" onClick={() => open("history")}>
+            {t(
+              "Tous les essais, simulations incluses",
+              "All attempts including simulations",
+            )}
+          </button>
+        </main>
+      )}
+      {modal && (
+        <Dialog title={titles[modal]} close={() => open(null)}>
+          {modal === "mode" && (
+            <div className="stack">
+              <button className="chosen" onClick={() => open(null)}>
+                <Timer />
+                3×3 · {labels[0]}
+              </button>
+              <button onClick={() => go(1)}>
+                <Target />
+                PLL T · {labels[1]}
+              </button>
+              <button onClick={() => open("entry")}>
+                <Keyboard />
+                {titles.entry}
+              </button>
+            </div>
+          )}
+          {modal === "cube" && (
+            <div className="large">
+              {cube()}
+              <small>
+                <MousePointer2 />
+                {t(
+                  "Faites glisser le cube pour le tourner.",
+                  "Drag to rotate the cube.",
+                )}
+              </small>
+            </div>
+          )}
+          {modal === "entry" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const ms =
+                  Number(
+                    String(
+                      new FormData(e.currentTarget).get("seconds"),
+                    ).replace(",", "."),
+                  ) * 1000;
+                if (ms > 0 && ms < 86400000) {
+                  manualSave(Math.round(ms), "entry");
+                  open(null);
+                }
+              }}
+            >
+              <label>
+                {t("Temps en secondes", "Time in seconds")}
+                <input
+                  autoFocus
+                  required
+                  name="seconds"
+                  inputMode="decimal"
+                  pattern="[0-9]{1,4}([.,][0-9]{1,3})?"
+                  placeholder="21.45"
+                />
+              </label>
+              <button className="primary">{t("Enregistrer", "Save")}</button>
+            </form>
+          )}
+          {modal === "history" && history(page === 3 ? all : rows)}
+          {modal === "connect" &&
+            (d?.synced ? (
+              <>
+                <p>{sources[d.source]} · PLL T</p>
+                <button
+                  className="border"
+                  onClick={() => {
+                    device.close();
+                    open(null);
+                  }}
+                >
+                  {t("Déconnecter", "Disconnect")}
+                </button>
+              </>
+            ) : (
+              connection
+            ))}
+          {modal === "detail" && selected && (
+            <>
+              <div className="row">
+                <h2>{format(time(selected))}</h2>
+                <span>
+                  {sources[selected.source]} · {statuses[selected.status]}
+                </span>
+              </div>
+              <p className="alg">{selected.scramble.join(" ")}</p>
+              {selected.moves.length > 0 && (
+                <>
+                  <Replay attempt={selected} t={t} />
+                  <small>
+                    {t("Réaction estimée", "Estimated reaction")}{" "}
+                    {format(selected.reaction ?? 0)} s · {selected.moves.length}{" "}
+                    {t("mouvements", "moves")} ·{" "}
+                    {selected.moves.some((m) => m.recovered)
+                      ? t(
+                          "Perte récupérée, hors records",
+                          "Recovered move, excluded",
+                        )
+                      : t("Temps à réception", "Reception time")}
+                  </small>
+                  <button
+                    className="primary"
+                    onClick={() => practice(selected)}
+                  >
+                    {t("Travailler ce cas", "Practice this case")}
+                  </button>
+                </>
+              )}
+              <div className="row">
+                <div>
+                  {(["ok", "+2", "DNF"] as const).map((p) => (
+                    <button
+                      key={p}
+                      className={selected.penalty === p ? "chosen" : ""}
+                      onClick={async () => {
+                        const a = { ...selected, penalty: p };
+                        await attempts.put(a);
+                        select(a);
+                        if (a.id === last?.id) show(a);
+                      }}
+                    >
+                      {p === "ok" ? "OK" : p}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  title={t("Supprimer", "Delete")}
+                  onClick={async () => {
+                    await attempts.delete(selected.id);
+                    undo(selected);
+                    if (last?.id === selected.id) show(undefined);
+                    open(null);
+                  }}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            </>
+          )}
+          {modal === "settings" && (
+            <div className="stack">
+              <label>
+                {t("Langue", "Language")}
+                <select
+                  value={lang}
+                  onChange={(e) => change({ lang: e.target.value })}
+                >
+                  <option value="fr">Français</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <label>
+                {t("Thème", "Theme")}
+                <select
+                  value={theme}
+                  onChange={(e) => change({ theme: e.target.value })}
+                >
+                  <option value="system">{t("Système", "System")}</option>
+                  <option value="light">{t("Clair", "Light")}</option>
+                  <option value="dark">{t("Sombre", "Dark")}</option>
+                </select>
+              </label>
+              <label>
+                Accent
+                <select
+                  value={accent}
+                  onChange={(e) => change({ accent: e.target.value })}
+                >
+                  <option value="#6949e6">Violet</option>
+                  <option value="#08765a">{t("Vert", "Green")}</option>
+                  <option value="#3159cf">{t("Bleu", "Blue")}</option>
+                </select>
+              </label>
+              <label>
+                Animations
+                <input
+                  type="checkbox"
+                  checked={motion}
+                  onChange={(e) => change({ motion: e.target.checked })}
+                />
+              </label>
+              <label>
+                {t("Maintien", "Hold")} · {delay} ms
+                <input
+                  type="range"
+                  min="0"
+                  max="1000"
+                  step="50"
+                  value={delay}
+                  onChange={(e) => change({ delay: +e.target.value })}
+                />
+              </label>
+              <label>
+                {t("Touche du chrono", "Timer key")}
+                <select
+                  value={key}
+                  onChange={(e) => change({ key: e.target.value })}
+                >
+                  <option value="Space">{t("Espace", "Space")}</option>
+                  <option value="KeyT">T</option>
+                  <option value="KeyK">K</option>
+                </select>
+              </label>
+              <button onClick={() => open("help")}>
+                <CircleHelp />
+                {titles.help}
+              </button>
+              <div className="choices">
+                <button
+                  className="border"
+                  onClick={() => {
+                    const url = URL.createObjectURL(
+                      new Blob([backup(all)], { type: "application/json" }),
+                    );
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "tracube.json";
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 2000);
+                  }}
+                >
+                  <Download />
+                  {t("Sauvegarder", "Back up")}
+                </button>
+                <label className="border upload">
+                  <Upload />
+                  {t("Importer", "Import")}
+                  <input
+                    aria-label="JSON"
+                    type="file"
+                    accept=".json"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const n = await restore(await file.text());
+                        notify(
+                          t("Essais importés", "Imported attempts") + " · " + n,
+                        );
+                      } catch {
+                        notify(t("Fichier invalide", "Invalid file"));
+                      }
+                      open(null);
+                    }}
+                  />
+                </label>
+              </div>
+              <small>
+                {t(
+                  "Sauvegardez vos temps avant de changer de navigateur ou de site.",
+                  "Back up your times before changing browsers or sites.",
+                )}
+              </small>
+            </div>
+          )}
+          {modal === "help" && (
+            <>
+              <p>
+                {keyLabel} ·{" "}
+                {t(
+                  "Maintenez puis relâchez pour démarrer. Appuyez à nouveau pour arrêter. Échap annule.",
+                  "Hold then release to start. Press again to stop. Escape cancels.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "Simulateur · U R F D L B, Maj pour le sens inverse, Entrée pour répéter.",
+                  "Simulator · U R F D L B, Shift for inverse turns, Enter to repeat.",
+                )}
+              </p>
+            </>
+          )}
+        </Dialog>
+      )}
+      {(notice || deleted) && (
+        <div className="toast" role="status">
+          {notice || t("Temps supprimé", "Time deleted")}
+          {deleted && (
+            <button
+              onClick={() => {
+                save(deleted);
+                undo(undefined);
+              }}
+            >
+              {t("Annuler", "Undo")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  void navigator.serviceWorker.register(base + "sw.js");

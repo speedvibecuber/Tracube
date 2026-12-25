@@ -1,0 +1,38 @@
+# Tracube
+
+Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessitant un cube et la publication du site.
+
+## Phase 1 · Chrono 3×3 et PLL T
+
+- [x] Chrono clavier et tactile, saisie, pénalités, historique IndexedDB et suppression annulable.
+- [x] Ao5 et Ao12, gestion des DNF, séparation des simulations et essais assistés.
+- [x] Moteur de 54 facettes, aperçu 3D, correction du mélange, validation de la cible et répétition continue.
+- [x] PLL T en modes objectif et strict, AUF optionnel, indicateur de réaction estimée.
+- [x] Simulateur indépendant et adaptateur Web Bluetooth GAN expérimental.
+- [x] Enregistrement ordonné, détection des pertes et des doublons, conservation des interruptions.
+- [x] Replay 3D, curseur, vitesse et pas, bibliothèque PLL T.
+- [x] Français et anglais, thèmes clair, sombre et système, mouvement réduit, accent et touche du chrono.
+- [x] Sauvegarde JSON des tentatives et restauration sans doublons.
+- [x] Manifeste, cache hors ligne, liens par fragment et build avec base configurable.
+- [x] Écrire le workflow de contrôle et de publication Pages.
+- [ ] Activer GitHub Pages et vérifier une publication effective.
+- [ ] [Vérifier le GAN i4](GAN.md#fiche-gan-i4) sur matériel et noter le firmware.
+- [ ] [Vérifier le GAN i Carry 4](GAN.md#fiche-gan-i-carry-4) sur matériel et noter le firmware.
+- [ ] Valider le repère des faces et la fidélité des horloges. Étudier une reconnexion automatique selon les autorisations du pilote.
+
+### Recette logicielle
+
+15 tests Vitest et 7 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+
+## Phase 2 · Apprentissage
+
+- [ ] Catalogue CFOP, variantes, diagrammes, sources, exercices, révisions et maîtrise.
+- [ ] Reconstruire les phases et identifier les pauses sur une résolution complète. Tester X-Cross et saut PLL.
+- [ ] Coaching ciblé, comparaison des replays, objectifs et programme quotidien.
+
+## Phase 3 · Couverture et livraison
+
+- [ ] Épreuves et règles WCA, inspection, mélanges et formats officiels.
+- [ ] Import csTimer avec aperçu et annulation, export CSV, sessions avancées et personnalisation.
+- [ ] Panneaux réorganisables, redimensionnables et épinglables avec mémorisation par mode.
+- [ ] Finaliser installation hors ligne et recette de déploiement.
