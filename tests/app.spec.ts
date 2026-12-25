@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { setup, pll } from "../src/cube";
+import { setup, pll, solved, apply } from "../src/cube";
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).click();
 async function wavePosition(p: Page) {
@@ -251,6 +251,9 @@ test("Sillage flows, pauses during timing and follows motion preferences", async
   expect(await position()).toBe(frozen);
   await p.keyboard.press("Space");
   await expect.poll(position).not.toBe(frozen);
+  await click(p, "Réglages");
+  await p.getByRole("combobox", { name: "Animations" }).selectOption("system");
+  await p.keyboard.press("Escape");
   await p.emulateMedia({ reducedMotion: "reduce" });
   await expectStillWaves(p);
   const still = await position();
@@ -298,17 +301,16 @@ test("explicit motion overrides system reduction, survives reload and can return
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.goto("./");
-  await p.evaluate(() =>
-    localStorage.setItem("tracube.options", JSON.stringify({ motion: true })),
-  );
-  await p.reload();
-  await expectStillWaves(p);
+  const initial = await wavePosition(p);
+  await expect.poll(() => wavePosition(p)).not.toBe(initial);
   await click(p, "Réglages");
   const animations = p.getByRole("combobox", {
     name: "Animations",
     exact: true,
   });
-  await expect(animations).toHaveValue("system");
+  await expect(animations).toHaveValue("on");
+  await animations.selectOption("system");
+  await expectStillWaves(p);
   await expect(animations.locator("option:checked")).toHaveText(
     "Système · réduites",
   );
@@ -329,4 +331,144 @@ test("explicit motion overrides system reduction, survives reload and can return
   );
   const resumed = await wavePosition(p);
   await expect.poll(() => wavePosition(p)).not.toBe(resumed);
+});
+
+test("Sillage keeps explicit system and off preferences, and enables legacy true", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./");
+  for (const [choice, expected] of [
+    [true, "on"],
+    [false, "off"],
+    ["system", "system"],
+  ] as const) {
+    await p.evaluate(
+      (motion) =>
+        localStorage.setItem("tracube.options", JSON.stringify({ motion })),
+      choice,
+    );
+    await p.reload();
+    await click(p, "Réglages");
+    await expect(p.getByRole("combobox", { name: "Animations" })).toHaveValue(
+      expected,
+    );
+    if (expected !== "on") await expectStillWaves(p);
+  }
+});
+
+test("six faces in the simulator, wrong move and a fresh start without a solve", async ({
+  page: p,
+}) => {
+  await p.goto("./#training");
+  await click(p, "Simulateur");
+  await click(p, "Calibrer les faces");
+  await expect(p.locator(".faceTurn")).toHaveText("U");
+  await turns(p, ["U", "R"]);
+  await expect(p.getByRole("status")).toContainText("Calibrage interrompu");
+  await click(p, "Simulateur");
+  await click(p, "Calibrer les faces");
+  await turns(p, [
+    "U",
+    "U'",
+    "F",
+    "F'",
+    "R",
+    "R'",
+    "D",
+    "D'",
+    "L",
+    "L'",
+    "B",
+    "B'",
+  ]);
+  await expect(p.locator(".alg")).toHaveText(setup.join(" "));
+  await expect(p.getByTitle("Historique")).toContainText("0 temps");
+});
+
+test("GAN fixture calibrates a rotated sensor frame, compares clocks and reconnects after interruption", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() =>
+    Object.defineProperty(navigator, "bluetooth", { value: {} }),
+  );
+  // Substitute only the driver's public API in this isolated browser context.
+  await p.route("**/assets/esm-*.js", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `
+    export async function connectGanCube(){
+      let next;
+      let serial=249;
+      let stamp=0;
+      window.addEventListener("fixture",({detail:seq})=>{
+        for(const move of seq){
+          if(move.length === 54) next?.({type:"FACELETS",serial,facelets:move});
+          else if(move==="disconnect") next?.({type:"DISCONNECT"});
+          else next?.({type:"MOVE",move,serial:++serial%256,cubeTimestamp:stamp+=110,localTimestamp:stamp});
+        }
+      });
+      return {
+        events$:{subscribe(observer){next=observer.next;return {unsubscribe(){next=null}}}},
+        deviceName:"GAN test",
+        async sendCubeCommand({type}){
+          if(type==="REQUEST_FACELETS") next({type:"FACELETS",serial,facelets:"${solved}"});
+          if(type==="REQUEST_HARDWARE") next({type:"HARDWARE",hardwareName:"GAN test",softwareVersion:"fixture"});
+          if(type==="REQUEST_BATTERY") next({type:"BATTERY",batteryLevel:81});
+        },
+        async disconnect(){}
+      };
+    }
+  `,
+    }),
+  );
+  const send = (moves: string[]) =>
+    p.evaluate((detail) => {
+      window.dispatchEvent(new CustomEvent("fixture", { detail }));
+    }, moves);
+  const orient = (move: string) =>
+    "UBRDFL"["URFDLB".indexOf(move[0])] + move.slice(1);
+  await p.goto("./#training");
+  await click(p, "Connecter un GAN");
+  await expect(p.locator(".exercise")).toContainText("81 %");
+  await expect(p.locator(".faceTurn")).toHaveText("U");
+  await send([
+    "U",
+    "U'",
+    "R",
+    "R'",
+    "B",
+    "B'",
+    "D",
+    "D'",
+    "F",
+    "F'",
+    "L",
+    "L'",
+  ]);
+  await expect(p.locator(".exercise")).toContainText("Faces calibrées");
+  await send([...setup.map(orient), apply(setup.map(orient))]);
+  await expect(p.locator(".guide")).toContainText("Prêt");
+  await send(pll.map(orient));
+  await click(p, "Revoir");
+  await expect(p.locator(".replay")).toContainText("Horloge du cube · 1430 ms");
+  await expect(p.locator(".replay")).toContainText("URFDLB → UBRDFL");
+  await p.keyboard.press("Escape");
+  await click(p, "Travailler ce cas");
+  await send([...setup.map(orient), "B", "disconnect"]);
+  await expect(p.getByRole("status")).toContainText("déconnecté");
+  await click(p, "Reconnecter le GAN");
+  await click(p, "Utiliser le repère standard");
+  await expect(p.locator(".alg")).toHaveText(setup.join(" "));
+  await p.getByTitle("Historique").click();
+  await expect(p.locator(".history button")).toHaveCount(2);
+  await expect(p.locator(".history")).toContainText("Déconnecté");
+  await p.keyboard.press("Escape");
+  await click(p, "GAN");
+  await click(p, "Déconnecter");
+  await expect(
+    p.getByRole("button", { name: "Connecter un GAN" }),
+  ).toBeVisible();
+  await p.getByRole("link", { name: "Progression" }).click();
+  await expect(p.locator("article").last().locator(".count")).toHaveText("1");
 });

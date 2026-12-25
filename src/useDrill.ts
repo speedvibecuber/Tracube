@@ -11,13 +11,21 @@ import { solved } from "./cube";
 type Info = { battery?: number; firmware?: string; name?: string };
 export function useDrill(save: (a: Attempt) => void) {
   const current = useRef<Drill | null>(null);
+  const pending = useRef<Drill | null>(null);
   const adapter = useRef<Adapter | null>(null);
   const [info, setInfo] = useState<Info>({});
   const [gyro, setGyro] = useState<number[]>();
   const [origin, center] = useState<number[]>();
   const [connecting, busy] = useState(false);
   const [message, setMessage] = useState<
-    "wait" | "unsolved" | "error" | "lost" | "disconnect" | "refused" | null
+    | "wait"
+    | "calibration"
+    | "unsolved"
+    | "error"
+    | "lost"
+    | "disconnect"
+    | "refused"
+    | null
   >(null);
   const [, refresh] = useReducer((n) => n + 1, 0);
   const generation = useRef(0);
@@ -31,6 +39,7 @@ export function useDrill(save: (a: Attempt) => void) {
     adapter.current?.close();
     adapter.current = null;
     current.current = null;
+    pending.current = null;
     setInfo({});
     setGyro(undefined);
     center(undefined);
@@ -54,24 +63,26 @@ export function useDrill(save: (a: Attempt) => void) {
         return;
       case "disconnect":
         row = d.interrupt("disconnect");
+        generation.current++;
+        pending.current = null;
+        adapter.current?.close();
+        adapter.current = null;
         setMessage("disconnect");
         break;
       case "state":
         if (!d.synced) {
-          if (d.result) return;
-          if (e.state === solved) {
-            d.synced = true;
-            d.serial = e.serial;
-            setMessage(null);
-          } else setMessage("unsolved");
-        } else if (d.state !== e.state) {
+          if (pending.current !== d) return;
+          if (e.state === solved) confirm(e.serial);
+          else setMessage("unsolved");
+        } else if (d.sensorState !== e.state) {
           row = d.interrupt("lost");
           setMessage("lost");
         }
         break;
       case "turn":
+        if (!d.synced) return;
         row = d.feed(e.event);
-        if (!d.synced && d.serial !== undefined) setMessage("lost");
+        if (!d.synced) setMessage(d.calibration ? "calibration" : "lost");
         break;
     }
     if (row) save(row);
@@ -112,20 +123,23 @@ export function useDrill(save: (a: Attempt) => void) {
   function resync(strict: boolean, auf: boolean) {
     const d = new Drill("gan", strict, auf);
     current.current = d;
+    pending.current = d;
     d.synced = false;
     setMessage("wait");
     void adapter.current?.sync().catch(() => {
-      if (current.current === d && !d.synced) setMessage("error");
+      if (pending.current === d) setMessage("error");
     });
     refresh();
   }
-  function confirm() {
-    const d = current.current;
-    if (d) {
-      d.synced = true;
-      setMessage(null);
-      refresh();
-    }
+  function confirm(serial?: number) {
+    const d = pending.current;
+    if (!d) return;
+    pending.current = null;
+    d.serial = serial;
+    d.synced = true;
+    d.startCalibration();
+    setMessage(null);
+    refresh();
   }
   function move(m: string) {
     if (adapter.current instanceof Simulator) adapter.current.turn(m);
@@ -157,7 +171,15 @@ export function useDrill(save: (a: Attempt) => void) {
     connect,
     move,
     resync,
-    confirm,
+    confirm: () => confirm(),
+    calibrate: () => {
+      current.current?.startCalibration();
+      refresh();
+    },
+    skipCalibration: () => {
+      current.current?.skipCalibration();
+      refresh();
+    },
     repeat,
   };
 }

@@ -1,4 +1,6 @@
+import { Calibration } from "./calibration";
 import {
+  faces,
   inverse,
   pll,
   setup,
@@ -31,6 +33,7 @@ export type Attempt = {
   preparedFrom?: string;
   reaction?: number;
   clock: "reception" | "manual";
+  sensorFaces?: string;
   strict?: boolean;
   auf?: boolean;
 };
@@ -53,6 +56,10 @@ function matches(seq: string[], auf: boolean) {
 // A correction undoes the deviation and follows the original route. The target never moves.
 export class Drill {
   state = solved;
+  // FACELETS snapshots use the original sensor frame, even after calibration.
+  sensorState = solved;
+  sensorFaces?: string;
+  calibration?: Calibration;
   route = setup.slice();
   moves: Move[] = [];
   preparation: Move[] = [];
@@ -67,6 +74,19 @@ export class Drill {
     public strict = false,
     public auf = false,
   ) {}
+  startCalibration() {
+    if (
+      this.state !== solved ||
+      this.preparation.length ||
+      this.result ||
+      this.moves.length
+    )
+      return;
+    this.calibration = new Calibration();
+  }
+  skipCalibration() {
+    if (this.calibration?.step === 0) this.calibration = undefined;
+  }
   feed(event: Move) {
     if (!this.synced) return;
     if (this.serial === event.serial) return;
@@ -77,6 +97,23 @@ export class Drill {
       return this.interrupt("lost");
     }
     this.serial = event.serial;
+    if (this.calibration) {
+      const expected = this.calibration.next;
+      if (event.recovered || !this.calibration.accept(event.move))
+        return this.interrupt("lost");
+      this.sensorState = turn(this.sensorState, event.move);
+      this.state = turn(this.state, expected);
+      if (this.calibration.complete) {
+        this.sensorFaces = this.calibration.frame;
+        this.calibration = undefined;
+      }
+      return;
+    }
+    this.sensorState = turn(this.sensorState, event.move);
+    if (this.sensorFaces) {
+      const logical = faces[this.sensorFaces.indexOf(event.move[0])];
+      event = { ...event, move: logical + event.move.slice(1) };
+    }
     this.state = turn(this.state, event.move);
     this.route = simplify([...inverse([event.move]), ...this.route]);
     if (this.state === solved) this.route = setup.slice();
@@ -104,6 +141,7 @@ export class Drill {
   }
   interrupt(reason: "lost" | "disconnect" | "cancel") {
     this.synced = false;
+    if (this.calibration) return;
     if (!this.result && (this.readyAt !== undefined || this.state !== solved))
       return this.finish(reason);
   }
@@ -120,6 +158,7 @@ export class Drill {
       ms: first === undefined || last === undefined ? 0 : last - first,
       reaction: first === undefined ? undefined : first - this.readyAt!,
       clock: "reception",
+      sensorFaces: this.sensorFaces,
       penalty: "ok",
       status,
       strict: this.strict,

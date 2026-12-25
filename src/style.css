@@ -887,3 +887,38 @@ form {
 [data-motion="false"] * {
   transition: none !important;
 }
+.faceSteps {
+  display: flex;
+  gap: 8px;
+}
+.faceSteps span {
+  display: grid;
+  place-items: center;
+  font: 500 14px Mono;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--dim);
+  border-radius: 9px;
+  color: var(--muted);
+}
+.faceSteps .current {
+  color: var(--accent);
+  border-color: currentColor;
+  background: var(--tint);
+}
+.faceSteps svg {
+  color: var(--accent);
+  width: 17px;
+}
+.faceTurn {
+  font: 480 clamp(52px, 10svh, 110px)/1.15 Mono;
+  margin-bottom: 8px;
+}
+.guide p::first-letter {
+  text-transform: uppercase;
+}
+.calibrationAction {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+}

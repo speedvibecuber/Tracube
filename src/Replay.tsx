@@ -4,7 +4,42 @@ import { apply } from "./cube";
 import { Cube } from "./Cube";
 import type { Attempt } from "./training";
 import { format } from "./timer";
+import { compareClocks } from "./analysis";
 export type Translate = (fr: string, en: string) => string;
+function ClockReport({ attempt, t }: { attempt: Attempt; t: Translate }) {
+  const report = compareClocks(attempt.moves);
+  return (
+    <small>
+      {t("Durée à réception", "Reception duration")} · {Math.round(attempt.ms)}{" "}
+      ms
+      <br />
+      {report.kind === "comparable" ? (
+        <>
+          {t("Horloge du cube", "Cube clock")} · {Math.round(report.cubeMs)} ms
+          {" · "}
+          {t("Écart maximal", "Max offset")} {Math.round(report.maxOffset)} ms
+        </>
+      ) : report.kind === "invalid" ? (
+        t("Horloge du cube incohérente", "Inconsistent cube clock")
+      ) : report.kind === "recovered" ? (
+        t(
+          "Comparaison indisponible après récupération",
+          "Clock comparison unavailable after recovery",
+        )
+      ) : (
+        t("Horodatages du cube incomplets", "Incomplete cube timestamps")
+      )}
+      {attempt.sensorFaces && (
+        <>
+          <br />
+          {t("Repère des capteurs", "Sensor frame")} · URFDLB →{" "}
+          {attempt.sensorFaces}
+        </>
+      )}
+    </small>
+  );
+}
+
 export function Replay({ attempt, t }: { attempt: Attempt; t: Translate }) {
   const { moves, initial } = attempt;
   const [pos, seek] = useState(0),
@@ -83,6 +118,7 @@ export function Replay({ attempt, t }: { attempt: Attempt; t: Translate }) {
           ))}
         </select>
       </div>
+      {attempt.source === "gan" && <ClockReport attempt={attempt} t={t} />}
     </section>
   );
 }

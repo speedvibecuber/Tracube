@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { apply, faces, pll, scramble, target } from "./cube";
 import { Cube } from "./Cube";
+import { CalibrationGuide } from "./CalibrationGuide";
 import { format } from "./timer";
 import { time, average, eligible } from "./analysis";
 import { attempts, backup, restore } from "./storage";
@@ -60,7 +61,7 @@ const defaults = {
   theme: "dark",
   accent: "#61ecce",
   waves: true,
-  motion: "system",
+  motion: "on",
   delay: 300,
   key: "Space",
   strict: false,
@@ -139,13 +140,12 @@ function Dialog({
 function App() {
   const [prefs, setPrefs] = useState<typeof defaults>(() => {
     const saved = JSON.parse(localStorage.getItem("tracube.options") || "{}");
-    // The old checkbox used true for both the default and system-controlled motion.
     const motion =
       saved.motion === false || saved.motion === "off"
         ? "off"
-        : saved.motion === "on"
-          ? "on"
-          : "system";
+        : saved.motion === "system"
+          ? "system"
+          : defaults.motion;
     return { ...defaults, ...saved, motion };
   });
   const { lang, theme, accent, delay, key, strict, auf } = prefs;
@@ -247,6 +247,10 @@ function App() {
   };
   const errors = {
     wait: t("Lecture du cube…", "Reading cube…"),
+    calibration: t(
+      "Calibrage interrompu. Revenez au cube résolu et relisez-le, ou relancez le simulateur.",
+      "Calibration stopped. Solve the cube and read it again, or restart the simulator.",
+    ),
     unsolved: t(
       "Résolvez le cube, puis relisez son état.",
       "Solve the cube, then read its state again.",
@@ -342,7 +346,8 @@ function App() {
       go(1);
       hint(false);
     }
-  }, [d?.synced, d?.source, modal]);
+    // React only to a new connection. Opening the device menu must leave it open.
+  }, [d?.synced, d?.source]);
   useEffect(() => {
     if (!notice && !deleted) return;
     const id = setTimeout(() => {
@@ -472,7 +477,9 @@ function App() {
         <Bluetooth />
         {device.connecting
           ? t("Connexion…", "Connecting…")
-          : t("Connecter un GAN", "Connect GAN")}
+          : message === "disconnect"
+            ? t("Reconnecter le GAN", "Reconnect GAN")
+            : t("Connecter un GAN", "Connect GAN")}
       </button>
       <button className="border" onClick={simulation}>
         <Keyboard />
@@ -776,37 +783,64 @@ function App() {
               </h1>
               {d.source === "gan" && (
                 <small>
-                  {info.name} {info.firmware}{" "}
-                  {info.battery !== undefined ? info.battery + "%" : ""}
+                  {info.name || "GAN"} · Firmware{" "}
+                  {info.firmware || t("inconnu", "unknown")}
+                  {info.battery !== undefined && " · " + info.battery + " %"}
+                  {device.gyro && " · Gyro"}
+                  {d.sensorFaces && " · " + t("Faces calibrées", "Calibrated")}
                 </small>
               )}
-              {(d.readyAt === undefined || showHint) && !d.result && (
-                <div className="alg">
-                  <strong>{next?.[0]}</strong> {next?.slice(1).join(" ")}
-                </div>
-              )}
+              {!d.calibration &&
+                (d.readyAt === undefined || showHint) &&
+                !d.result && (
+                  <div className="alg">
+                    <strong>{next?.[0]}</strong> {next?.slice(1).join(" ")}
+                  </div>
+                )}
             </div>
             <div className="live">
               <div className="stage">
                 {cube()}
                 {recenter}
+                {d.source === "sim" &&
+                  !d.calibration &&
+                  !d.sensorFaces &&
+                  !d.preparation.length &&
+                  !d.result && (
+                    <button className="reset" onClick={device.calibrate}>
+                      {t("Calibrer les faces", "Calibrate faces")}
+                    </button>
+                  )}
               </div>
               <section className="guide">
-                <b>
-                  {d.result
-                    ? statuses[d.result.status]
-                    : d.readyAt === undefined
-                      ? t("Préparez le cas", "Set up the case")
-                      : solving
-                        ? t("Exécution", "Execution")
-                        : t("Prêt · Tournez une face", "Ready · Turn a face")}
-                </b>
-                <div className="readout">
-                  <Clock
-                    start={solving ? d.moves[0].at : undefined}
-                    value={d.result?.ms ?? 0}
+                {d.calibration ? (
+                  <CalibrationGuide
+                    calibration={d.calibration}
+                    skip={device.skipCalibration}
+                    t={t}
                   />
-                </div>
+                ) : (
+                  <>
+                    <b>
+                      {d.result
+                        ? statuses[d.result.status]
+                        : d.readyAt === undefined
+                          ? t("Préparez le cas", "Set up the case")
+                          : solving
+                            ? t("Exécution", "Execution")
+                            : t(
+                                "Prêt · Tournez une face",
+                                "Ready · Turn a face",
+                              )}
+                    </b>
+                    <div className="readout">
+                      <Clock
+                        start={solving ? d.moves[0].at : undefined}
+                        value={d.result?.ms ?? 0}
+                      />
+                    </div>
+                  </>
+                )}
                 {d.result ? (
                   <>
                     {review(d.result)}
@@ -850,17 +884,19 @@ function App() {
                     )}
                   </>
                 )}
-                <small>
-                  {d.source === "sim"
-                    ? t(
-                        "Simulation hors statistiques",
-                        "Simulation excluded from statistics",
-                      )
-                    : t(
-                        "Temps à réception · Latence Bluetooth possible · Blanc en haut, vert devant",
-                        "Reception time · Bluetooth latency possible · White up, green front",
-                      )}
-                </small>
+                {!d.calibration && (
+                  <small>
+                    {d.source === "sim"
+                      ? t(
+                          "Simulation hors statistiques",
+                          "Simulation excluded from statistics",
+                        )
+                      : t(
+                          "Temps à réception · Latence Bluetooth possible · Blanc en haut, vert devant",
+                          "Reception time · Bluetooth latency possible · White up, green front",
+                        )}
+                  </small>
+                )}
               </section>
             </div>
           </main>

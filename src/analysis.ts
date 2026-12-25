@@ -27,3 +27,25 @@ export function average(attempts: Attempt[], n: 5 | 12) {
     ) * 10
   );
 }
+
+// Compare intervals only. Neither clock has a shared epoch with the other.
+export function compareClocks(moves: Attempt["moves"]) {
+  if (moves.some((m) => m.recovered)) return { kind: "recovered" } as const;
+  const first = moves[0]?.cubeMs;
+  if (moves.length < 2 || first == null) return { kind: "missing" } as const;
+  let previous = first;
+  let maxOffset = 0;
+  for (const m of moves.slice(1)) {
+    if (m.cubeMs == null) return { kind: "missing" } as const;
+    if (
+      !Number.isFinite(m.cubeMs) ||
+      !Number.isFinite(previous) ||
+      m.cubeMs <= previous
+    )
+      return { kind: "invalid" } as const;
+    const offset = m.cubeMs - first - (m.at - moves[0].at);
+    maxOffset = Math.max(maxOffset, Math.abs(offset));
+    previous = m.cubeMs;
+  }
+  return { kind: "comparable", cubeMs: previous - first, maxOffset } as const;
+}
