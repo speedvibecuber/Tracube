@@ -6,7 +6,7 @@ import type { Drill } from "./training";
 export function useRoute(drill: Drill | null, refresh: () => void) {
   const worker = useRef<Worker | null>(null);
   const requestId = useRef(0);
-  const plan = drill?.synced ? drill.plan : undefined;
+  const plan = drill?.synced && !drill.paused ? drill.plan : undefined;
   useEffect(
     () => () => {
       worker.current?.terminate();
@@ -18,7 +18,10 @@ export function useRoute(drill: Drill | null, refresh: () => void) {
     if (!drill || !plan || plan.status === "failed") return;
     const id = ++requestId.current;
     const active = () =>
-      drill.synced && drill.plan === plan && requestId.current === id;
+      drill.synced &&
+      !drill.paused &&
+      drill.plan === plan &&
+      requestId.current === id;
     const finish = (moves: string[] | null) => {
       if (!active()) return;
       drill.installRoute(plan, moves);

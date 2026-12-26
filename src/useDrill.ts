@@ -1,4 +1,5 @@
-import { useRef, useReducer, useState } from "react";
+import { GanPairing, type PairingHelp } from "./pairing";
+import { useLayoutEffect, useRef, useReducer, useState } from "react";
 import {
   type Adapter,
   connectGan,
@@ -10,31 +11,62 @@ import { solved } from "./cube";
 import { extract } from "./cubies";
 import type { Task } from "./catalog";
 import { useRoute } from "./useRoute";
-import { GanSequence, type Loss } from "./ganSequence";
+import { GanSequence } from "./ganSequence";
 
 type Info = { battery?: number; firmware?: string; name?: string };
-export function useDrill(save: (a: Attempt) => void) {
+export function useDrill(
+  save: (a: Attempt) => void,
+  active: boolean,
+  onLoss: (timed: boolean) => void,
+) {
   const current = useRef<Drill | null>(null);
   const sequence = useRef<GanSequence | null>(null);
   const latestGyro = useRef<number[]>(undefined);
   const pending = useRef<Drill | null>(null);
   const adapter = useRef<Adapter | null>(null);
+  const pairing = useRef<GanPairing | null>(null);
+  const [help, setHelp] = useState<PairingHelp | null>(null);
+  const readTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [info, setInfo] = useState<Info>({});
   const [gyro, setGyro] = useState<number[]>();
   const [origin, center] = useState<number[]>();
   const [connecting, busy] = useState(false);
   const [message, setMessage] = useState<
-    "wait" | Loss | "unsolved" | "error" | "disconnect" | "refused" | null
+    | "wait"
+    | "simulation"
+    | "unsolved"
+    | "error"
+    | "disconnect"
+    | "refused"
+    | null
   >(null);
   const [, refresh] = useReducer((n) => n + 1, 0);
   useRoute(current.current, refresh);
   const generation = useRef(0);
+  const live = current.current;
+  useLayoutEffect(() => {
+    if (!live) return;
+    if (!active && live.source === "sim") return close();
+    if (live.synced && live.paused === active) {
+      const interrupted = live.setPaused(!active, performance.now());
+      if (active && latestGyro.current) {
+        center((previous) => previous ?? latestGyro.current);
+        setGyro(latestGyro.current);
+      }
+      if (interrupted) save(interrupted);
+      refresh();
+    }
+  }, [active, live, live?.synced]);
   function stopSequence() {
+    clearTimeout(readTimeout.current);
     sequence.current?.close();
     sequence.current = null;
   }
   function close() {
     generation.current++;
+    pairing.current?.cancel();
+    pairing.current = null;
+    setHelp(null);
     stopSequence();
     const d = current.current;
     if (d?.moves.length && !d.result) {
@@ -63,7 +95,7 @@ export function useDrill(save: (a: Attempt) => void) {
     switch (e.kind) {
       case "gyro":
         latestGyro.current = e.q;
-        if (!d.calibration) {
+        if (!d.calibration && !d.paused) {
           center((previous) => previous ?? e.q);
           setGyro(e.q);
         }
@@ -100,7 +132,7 @@ export function useDrill(save: (a: Attempt) => void) {
           if (calibrating && !d.calibration) resetGyro();
         } else {
           row = d.feed(e.event);
-          if (!d.synced) setMessage(d.calibration ? "calibration" : "gap");
+          if (!d.synced) setMessage("simulation");
         }
         break;
     }
@@ -113,20 +145,17 @@ export function useDrill(save: (a: Attempt) => void) {
     adapter.current = new Simulator(receive);
     refresh();
   }
-  async function connect(
-    strict: boolean,
-    auf: boolean,
-    task: Task,
-    mac: string,
-  ) {
+  async function connect(strict: boolean, auf: boolean, task: Task) {
     close();
     const token = generation.current;
     busy(true);
     try {
       if (!isSecureContext || !navigator.bluetooth) throw Error();
+      const setup = new GanPairing(setHelp);
+      pairing.current = setup;
       const device = await connectGan((e) => {
         if (token === generation.current) receive(e);
-      }, mac);
+      }, setup.provide);
       if (token !== generation.current) {
         device.close();
         return;
@@ -151,10 +180,15 @@ export function useDrill(save: (a: Attempt) => void) {
   function resync(strict: boolean, auf: boolean, task: Task) {
     stopSequence();
     const d = new Drill("gan", strict, auf, task);
+    d.sensorFaces = current.current?.sensorFaces;
+    d.paused = current.current?.paused ?? false;
     current.current = d;
     pending.current = d;
     d.synced = false;
     setMessage("wait");
+    readTimeout.current = setTimeout(() => {
+      if (pending.current === d) setMessage("error");
+    }, 6000);
     void adapter.current?.sync().catch(() => {
       if (pending.current === d) setMessage("error");
     });
@@ -163,18 +197,21 @@ export function useDrill(save: (a: Attempt) => void) {
   function confirm(serial?: number, state = solved) {
     const d = pending.current;
     if (!d) return;
+    clearTimeout(readTimeout.current);
+    if (serial !== undefined) pairing.current?.verified();
     pending.current = null;
     d.serial = serial;
     d.synced = true;
-    if (state === solved) d.startCalibration();
-    else {
-      d.startAt(state, performance.now());
-      resetGyro();
-    }
+    d.startAt(state, performance.now());
+    resetGyro();
     sequence.current = new GanSequence(
       d,
       save,
-      setMessage,
+      () => {
+        if (current.current !== d || !adapter.current) return;
+        onLoss(d.result?.status === "lost" && d.moves.length > 0);
+        resync(d.strict, d.auf, d.task);
+      },
       () => {
         void adapter.current?.requestState?.().catch(() => {});
       },
@@ -189,15 +226,12 @@ export function useDrill(save: (a: Attempt) => void) {
   function repeat(task?: Task) {
     const d = current.current;
     if (!d) return;
-    if (d.moves.length && !d.result) {
-      const a = d.interrupt("cancel");
-      if (a) save(a);
-    }
     if (d.source === "sim" && !d.synced)
       simulate(d.strict, d.auf, task ?? d.task);
     else if (!d.synced) resync(d.strict, d.auf, task ?? d.task);
     else {
-      d.repeat(performance.now(), task);
+      const cancelled = d.restart(performance.now(), task);
+      if (cancelled) save(cancelled);
       refresh();
     }
   }
@@ -208,6 +242,8 @@ export function useDrill(save: (a: Attempt) => void) {
     origin,
     recenter: resetGyro,
     connecting,
+    help,
+    forget: () => pairing.current?.forget(),
     message,
     close,
     simulate,
@@ -220,7 +256,7 @@ export function useDrill(save: (a: Attempt) => void) {
       refresh();
     },
     skipCalibration: () => {
-      current.current?.skipCalibration();
+      current.current?.skipCalibration(performance.now());
       resetGyro();
       refresh();
     },

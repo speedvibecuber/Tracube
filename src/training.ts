@@ -2,6 +2,7 @@ import { findCase, oriented, type Task } from "./catalog";
 import { Calibration } from "./calibration";
 import {
   faces,
+  fromSensor,
   inverse,
   apply,
   simplify,
@@ -40,13 +41,20 @@ export type Attempt = {
 };
 export type Result = Attempt["status"];
 export const aufStates = ["U", "U2", "U'"].map((u) => turn(solved, u));
-function matches(seq: string[], expected: string[], auf: boolean) {
+function matches(
+  seq: string[],
+  expected: string[],
+  auf: boolean,
+  partial = false,
+) {
   let index = 0;
   for (const step of expected) {
+    if (index === seq.length) return partial;
     const m = seq[index++];
     if (m === step) continue;
-    if (!step.endsWith("2") || m?.[0] !== step[0] || seq[index++] !== m)
-      return false;
+    if (!step.endsWith("2") || m[0] !== step[0]) return false;
+    if (index === seq.length) return partial;
+    if (seq[index++] !== m) return false;
   }
   return (
     index === seq.length || (auf && seq.slice(index).every((m) => m[0] === "U"))
@@ -77,6 +85,8 @@ export class Drill {
   readyAt?: number;
   result?: Attempt;
   synced = true;
+  paused = false;
+  private movedWhilePaused = false;
   constructor(
     public source: "gan" | "sim",
     public strict = false,
@@ -86,6 +96,18 @@ export class Drill {
     this.route = task.scramble.slice();
   }
 
+  get offSequence() {
+    return (
+      this.strict &&
+      this.task.family !== "3×3" &&
+      !matches(
+        this.moves.map((m) => m.move),
+        this.task.solution,
+        this.auf && this.task.family === "PLL",
+        true,
+      )
+    );
+  }
   replan(delay = 0) {
     this.feedback = undefined;
     this.mistakes = 0;
@@ -116,7 +138,8 @@ export class Drill {
     this.plan = undefined;
   }
   startAt(state: string, now: number) {
-    this.state = this.sensorState = state;
+    this.sensorState = state;
+    this.state = fromSensor(state, this.sensorFaces);
     this.repeat(now);
   }
   private guide(event: Move) {
@@ -148,16 +171,41 @@ export class Drill {
   }
   startCalibration() {
     if (
+      !this.synced ||
       this.state !== solved ||
-      this.preparation.length ||
+      this.sensorFaces ||
       this.result ||
       this.moves.length
     )
       return;
+    this.plan = undefined;
+    this.feedback = undefined;
     this.calibration = new Calibration();
   }
-  skipCalibration() {
-    if (this.calibration?.step === 0) this.calibration = undefined;
+  skipCalibration(now: number) {
+    if (!this.calibration) return;
+    this.calibration = undefined;
+    this.startAt(this.sensorState, now);
+  }
+  // An intentional restart ends only the timed attempt, never the BLE stream.
+  restart(now: number, task = this.task) {
+    const cancelled =
+      this.moves.length && !this.result ? this.finish("cancel") : undefined;
+    this.skipCalibration(now);
+    this.repeat(now, task);
+    return cancelled;
+  }
+  setPaused(paused: boolean, now: number) {
+    if (this.paused === paused) return;
+    this.paused = paused;
+    if (paused) {
+      this.movedWhilePaused = false;
+      this.skipCalibration(now);
+      if (this.moves.length && !this.result) return this.restart(now);
+    } else if (!this.result) {
+      if (this.movedWhilePaused) this.repeat(now);
+      else if (this.readyAt !== undefined) this.readyAt = now;
+    }
   }
   feed(event: Move) {
     if (!this.synced) return;
@@ -171,13 +219,13 @@ export class Drill {
     this.serial = event.serial;
     if (this.calibration) {
       const expected = this.calibration.next;
-      if (event.recovered || !this.calibration.accept(event.move))
-        return this.interrupt("lost");
       this.sensorState = turn(this.sensorState, event.move);
+      if (!this.calibration.accept(event.move)) return;
       this.state = turn(this.state, expected);
       if (this.calibration.complete) {
         this.sensorFaces = this.calibration.frame;
         this.calibration = undefined;
+        this.repeat(event.at);
       }
       return;
     }
@@ -187,6 +235,10 @@ export class Drill {
       event = { ...event, move: logical + event.move.slice(1) };
     }
     this.state = turn(this.state, event.move);
+    if (this.paused) {
+      this.movedWhilePaused = true;
+      return;
+    }
     if (this.result) return;
     if (this.readyAt === undefined) {
       this.guide(event);
@@ -214,7 +266,7 @@ export class Drill {
   }
   interrupt(reason: "lost" | "disconnect" | "cancel") {
     this.synced = false;
-    if (this.calibration) return;
+    if (this.calibration || this.paused) return;
     if (!this.result && (this.readyAt !== undefined || this.state !== solved))
       return this.finish(reason);
   }
@@ -245,6 +297,7 @@ export class Drill {
     return result;
   }
   repeat(now: number, task: Task = this.task) {
+    this.movedWhilePaused = false;
     this.task = task;
     this.mistakes = 0;
     this.feedback = undefined;

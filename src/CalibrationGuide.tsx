@@ -11,7 +11,7 @@ export function CalibrationGuide({
   skip: () => void;
   t: Translate;
 }) {
-  const { step, next } = calibration;
+  const { step, next, undo } = calibration;
   const labels: Record<string, string> = {
     U: t("dessus", "top"),
     F: t("avant", "front"),
@@ -39,16 +39,30 @@ export function CalibrationGuide({
           ))}
       </div>
       <div aria-live="polite">
-        <div className="faceTurn">{next}</div>
-        <p>
-          {labels[next[0]]} ·{" "}
-          {step % 2
-            ? t("annulez le tour précédent", "undo the last turn")
-            : t(
-                "un quart de tour dans le sens horaire",
-                "quarter turn clockwise looking at that face",
+        {undo ? (
+          <>
+            <div className="faceTurn">{undo}</div>
+            <p role="status">
+              {t(
+                "Annulez le dernier geste sur la même face. Repère du capteur.",
+                "Undo the last move on the same face. Sensor notation.",
               )}
-        </p>
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="faceTurn">{next}</div>
+            <p>
+              {labels[next[0]]} ·{" "}
+              {step % 2
+                ? t("annulez le tour précédent", "undo the last turn")
+                : t(
+                    "un quart de tour dans le sens horaire",
+                    "quarter turn clockwise looking at that face",
+                  )}
+            </p>
+          </>
+        )}
       </div>
       <small>
         {t(
@@ -57,15 +71,9 @@ export function CalibrationGuide({
         )}
       </small>
       <div className="calibrationAction">
-        {step === 0 ? (
-          <button className="border" onClick={skip}>
-            {t("Utiliser le repère standard", "Use standard orientation")}
-          </button>
-        ) : (
-          <small>
-            {t("Dernier tour", "Last move")} · {calibrationSteps[step - 1]}
-          </small>
-        )}
+        <button className="border" onClick={skip}>
+          {t("Utiliser le repère standard", "Use standard orientation")}
+        </button>
       </div>
     </>
   );

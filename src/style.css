@@ -1103,3 +1103,38 @@ form {
     gap: 5px;
   }
 }
+.linked {
+  position: relative;
+}
+.linked::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  top: 5px;
+  right: 5px;
+}
+.linkedAction {
+  font-size: 14px;
+  color: var(--accent);
+  padding: 0;
+}
+.linkedAction svg.lucide {
+  width: 16px;
+}
+.pairing {
+  width: min(440px, 85vw);
+  text-align: center;
+}
+.pairing label {
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pairing input[type="text"] {
+  font-family: Mono;
+  width: 220px;
+  text-align: center;
+}

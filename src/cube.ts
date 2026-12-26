@@ -104,3 +104,24 @@ export function scramble() {
   }
   return result;
 }
+
+// A fresh GAN snapshot is expressed in the sensor frame. Rotate both
+// sticker positions and colour names back into the calibrated frame.
+export function fromSensor(state: string, frame = faces) {
+  if (frame === faces) return state;
+  const axes = [..."RUF"].map(
+    (f) => normals[faces.indexOf(frame[faces.indexOf(f)])],
+  );
+  const inSensor = (v: Vec) =>
+    axes[0].map(
+      (_, i) => v[0] * axes[0][i] + v[1] * axes[1][i] + v[2] * axes[2][i],
+    ) as Vec;
+  return stickers
+    .map(({ p, n }) => {
+      const f = normals.findIndex((v) => dot(v, inSensor(n)) === 1);
+      const pos = inSensor(p);
+      const index = f * 9 + 4 + dot(right[f], pos) + 3 * dot(down[f], pos);
+      return faces[frame.indexOf(state[index])];
+    })
+    .join("");
+}

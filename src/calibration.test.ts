@@ -1,6 +1,15 @@
 import { expect, it } from "vitest";
 import { calibrationSteps, frames } from "./calibration";
-import { apply, faces, pll, setup, solved, target } from "./cube";
+import {
+  apply,
+  fromSensor,
+  inverse,
+  faces,
+  pll,
+  setup,
+  solved,
+  target,
+} from "./cube";
 import { compareClocks } from "./analysis";
 import { Drill, type Move } from "./training";
 
@@ -34,6 +43,10 @@ it("calibrates every proper rotation and preserves the physical and replay state
     expect(d.readyAt).toBeUndefined();
     for (const move of setup) d.feed(sample(raw(move), i++));
     expect(d.sensorState).toBe(apply(setup.map(raw)));
+    expect(fromSensor(d.sensorState, frame)).toBe(target);
+    expect(
+      fromSensor(apply(["R", "D", "L", "B", "U", "F"].map(raw)), frame),
+    ).toBe(apply(["R", "D", "L", "B", "U", "F"]));
     expect(d.state).toBe(target);
     for (const move of pll) d.feed(sample(raw(move), i++));
     expect(d.result?.status).toBe("ok");
@@ -46,7 +59,7 @@ it("calibrates every proper rotation and preserves the physical and replay state
     expect(d.state).toBe(apply([setup[0]]));
   }
 });
-it("rejects wrong direction, opposite faces, mirrored frames, gaps and recovered turns without an attempt", () => {
+it("keeps calibration progress on mistakes and guides the inverse moves without losing sync", () => {
   for (const seq of [
     ["U'"],
     ["U", "U"],
@@ -55,23 +68,65 @@ it("rejects wrong direction, opposite faces, mirrored frames, gaps and recovered
   ]) {
     const d = new Drill("gan");
     d.startCalibration();
-    seq.forEach((move, i) => d.feed(sample(move, i)));
-    expect(d.synced).toBe(false);
+    let serial = 0;
+    for (const move of seq) d.feed(sample(move, serial++));
+    expect(d.synced).toBe(true);
+    const step = seq.length - 1;
+    const undo = inverse(seq.slice(-1))[0];
+    expect(d.calibration?.undo).toBe(undo);
+    d.feed(sample("B", serial++));
+    d.feed(sample("B'", serial++));
+    d.feed(sample(undo, serial++));
+    expect(d.calibration?.step).toBe(step);
+    expect(d.calibration?.undo).toBeUndefined();
+    for (const move of calibrationSteps.slice(step))
+      d.feed(sample(move, serial++));
+    expect(d.sensorFaces).toBe(faces);
+    expect(d.state).toBe(solved);
+    expect(d.sensorState).toBe(solved);
+    expect(d.preparation).toHaveLength(0);
     expect(d.result).toBeUndefined();
   }
-  for (const event of [
-    sample("U'", 2),
-    { ...sample("U'", 1), recovered: true },
-  ]) {
-    const d = new Drill("gan");
-    d.startCalibration();
-    d.feed(sample("U", 0));
-    d.skipCalibration();
-    expect(d.calibration?.step).toBe(1);
-    d.feed(event);
-    expect(d.synced).toBe(false);
-    expect(d.result).toBeUndefined();
-  }
+});
+it("can leave calibration mid-pair, keeps real position and still detects missing counters", () => {
+  const d = new Drill("gan");
+  d.startCalibration();
+  d.feed(sample("U", 0));
+  d.feed(sample("R", 1));
+  d.skipCalibration(100);
+  expect(d.synced).toBe(true);
+  expect(d.state).toBe(apply(["U", "R"]));
+  expect(d.plan?.from).toBe(d.state);
+  const gap = new Drill("gan");
+  gap.startCalibration();
+  gap.feed(sample("U", 0));
+  gap.feed(sample("U'", 2));
+  expect(gap.synced).toBe(false);
+  expect(gap.result).toBeUndefined();
+});
+it("keeps tracking turns while away without starting a timer or recording a phantom solve", () => {
+  const d = new Drill("gan");
+  d.setPaused(true, 30);
+  [...setup, ...pll, "D"].forEach((m, i) => d.feed(sample(m, i)));
+  expect(d.readyAt).toBeUndefined();
+  expect(d.result).toBeUndefined();
+  expect(d.moves).toHaveLength(0);
+  d.setPaused(false, 90);
+  expect(d.plan?.from).toBe(apply(["D"]));
+  expect(d.synced).toBe(true);
+});
+it("restarts an unfinished solve once without losing the device, position or counter", () => {
+  const d = new Drill("gan");
+  [...setup, "L"].forEach((m, i) => d.feed(sample(m, i)));
+  const before = d.state;
+  const serial = d.serial;
+  expect(d.restart(100)?.status).toBe("cancel");
+  expect(d.restart(101)).toBeUndefined();
+  expect(d.plan?.from).toBe(before);
+  expect(d.synced).toBe(true);
+  expect(d.serial).toBe(serial);
+  d.feed(sample("L'", setup.length + 1));
+  expect(d.readyAt).toBeDefined();
 });
 
 it("compares clock intervals independently of epoch and flags unusable timestamps", () => {
@@ -95,4 +150,18 @@ it("compares clock intervals independently of epoch and flags unusable timestamp
   expect(compareClocks([{ ...moves[0], recovered: true }, moves[1]]).kind).toBe(
     "recovered",
   );
+});
+
+it("warns about a strict deviation without rejecting the first half of a double turn", () => {
+  const d = new Drill("gan", true);
+  const i = pll.indexOf("R2");
+  const steps = [...setup, ...pll.slice(0, i), "R'"];
+  steps.forEach((move, n) => d.feed(sample(move, n)));
+  expect(d.offSequence).toBe(false);
+  d.feed(sample("U", steps.length));
+  expect(d.offSequence).toBe(true);
+  expect(d.synced).toBe(true);
+  expect(d.result).toBeUndefined();
+  expect(d.restart(100)?.status).toBe("cancel");
+  expect(d.offSequence).toBe(false);
 });

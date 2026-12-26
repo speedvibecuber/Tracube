@@ -1,4 +1,4 @@
-import type { GanCubeEvent } from "gan-web-bluetooth";
+import type { GanCubeEvent, MacAddressProvider } from "gan-web-bluetooth";
 import type { Move } from "./training";
 
 export type SensorEvent =
@@ -65,12 +65,10 @@ export function normalize(e: GanCubeEvent): SensorEvent {
 }
 export async function connectGan(
   send: Sink,
-  macLabel: string,
+  provider?: MacAddressProvider,
 ): Promise<Adapter> {
   const { connectGanCube } = await import("gan-web-bluetooth");
-  const cube = await connectGanCube(async (_, fallback) =>
-    fallback ? prompt(macLabel)?.trim() || null : null,
-  );
+  const cube = await connectGanCube(provider);
   const subscription = cube.events$.subscribe({
     next: (e) => send(normalize(e)),
     error: () => send({ kind: "disconnect" }),

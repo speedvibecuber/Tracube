@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -46,6 +47,7 @@ import {
   type Task,
 } from "./catalog";
 import { Library } from "./Library";
+import { PairingPanel } from "./PairingHelp";
 import { Guide } from "./Guide";
 import { Cube } from "./Cube";
 import { CalibrationGuide } from "./CalibrationGuide";
@@ -191,21 +193,28 @@ function App() {
   }, []);
   const [caseId, setCaseId] = useState(defaultId);
   const study = findCase(caseId);
-  const choice = page === 0 || caseId === freeId ? freeTask(mix) : study;
+  const free = useMemo(() => freeTask(mix), [mix]);
+  const choice = page === 0 || caseId === freeId ? free : study;
   const all =
     useLiveQuery(() => attempts.orderBy("date").reverse().toArray()) ?? [];
-  const manual = all.filter(
-    (a) => a.source === "entry" || a.source === "keyboard",
-  );
-  const real = all.filter((a) => a.source === "gan" && eligible(a));
-  const groups = [...new Set(real.map((a) => a.caseId ?? defaultId))];
-  const series = [
-    { label: "3×3 · " + (lang === "fr" ? "Manuel" : "Manual"), list: manual },
-    ...(groups.length ? groups : [defaultId]).map((id) => ({
-      label: id + " · GAN",
-      list: real.filter((a) => (a.caseId ?? defaultId) === id),
-    })),
-  ];
+  const { manual, series } = useMemo(() => {
+    const manual = all.filter(
+      (a) => a.source === "entry" || a.source === "keyboard",
+    );
+    const groups = new Map<string, Attempt[]>();
+    for (const a of all) {
+      if (a.source !== "gan" || !eligible(a)) continue;
+      const id = a.caseId ?? defaultId;
+      if (!groups.has(id)) groups.set(id, []);
+      groups.get(id)!.push(a);
+    }
+    if (!groups.size) groups.set(defaultId, []);
+    const series = [
+      { label: "3×3 · " + (lang === "fr" ? "Manuel" : "Manual"), list: manual },
+      ...Array.from(groups, ([id, list]) => ({ label: id + " · GAN", list })),
+    ];
+    return { manual, series };
+  }, [all, lang]);
   function save(a: Attempt) {
     void attempts
       .add(a)
@@ -230,20 +239,29 @@ function App() {
     save(a);
     shuffle(scramble());
   }
-  const device = useDrill(save);
-  const { d, info, message } = device;
   const trained = page === 1;
+  const device = useDrill(save, trained, (timed) =>
+    notify(
+      timed
+        ? t(
+            "Relecture automatique du cube · Essai interrompu hors records",
+            "Reading the cube again · Interrupted attempt excluded",
+          )
+        : t("Relecture automatique du cube…", "Reading the cube again…"),
+    ),
+  );
+  const { d, info, message } = device;
   const timer = useTimer(!!modal || page !== 0, delay, key, (ms) =>
     manualSave(ms, "keyboard"),
   );
   const { phase } = timer;
   const running = phase === "run",
     active = phase !== "idle";
-  const solving = !!d?.moves.length && !d.result;
+  const solving = trained && !!d?.moves.length && !d.result && !d.paused;
   const [showHint, hint] = useState(false);
   useEffect(() => {
-    if (!d || !d.synced) hint(false);
-  }, [d, d?.synced]);
+    if (!d?.synced || !trained || d.readyAt === undefined) hint(false);
+  }, [d, d?.synced, trained, d?.readyAt]);
   const keyLabel = key === "Space" ? t("Espace", "Space") : key.slice(3);
   const labels = [
     t("Chrono", "Timer"),
@@ -266,10 +284,7 @@ function App() {
   };
   const errors = {
     wait: t("Lecture du cube…", "Reading cube…"),
-    calibration: t(
-      "Calibrage interrompu. Revenez au cube résolu et relisez-le, ou relancez le simulateur.",
-      "Calibration stopped. Solve the cube and read it again, or restart the simulator.",
-    ),
+
     unsolved: t(
       "État du cube invalide. Relisez le cube sans bouger les faces.",
       "Invalid cube state. Hold the faces still and read the cube again.",
@@ -282,13 +297,9 @@ function App() {
       "Connexion ou lecture impossible. Vérifiez Bluetooth, le modèle et les autorisations dans Chrome sur HTTPS ou localhost.",
       "Cannot connect or read. Check Bluetooth, your model and Chrome permissions on HTTPS or localhost.",
     ),
-    gap: t(
-      "Coup manquant après la rafale. Essai hors records. Relisez le cube.",
-      "Missing move after a burst. Attempt excluded. Read the cube again.",
-    ),
-    mismatch: t(
-      "L’état reçu ne correspond pas aux coups. Essai hors records. Relisez le cube.",
-      "Cube state differs from the moves. Attempt excluded. Read the cube again.",
+    simulation: t(
+      "Relancez le simulateur pour reprendre.",
+      "Restart the simulator to continue.",
     ),
     disconnect: t(
       "Cube déconnecté. Reconnectez-le pour reprendre.",
@@ -319,20 +330,18 @@ function App() {
   }
   async function connect() {
     setCaseId(choice.id);
-    await device.connect(
-      strict,
-      auf,
-      choice,
-      t(
-        "Adresse Bluetooth du cube, si connue",
-        "Bluetooth address of the cube, if known",
-      ),
-    );
+    await device.connect(strict, auf, choice);
+  }
+  function smartScramble() {
+    if (!d?.synced) return open("connect");
+    changeCase(freeTask(mix));
+    go(1);
   }
   function changeCase(item: Task) {
     setCaseId(item.id);
     if (item.family === freeId) shuffle(item.scramble);
     if (d?.synced) device.repeat(item);
+    else if (d) d.task = item;
     hint(false);
     open(null);
   }
@@ -409,8 +418,8 @@ function App() {
     return () => window.removeEventListener("hashchange", hash);
   }, []);
   useEffect(() => {
-    if (page !== 1 && d && modal !== "connect") device.close();
-  }, [page, modal]);
+    if (!trained && modal !== "connect" && device.connecting) device.close();
+  }, [page, modal, device.connecting]);
   useEffect(() => {
     if (d?.source === "gan" && d.synced && modal === "connect") {
       go(1);
@@ -444,6 +453,12 @@ function App() {
         e.target.closest("input,select,textarea,[contenteditable]")
       )
         return;
+      if (e.code === "Escape" && !d.result) {
+        e.preventDefault();
+        if (d.calibration) device.skipCalibration();
+        else repeat();
+        return;
+      }
       if (
         e.code === "Enter" &&
         d.result &&
@@ -470,7 +485,7 @@ function App() {
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
   });
-  const preview = trained && d ? d.state : apply(mix);
+  const preview = trained && d ? d.state : free.target;
   function cube() {
     return (
       <Cube
@@ -544,19 +559,23 @@ function App() {
       </div>
     );
   }
-  const choices = (
+  const choices = device.connecting ? (
+    <div className="stack">
+      <small role="status">
+        {t(
+          "Sélectionnez le GAN et tournez une face pour le réveiller. Détection automatique en cours…",
+          "Select the GAN and turn a face to wake it. Detecting automatically…",
+        )}
+      </small>
+      <button onClick={device.close}>{t("Annuler", "Cancel")}</button>
+    </div>
+  ) : (
     <div className="choices">
-      <button
-        className="primary"
-        onClick={connect}
-        disabled={device.connecting}
-      >
+      <button className="primary" onClick={connect}>
         <Bluetooth />
-        {device.connecting
-          ? t("Connexion…", "Connecting…")
-          : message === "disconnect"
-            ? t("Reconnecter le GAN", "Reconnect GAN")
-            : t("Connecter un GAN", "Connect GAN")}
+        {message === "disconnect"
+          ? t("Reconnecter le GAN", "Reconnect GAN")
+          : t("Connecter un GAN", "Connect GAN")}
       </button>
       <button className="border" onClick={() => simulation()}>
         <Keyboard />
@@ -570,7 +589,10 @@ function App() {
         <input
           type="checkbox"
           checked={strict}
-          onChange={(e) => change({ strict: e.target.checked })}
+          onChange={(e) => {
+            if (d) d.strict = e.target.checked;
+            change({ strict: e.target.checked });
+          }}
         />
         {t("Séquence stricte", "Strict sequence")}
       </label>
@@ -579,14 +601,28 @@ function App() {
           <input
             type="checkbox"
             checked={auf}
-            onChange={(e) => change({ auf: e.target.checked })}
+            onChange={(e) => {
+              if (d) d.auf = e.target.checked;
+              change({ auf: e.target.checked });
+            }}
           />
           {t("AUF final accepté", "Allow final AUF")}
         </label>
       )}
     </div>
   );
-  const connection = (
+  const reading = d?.source === "gan" && !d.synced && message !== "disconnect";
+  const forgetPairing = () => {
+    device.forget();
+    device.close();
+    open(null);
+    notify(
+      t("Cube oublié sur ce navigateur.", "Cube forgotten on this browser."),
+    );
+  };
+  const connection = device.help ? (
+    <PairingPanel help={device.help} cancel={device.close} t={t} />
+  ) : (
     <>
       <p>
         {task.id} ·{" "}
@@ -595,27 +631,34 @@ function App() {
           "White up, green front. You can start with a scrambled cube.",
         )}
       </p>
-      {!d && task.family !== freeId && options}
-      {choices}
+      {!d && !device.connecting && task.family !== freeId && options}
+      {!reading && choices}
       {message && <p role="status">{errors[message]}</p>}
-      {d?.source === "gan" && !d.synced && message !== "disconnect" && (
+      {reading && (
         <div className="choices">
           <button onClick={() => device.resync(strict, auf, task)}>
             {t("Relire le cube", "Read again")}
           </button>
-          {(message === "wait" || message === "error") && (
+          {message === "error" && (
             <button className="border" onClick={device.confirm}>
               {t("Je confirme le cube résolu", "I confirm the cube is solved")}
             </button>
           )}
         </div>
       )}
-      <small>
-        {t(
-          "Essais sur GAN i4. Les simulations sont exclues des statistiques.",
-          "Testing with GAN i4. Simulations are excluded from statistics.",
-        )}
-      </small>
+      {reading && message !== "wait" && (
+        <button className="reset" onClick={forgetPairing}>
+          {t("Oublier ce cube et réessayer", "Forget this cube and retry")}
+        </button>
+      )}
+      {!reading && !device.connecting && (
+        <small>
+          {t(
+            "Détection automatique du GAN i4 · Simulations hors statistiques",
+            "Automatic GAN i4 detection · Simulations excluded from statistics",
+          )}
+        </small>
+      )}
     </>
   );
   function timingNotice(a: Attempt) {
@@ -713,7 +756,7 @@ function App() {
             <button
               title={connectionLabel}
               aria-label={connectionLabel}
-              className={d?.synced ? "chosen" : ""}
+              className={d?.synced && d.source === "gan" ? "chosen linked" : ""}
               onClick={() => open("connect")}
             >
               <Bluetooth />
@@ -763,6 +806,12 @@ function App() {
                 {t("Session libre", "Free session")}
                 <ChevronDown />
               </button>
+              {d?.source === "gan" && d.synced && (
+                <button className="linkedAction" onClick={smartScramble}>
+                  <Bluetooth />
+                  {t("Mélange intelligent", "Smart scramble")}
+                </button>
+              )}
               <div className="sequence">
                 <span>{mix.join(" ")}</span>
                 <div>
@@ -854,12 +903,16 @@ function App() {
       {trained && (!d || !d.synced) && (
         <main className="sub trainingStart">
           <h1>{labels[1]}</h1>
-          {!d && picker()}
+          {!d && !device.connecting && picker()}
           <article className="start">
-            <Cube state={task.target} label={task.id} />
+            {!device.help && <Cube state={task.target} label={task.id} />}
             {connection}
             {d && (
-              <button onClick={device.close}>{t("Quitter", "Exit")}</button>
+              <button onClick={device.close}>
+                {reading
+                  ? t("Déconnecter", "Disconnect")
+                  : t("Quitter", "Exit")}
+              </button>
             )}
           </article>
         </main>
@@ -877,10 +930,9 @@ function App() {
                     (d.strict ? t("Strict", "Strict") : t("Objectif", "Goal"))}
                 {d.auf && task.family === "PLL" ? " · AUF" : ""}
               </h1>
-              {d.source === "gan" && (
+              {d.source === "gan" && !solving && (
                 <small>
-                  {info.name || "GAN"} · Firmware{" "}
-                  {info.firmware || t("inconnu", "unknown")}
+                  {info.name || "GAN"}
                   {info.battery !== undefined && " · " + info.battery + " %"}
                   {device.gyro && " · Gyro"}
                   {d.sensorFaces && " · " + t("Faces calibrées", "Calibrated")}
@@ -894,11 +946,10 @@ function App() {
               <div className="stage">
                 {cube()}
                 {recenter}
-                {d.source === "sim" &&
-                  !d.calibration &&
+                {!d.calibration &&
                   d.state === solved &&
                   !d.sensorFaces &&
-                  !d.preparation.length &&
+                  !solving &&
                   !d.result && (
                     <button className="reset" onClick={device.calibrate}>
                       {t("Calibrer les faces", "Calibrate faces")}
@@ -928,6 +979,14 @@ function App() {
                                 "Ready · Turn a face",
                               )}
                     </b>
+                    {solving && d.offSequence && (
+                      <small className="correctionText" role="status">
+                        {t(
+                          "Séquence incorrecte · Échap pour recommencer",
+                          "Sequence mismatch · Esc to restart",
+                        )}
+                      </small>
+                    )}
                     <div className="readout">
                       <Clock
                         start={solving ? d.moves[0].at : undefined}
@@ -1019,10 +1078,28 @@ function App() {
           </main>
           <footer>
             <div>{!solving && historyButton}</div>
-            <button onClick={device.close}>
-              {solving ? t("Interrompre", "Abort") : t("Quitter", "Exit")}
-              <X />
-            </button>
+            <div>
+              {!d.result &&
+                !d.calibration &&
+                (solving || d.preparation.length > 0 || d.plan) && (
+                  <button onClick={repeat}>
+                    <RotateCcw />
+                    {t("Recommencer", "Restart")}
+                    <kbd>{t("Échap", "Esc")}</kbd>
+                  </button>
+                )}
+              {!solving &&
+                (d.source === "gan" ? (
+                  <button onClick={() => go(0)}>
+                    {t("Retour au chrono", "Back to timer")} <Timer />
+                  </button>
+                ) : (
+                  <button onClick={device.close}>
+                    {t("Quitter", "Exit")}
+                    <X />
+                  </button>
+                ))}
+            </div>
           </footer>
         </>
       )}
@@ -1062,20 +1139,26 @@ function App() {
         </main>
       )}
       {modal && (
-        <Dialog title={titles[modal]} close={() => open(null)}>
+        <Dialog
+          title={titles[modal]}
+          close={() => {
+            if (modal === "connect" && device.connecting) device.close();
+            open(null);
+          }}
+        >
           {modal === "mode" && (
             <div className="stack">
               <button className="chosen" onClick={() => open(null)}>
                 <Timer />
                 3×3 · {labels[0]}
               </button>
-              <button onClick={() => open("connect")}>
+              <button onClick={smartScramble}>
                 <Bluetooth />
                 {t("Mélange intelligent", "Smart scramble")}
               </button>
               <button
                 onClick={() => {
-                  setCaseId(study.id);
+                  changeCase(study);
                   go(1);
                 }}
               >
@@ -1136,8 +1219,25 @@ function App() {
             (d?.synced ? (
               <>
                 <p>
-                  {sources[d.source]} · {task.id}
+                  {info.name || sources[d.source]} · {task.id}
+                  {info.battery !== undefined && " · " + info.battery + " %"}
                 </p>
+                {d.source === "gan" && (
+                  <small>
+                    Firmware · {info.firmware || t("inconnu", "unknown")}
+                  </small>
+                )}
+                {task.family !== freeId && options}
+                {!trained && (
+                  <button className="primary" onClick={() => go(1)}>
+                    {t("Reprendre", "Resume")} · {task.id}
+                  </button>
+                )}
+                {d.source === "gan" && (
+                  <button className="reset" onClick={forgetPairing}>
+                    {t("Oublier ce cube", "Forget this cube")}
+                  </button>
+                )}
                 <button
                   className="border"
                   onClick={() => {
@@ -1357,6 +1457,12 @@ function App() {
                 {t(
                   "Maintenez puis relâchez pour démarrer. Appuyez à nouveau pour arrêter. Échap annule.",
                   "Hold then release to start. Press again to stop. Escape cancels.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "Entraînement · Échap pour recommencer sans déconnecter le cube. Entrée pour répéter un essai terminé, Maj + Entrée pour enchaîner.",
+                  "Training · Escape restarts without disconnecting the cube. Enter repeats a finished attempt, Shift + Enter starts the next one.",
                 )}
               </p>
               <p>

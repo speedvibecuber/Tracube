@@ -1,4 +1,4 @@
-import { faces, normals, type Vec } from "./cube";
+import { faces, normals, inverse, simplify, type Vec } from "./cube";
 
 // Each frame gives the sensor names of the physical U R F D L B faces.
 // Up × front fixes right, so a mirrored or impossible frame is never offered.
@@ -21,6 +21,10 @@ export const calibrationSteps = [..."UFRDLB"].flatMap((f) => [f, f + "'"]);
 export class Calibration {
   private candidates = frames;
   step = 0;
+  correction: string[] = [];
+  get undo() {
+    return this.correction[0];
+  }
   get next() {
     return calibrationSteps[this.step];
   }
@@ -37,7 +41,10 @@ export class Calibration {
     const remaining = this.candidates.filter(
       (frame) => frame[index] + this.next.slice(1) === move,
     );
-    if (!remaining.length) return false;
+    if (this.undo || !remaining.length) {
+      this.correction = simplify([...inverse([move]), ...this.correction]);
+      return false;
+    }
     this.candidates = remaining;
     this.step++;
     return true;

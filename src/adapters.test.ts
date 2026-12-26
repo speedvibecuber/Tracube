@@ -12,7 +12,7 @@ vi.mock("gan-web-bluetooth", () => ({ connectGanCube: async () => mock }));
 it("requests state first, forwards sensor events and releases the subscription", async () => {
   const receive = vi.fn();
   mock.events$.subscribe.mockReturnValue({ unsubscribe: mock.unsubscribe });
-  const device = await connectGan(receive, "");
+  const device = await connectGan(receive);
   await device.sync();
   expect(mock.sendCubeCommand.mock.calls.map(([cmd]) => cmd.type)).toEqual([
     "REQUEST_FACELETS",

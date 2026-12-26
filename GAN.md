@@ -12,13 +12,26 @@ Le constructeur indique le suivi des mouvements, CubeStation et le réveil par l
 
 ## Protocole GAN i4
 
-Utiliser Chrome sur PC, HTTPS ou localhost. Fermer les autres applications utilisant le cube. Lancer **Entraînement → Connecter un GAN**. Le navigateur demande de sélectionner le cube. Le pilote peut demander l’adresse Bluetooth si la détection échoue. Elle n’est pas enregistrée par Tracube. Une lecture complète et cohérente permet de partir du cube résolu ou mélangé. Si la lecture est indisponible, confirmer manuellement uniquement après vérification visuelle.
+### Connexion sans saisie
+
+Utiliser Chrome sur PC, en HTTPS ou sur localhost. Fermer Cube Station, réveiller le GAN i4 puis choisir **Entraînement → Connecter un GAN**. Sélectionner le cube dans la fenêtre Bluetooth. Tracube cherche uniquement les annonces du cube choisi et continue après un paquet incomplet. Dès qu’il reçoit une adresse exploitable et un état valide, la préparation commence, cube résolu ou mélangé.
+
+Le [pilote GAN](https://github.com/afedotov/gan-web-bluetooth/blob/master/src/gan-smart-cube.ts) exige toujours l’adresse en interne. La connexion sans saisie dépend de la disponibilité de `BluetoothDevice.watchAdvertisements()` et des données constructeur. Si le navigateur refuse l’accès ou si aucune annonce utilisable n’arrive après huit secondes, un panneau de secours apparaît. Quand l’écoute reste active, une annonce tardive suffit encore à terminer la connexion. Si la lecture de l’état échoue, immobiliser les faces et choisir **Relire le cube**. Confirmer manuellement un cube résolu uniquement après vérification visuelle.
+
+Une adresse vérifiée par une lecture complète est réutilisée pour le même identifiant Bluetooth dans la page. Pour conserver une saisie de secours après rechargement, cocher **Mémoriser ce cube sur ce navigateur**. Cette option enregistre l’adresse dans le stockage local du site. Elle est exclue des tentatives et des sauvegardes. **Bluetooth → Oublier ce cube** efface cette association et coupe la liaison. Les autorisations Bluetooth du navigateur restent gérées par Chrome.
+
+### Une connexion pour toute la séance
+
+1. Préparer PLL T. Faire un mauvais tour et vérifier que le guide affiche une correction. Pendant l’exécution, appuyer sur **Échap** pour conserver l’essai interrompu hors records et refaire le même cas depuis la position réelle.
+2. Ouvrir **Bibliothèque**, tourner une face, sélectionner **OLL 27** puis **Travailler ce cas**. Le nouveau trajet doit tenir compte de ce tour sans afficher le sélecteur Bluetooth.
+3. Passer par **Progression** et **Chrono**. Les mouvements actualisent le cube en arrière-plan sans déclencher le chrono. Le bouton **Mélange intelligent** du chrono utilise le GAN déjà connecté. **Bluetooth → Reprendre** ramène à l’entraînement. Les options de séquence stricte et d’AUF restent modifiables dans le menu Bluetooth des exercices.
+4. Utiliser **Bluetooth → Déconnecter** pour terminer la liaison. Recharger la page, fermer l’onglet ou couper la radio nécessite une nouvelle sélection dans Chrome.
 
 ### Calibrage des six faces
 
-1. Présenter la face verte de face, légèrement inclinée pour voir le blanc au-dessus. La caméra de référence montre une inclinaison de 15° sans rotation latérale. Le gyroscope reprend à la fin du calibrage avec cette pose comme origine. Après synchronisation, le guide demande `U U' F F' R R' D D' L L' B B'`. Chaque paire revient au cube résolu. Le sens horaire se lit en regardant directement la face concernée.
-2. Vérifier la progression sur les six faces puis la mention **Faces calibrées**. Le calibrage associe les noms reçus aux six faces parmi 24 orientations possibles. Ces tours sont exclus du chrono, du mélange et des tentatives. Une séquence incohérente, une perte ou une récupération interrompt le calibrage. Revenir au cube résolu et choisir **Relire le cube**.
-3. Avant le premier tour, **Utiliser le repère standard** conserve la correspondance URFDLB du pilote sans la vérifier. **Recentrer** agit uniquement sur la caméra et le gyroscope. Le repère des tours reste valable jusqu’à une nouvelle synchronisation.
+1. Présenter la face verte de face, légèrement inclinée pour voir le blanc au-dessus. La caméra de référence montre une inclinaison de 15° sans rotation latérale. Le gyroscope reprend à la fin du calibrage avec cette pose comme origine. Sur un cube résolu, choisir **Calibrer les faces** sous le rendu 3D. Le guide demande `U U' F F' R R' D D' L L' B B'`. Chaque paire revient au cube résolu. Le sens horaire se lit en regardant directement la face concernée.
+2. Vérifier la progression sur les six faces puis la mention **Faces calibrées**. Le calibrage associe les noms reçus aux six faces parmi 24 orientations possibles. Ces tours sont exclus du chrono, du mélange et des tentatives. En cas d’erreur, annuler le dernier geste sur la même face, puis poursuivre à l’étape indiquée. Le repère du capteur peut différer des couleurs avant la fin du calibrage.
+3. **Utiliser le repère standard** ou **Échap** quitte le calibrage à tout moment. Le guide reprend depuis la position réelle en utilisant le repère URFDLB du pilote. **Recentrer** agit uniquement sur la caméra et le gyroscope. Le repère calibré reste valable pendant les changements de cas et les relectures de la même connexion.
 4. Tester `R U R' U'`, puis `U R U' R'` pour revenir à l’état résolu. Comparer les facettes au rendu 3D. Le même guide est accessible dans **Simulateur → Calibrer les faces**.
 
 ### Mélange intelligent
@@ -37,7 +50,7 @@ Tracube compare les états et les tours qui portent le même numéro, en tenant 
 
 En dehors du calibrage, un seul quart de tour manquant peut être reconstitué si un état complet et les tours suivants connus le déterminent sans ambiguïté. Ce tour est marqué comme récupéré, sans horodatage du cube inventé. Un tour récupéré pendant l’exécution ou une incertitude sur les bornes du chrono exclut le temps des records. Le replay reste accessible. Si l’ordre des arrivées a dû être corrigé, le JSON conserve l’heure initiale dans `receivedAt`.
 
-Si l’erreur persiste, noter le message précis, le firmware et le moment de la perte (calibrage, préparation ou exécution). **Coup manquant** signifie que la suite n’a pas pu être reconstituée. **L’état reçu ne correspond pas aux coups** indique un désaccord au même numéro. Dans les deux cas, immobiliser les faces et choisir **Relire le cube**. Pour refaire le calibrage, revenir au cube résolu.
+Si la suite présente encore un trou ou si l’état reçu contredit les coups, Tracube écarte l’essai des records et demande automatiquement un nouvel état complet sur la même liaison. Si nécessaire, immobiliser les faces et choisir **Relire le cube**. Noter le message, le firmware et le moment de la perte si elle se répète.
 
 ### Horloges et coupures
 
@@ -45,14 +58,15 @@ Exécuter la [préparation et la solution PLL T](README.md#pll-t). Attendre deux
 
 La référence reste `performance.now()` à réception. Le replay compare, à chaque tour, les deux durées écoulées depuis le premier mouvement. L’écart maximal est la plus grande différence absolue entre ces durées. Il ne mesure pas la latence Bluetooth absolue. La comparaison nécessite au moins deux mouvements, des horodatages du cube strictement croissants et aucune récupération. Les horodatages bruts restent dans le JSON.
 
-Après une coupure, vérifier la conservation de la tentative interrompue hors records. Choisir **Reconnecter le GAN**, sélectionner le cube et reprendre la synchronisation depuis un état résolu. Le pilote [gan-web-bluetooth 3.0.2](https://www.npmjs.com/package/gan-web-bluetooth/v/3.0.2) appelle `navigator.bluetooth.requestDevice()` dans `connectGanCube`. Son API publique ne permet pas de lui passer un appareil déjà sélectionné. La reprise reste manuelle.
+Après une coupure, vérifier la conservation de la tentative interrompue hors records. Choisir **Reconnecter le GAN**, sélectionner le cube et reprendre la synchronisation depuis l’état courant. Le pilote [gan-web-bluetooth 3.0.2](https://www.npmjs.com/package/gan-web-bluetooth/v/3.0.2) appelle `navigator.bluetooth.requestDevice()` dans `connectGanCube`. Son API publique ne permet pas de lui passer un appareil déjà sélectionné. La reprise reste manuelle.
 
-Les tests logiciels vérifient les 24 orientations, les erreurs, les horodatages et une reconnexion simulée. Le correctif des rafales et la précision des horloges restent à vérifier sur le i4.
+Les tests logiciels vérifient les 24 orientations, les erreurs, les horodatages et une reconnexion simulée. La connexion sans saisie et la précision des horloges restent à vérifier sur le i4.
 
 ### Fiche GAN i4
 
 - [x] Vérifier la détection des coups et le parcours PLL T sur le GAN i4 (retour du testeur).
 - [x] Confirmer les séries rapides après mise à jour (retour du testeur).
+- [ ] Tester la détection sans saisie, une erreur de calibrage et la navigation pendant une seule connexion.
 - [ ] Vérifier le mélange intelligent, le départ déjà mélangé et l’enchaînement des cas sur le GAN i4.
 - [ ] Réveiller par la face blanche. Tester refus puis connexion. Relever modèle, Chrome, OS et firmware.
 - [ ] Exécuter la séquence connue puis son inverse et valider le repère des six faces.

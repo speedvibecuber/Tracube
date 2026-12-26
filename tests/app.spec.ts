@@ -202,7 +202,9 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
   await click(p, "PLL T · Entraînement");
   await p.getByLabel("Séquence stricte").check();
   await click(p, "Simulateur");
-  await turns(p, [...setup, ...setup]);
+  await turns(p, [...setup, setup[0]]);
+  await expect(p.getByRole("status")).toContainText("Séquence incorrecte");
+  await turns(p, setup.slice(1));
   await expect(p.locator(".guide")).toContainText("Séquence refusée");
   await p.keyboard.press("Enter");
   await turns(p, setup);
@@ -358,7 +360,7 @@ test("Sillage keeps explicit system and off preferences, and enables legacy true
   }
 });
 
-test("six faces in the simulator, wrong move and a fresh start without a solve", async ({
+test("six faces in the simulator, undo a mistake and continue on the same step", async ({
   page: p,
 }) => {
   await p.goto("./#training");
@@ -366,23 +368,11 @@ test("six faces in the simulator, wrong move and a fresh start without a solve",
   await click(p, "Calibrer les faces");
   await expect(p.locator(".faceTurn")).toHaveText("U");
   await turns(p, ["U", "R"]);
-  await expect(p.getByRole("status")).toContainText("Calibrage interrompu");
-  await click(p, "Simulateur");
-  await click(p, "Calibrer les faces");
-  await turns(p, [
-    "U",
-    "U'",
-    "F",
-    "F'",
-    "R",
-    "R'",
-    "D",
-    "D'",
-    "L",
-    "L'",
-    "B",
-    "B'",
-  ]);
+  await expect(p.getByRole("status")).toContainText("Annulez");
+  await expect(p.locator(".faceTurn")).toHaveText("R'");
+  await turns(p, ["R'"]);
+  await expect(p.locator(".faceTurn")).toHaveText("U'");
+  await turns(p, ["U'", "F", "F'", "R", "R'", "D", "D'", "L", "L'", "B", "B'"]);
   await expect(p.locator(".alg")).toHaveText(setup.join(" "));
   await expect(p.getByTitle("Historique")).toContainText("0 temps");
 });
@@ -442,6 +432,8 @@ test("GAN i4 fixture handles gyro, burst snapshots, replay and reconnect", async
   await p.goto("./#training");
   await click(p, "Connecter un GAN");
   await expect(p.locator(".exercise")).toContainText("81 %");
+  await expect(p.locator(".alg")).toHaveText(setup.join(" "));
+  await click(p, "Calibrer les faces");
   const visible = p.locator(".stage .cube > g");
   const orientation = () =>
     visible.evaluateAll((groups) =>
@@ -499,7 +491,6 @@ test("GAN i4 fixture handles gyro, burst snapshots, replay and reconnect", async
   await send([...setup.map(orient), "B", "disconnect"]);
   await expect(p.getByRole("status")).toContainText("déconnecté");
   await click(p, "Reconnecter le GAN");
-  await click(p, "Utiliser le repère standard");
   await expect(p.locator(".alg")).toHaveText(setup.join(" "));
   await p.getByTitle("Historique").click();
   await expect(p.locator(".history button")).toHaveCount(2);
@@ -604,4 +595,126 @@ test("library favorites, OLL practice and continuous case selection", async ({
   await expect(p.getByLabel("Exercice")).toHaveValue("OLL 28");
   await p.getByLabel("Exercice").selectOption("PLL H");
   expect(await readGuide(p)).toEqual(findCase("PLL H").scramble);
+});
+
+// Exercise the app's public pairing callback and GAN event stream, without radio.
+async function pairedCube(p: Page, advertises = true) {
+  await p.addInitScript(() =>
+    Object.defineProperty(navigator, "bluetooth", { value: {} }),
+  );
+  await p.route("**/assets/esm-*.js", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `
+ export async function connectGanCube(provider){
+   window.selections=(window.selections||0)+1;
+   const device=Object.assign(new EventTarget(),{name:"GAN i4",id:"fixture"});
+   if(${advertises}) device.watchAdvertisements=async()=>{
+     device.dispatchEvent(Object.assign(new Event("advertisementreceived"),{manufacturerData:new Map()}));
+     const view=new DataView(Uint8Array.from([6,5,4,3,2,1]).buffer);
+     device.dispatchEvent(Object.assign(new Event("advertisementreceived"),{manufacturerData:new Map([[1,view]])}));
+   };
+   const value=await provider(device,false);
+   if(value!=="01:02:03:04:05:06")throw Error("No address");
+   let serial=0, next;
+   window.turns=seq=>seq.forEach(move=>{
+     if(move.length===54)next({type:"FACELETS",serial,facelets:move});
+     else next({type:"MOVE",serial:++serial,move,cubeTimestamp:serial*100,localTimestamp:serial*100});
+   });
+   return {deviceName:"GAN i4", events$:{subscribe(observer){next=observer.next;return {unsubscribe(){next=null}}}},
+   async sendCubeCommand({type}){
+     if(type==="REQUEST_FACELETS") window.turns(["${solved}"]);
+   },
+   async disconnect(){window.closedCubes=(window.closedCubes||0)+1;}};
+ }`,
+    }),
+  );
+  await p.goto("./#training");
+  await click(p, "Connecter un GAN");
+  return (moves: string[]) =>
+    p.evaluate(
+      (seq) =>
+        (window as unknown as { turns: (s: string[]) => void }).turns(seq),
+      moves,
+    );
+}
+
+test("GAN auto detection and a single connection across the library, a failed solve, timer and progress", async ({
+  page: p,
+}) => {
+  const send = await pairedCube(p);
+  await expect(p.locator(".guided")).toHaveText(setup.join(" "));
+  await send(["B"]);
+  await expect(p.locator(".correctionText")).toHaveText("Mauvaise face");
+  await send(["B'", ...setup, "R"]);
+  await expect(p.locator(".solving")).toBeVisible();
+  await p.keyboard.press("Escape");
+  await expect(p.locator(".solving")).toHaveCount(0);
+  await send(["R'"]);
+  await expect(p.getByText(/Prêt ·/)).toBeVisible();
+  await p.getByRole("link", { name: "Bibliothèque" }).click();
+  await send(pll);
+  await click(p, "OLL 57");
+  await click(p, "OLL 27");
+  await click(p, "Travailler ce cas");
+  const task = findCase("OLL 27");
+  expect(await readGuide(p)).toEqual(task.scramble);
+  await send([...task.scramble, ...task.solution]);
+  await expect(p.getByText("Validé")).toBeVisible();
+  await p.getByLabel("Exercice").selectOption("PLL H");
+  await expect(p.locator(".guided")).toHaveText(
+    findCase("PLL H").scramble.join(" "),
+  );
+  await p.getByRole("link", { name: "Progression" }).click();
+  await send(["D"]);
+  await p.getByRole("link", { name: "Entraînement" }).click();
+  const path = await readGuide(p);
+  expect(apply(["D", ...path])).toBe(findCase("PLL H").target);
+  await send(["D'"]);
+  await click(p, "Retour au chrono");
+  await click(p, "Mélange intelligent");
+  await expect(p.getByLabel("Exercice")).toHaveValue("3×3");
+  await expect(p.locator(".guided")).toBeVisible();
+  await send([apply(["U"])]);
+  await expect(p.locator(".guided")).toBeVisible();
+  await expect(p.getByRole("status")).toContainText("Relecture automatique");
+  const counts = () =>
+    p.evaluate(() => [
+      Reflect.get(window, "selections"),
+      Reflect.get(window, "closedCubes") || 0,
+    ]);
+  expect(await counts()).toEqual([1, 0]);
+  await click(p, "GAN");
+  await click(p, "Déconnecter");
+  expect(await counts()).toEqual([1, 1]);
+});
+
+test.describe("Remembering a GAN", () => {
+  // After a reload, a service worker would serve the real adapter instead of the routed test double.
+  test.use({ serviceWorkers: "block" });
+  test("GAN fallback can be cancelled, remembered after sync and forgotten", async ({
+    page: p,
+  }) => {
+    await pairedCube(p, false);
+    const address = p.getByLabel("Adresse MAC de secours");
+    await expect(address).toBeVisible();
+    await click(p, "Annuler");
+    await click(p, "Connecter un GAN");
+    await address.fill("invalid");
+    await expect(p.getByRole("button", { name: "Continuer" })).toBeDisabled();
+    await address.fill("010203040506");
+    await p.getByLabel(/Mémoriser ce cube/).check();
+    await click(p, "Continuer");
+    await expect(p.locator(".guided")).toBeVisible();
+    expect(
+      await p.evaluate(() => localStorage.getItem("tracube.gan.fixture")),
+    ).toBe("01:02:03:04:05:06");
+    await p.reload();
+    await click(p, "Connecter un GAN");
+    await expect(p.locator(".guided")).toBeVisible();
+    await click(p, "GAN");
+    await click(p, "Oublier ce cube");
+    await click(p, "Connecter un GAN");
+    await expect(address).toBeVisible();
+  });
 });
