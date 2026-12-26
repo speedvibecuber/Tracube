@@ -1,0 +1,51 @@
+<svg viewBox="-512 -512 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="scatter">
+      <stop stop-color="#f9fdff"/>
+      <stop offset=".026" stop-color="#e0f6ff" stop-opacity=".99"/>
+      <stop offset=".058" stop-color="#97dfff" stop-opacity=".91"/>
+      <stop offset=".112" stop-color="#5abaff" stop-opacity=".76"/>
+      <stop offset=".23" stop-color="#258eef" stop-opacity=".46"/>
+      <stop offset=".48" stop-color="#1373c8" stop-opacity=".18"/>
+      <stop offset=".72" stop-color="#0c63b4" stop-opacity=".067"/>
+      <stop offset="1" stop-color="#005dae" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rays">
+      <stop stop-color="#fff"/>
+      <stop offset=".1" stop-color="#e3fcff" stop-opacity=".97"/>
+      <stop offset=".33" stop-color="#9adfff" stop-opacity=".67"/>
+      <stop offset=".58" stop-color="#5ab8ff" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#369aff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core">
+      <stop stop-color="#fff"/>
+      <stop offset=".14" stop-color="#fff"/>
+      <stop offset=".25" stop-color="#fff" stop-opacity=".94"/>
+      <stop offset=".43" stop-color="#f6feff" stop-opacity=".65"/>
+      <stop offset=".65" stop-color="#cef5ff" stop-opacity=".29"/>
+      <stop offset="1" stop-color="#beedff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle r="510" fill="url(#scatter)"/>
+  <g fill="url(#rays)">
+    <ellipse rx="340" ry="19" opacity=".29"/>
+    <ellipse rx="275" ry="2.8" opacity=".5"/>
+    <ellipse rx="168" ry="1.25" opacity=".86"/>
+    <g transform="rotate(-29)">
+      <ellipse rx="498" ry="18" opacity=".36"/>
+      <ellipse rx="475" ry="6" opacity=".65"/>
+      <ellipse rx="450" ry="2.65"/>
+      <ellipse rx="380" ry="1.1"/>
+    </g>
+    <g transform="rotate(79)">
+      <ellipse rx="191" ry="9" opacity=".46"/>
+      <ellipse rx="161" ry="2.3" opacity=".75"/>
+      <ellipse rx="121" ry="1.1"/>
+    </g>
+    <ellipse rx="118" ry="7" transform="rotate(47)" opacity=".37"/>
+    <ellipse rx="121" ry="4" transform="rotate(116)" opacity=".29"/>
+    <ellipse rx="91" ry="3" transform="rotate(22)" opacity=".47"/>
+    <ellipse rx="80" ry="6" transform="rotate(-47)" opacity=".55"/>
+  </g>
+  <circle r="51" fill="url(#core)"/>
+</svg>

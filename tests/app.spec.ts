@@ -962,3 +962,49 @@ test("portrait and landscape keep the timer centred, with pointer controls and f
   await expect(p.locator("nav")).toBeVisible();
   await expect(p.getByTitle("Historique")).toContainText("1 temps");
 });
+
+test("the glass follows the pointer, and the galaxy adapts to offline screens without motion", async ({
+  page: p,
+  context,
+}) => {
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await p.goto("./");
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  const map = p.locator(".skyMap");
+  const mode = p.locator("button.mode");
+  await expect(map).toHaveCSS("background-image", /orbit\.webp/);
+  const position = () =>
+    mode.evaluate((el) =>
+      (el as HTMLElement).style.getPropertyValue("--light-x"),
+    );
+  await mode.hover({ position: { x: 18, y: 19 } });
+  const first = await position();
+  expect(first).not.toBe("");
+  await mode.hover({ position: { x: 120, y: 19 } });
+  expect(await position()).not.toBe(first);
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await expect(p.locator("html")).toHaveAttribute("data-motion", "false");
+  const frozen = await position();
+  await mode.hover({ position: { x: 50, y: 19 } });
+  expect(await position()).toBe(frozen);
+  await context.setOffline(true);
+  await p.reload();
+  for (const [width, height, file] of [
+    [1920, 1080, "orbit-hd.webp"],
+    [390, 844, "orbit-small.webp"],
+  ] as const) {
+    await p.setViewportSize({ width, height });
+    await expect(map).toHaveCSS("background-image", new RegExp(file));
+    expect(
+      await map.evaluate(async (el) => {
+        const img = new Image();
+        img.src = getComputedStyle(el).backgroundImage.split('"')[1];
+        await img.decode();
+        return img.naturalWidth;
+      }),
+    ).toBeGreaterThan(width);
+    await expect(p.locator(".beacon")).toBeVisible();
+    await expectStillSky(p);
+  }
+});

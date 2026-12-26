@@ -10,6 +10,8 @@ La galaxie entoure le chronomètre. Maintenir le chrono ou la touche configurée
 
 Dans **Réglages → Décor**, choisir **Galaxie** ou **Sillage**. Décocher **Afficher le décor** pour un fond uni. Les animations suivent les préférences de mouvement du système par défaut. Les choix explicites **Activées** et **Désactivées** sont mémorisés. La vidéo Sillage reste accessible depuis les réglages.
 
+Les boutons transparents regroupent les commandes connexes. Le reflet suit le pointeur lorsque les animations sont autorisées. Sur un appareil peu performant, les commandes gardent leur contraste sans recalculer le flou du fond.
+
 Ouvrir **Historique** en bas à gauche pour retrouver les essais de la session et accéder à la saisie manuelle. Dès deux résultats valides parmi les 20 derniers temps manuels, une courbe résume la tendance. Le bouton de profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
 
 ## Démarrer
@@ -93,6 +95,6 @@ Le moteur de cube, la machine d’état de l’exercice, le chrono, les adaptate
 
 ### Rendu du ciel
 
-Les textures de poussière et d’amas stellaires pour les formats portrait et paysage sont locales et précalculées. Pour les régénérer, lancer `node scripts/sky.mjs` avec la commande `convert` d’ImageMagick disponible. Cette étape facultative est indépendante du build courant.
+Le ciel utilise trois textures WebP précalculées. Le navigateur choisit le format portrait (1 536 × 2 944), le paysage standard (2 688 × 1 613) ou le paysage haute définition (4 480 × 2 688) selon la taille de l’écran et sa densité de pixels. Les trois restent disponibles hors ligne après installation du cache. Pour les régénérer, lancer `node scripts/sky.mjs` avec la commande `convert` d’ImageMagick disponible. Cette étape facultative est indépendante du build courant.
 
-Le composant `Galaxy` anime la rotation et la parallaxe du fond, puis les scintillements, les poussières, l’étoile principale et les étoiles filantes sur Canvas 2D. Le nombre de particules et la résolution du premier plan s’adaptent au temps de rendu. L’animation est suspendue pendant le chronométrage, dans les boîtes de dialogue et quand l’onglet est masqué. Le chrono et le traitement des mouvements GAN utilisent leurs propres horloges.
+Le composant `Galaxy` anime la rotation et la parallaxe du fond, puis les scintillements, les poussières et les étoiles filantes sur Canvas 2D. Le halo et les rayons de l’étoile principale utilisent un calque SVG indépendant. Le nombre de particules et la résolution du premier plan s’adaptent au temps de rendu. L’animation est suspendue pendant le chronométrage, dans les boîtes de dialogue et quand l’onglet est masqué. Le chrono et le traitement des mouvements GAN utilisent leurs propres horloges.

@@ -19,55 +19,12 @@ function glow(g: Context, r: number, stops: [number, string][]) {
   g.fillStyle = gradient;
   g.fillRect(-r, -r, r * 2, r * 2);
 }
-// Diffraction and light scattering are rendered once, including the faint
-// horizontal streak across the optical axis.
-function beacon() {
-  return sprite(1024, (g) => {
-    glow(g, 510, [
-      [0, "#85e8ff"],
-      [0.09, "#3889d495"],
-      [0.29, "#1385f261"],
-      [0.65, "#006ada1f"],
-      [1, "#006ada00"],
-    ]);
-    glow(g, 180, [
-      [0, "white"],
-      [0.12, "#d3f7ffff"],
-      [0.24, "#83b1e6b5"],
-      [0.5, "#419fff52"],
-      [1, "#417cff00"],
-    ]);
-    function ray(angle: number, length: number, width: number, color: string) {
-      g.save();
-      g.rotate(angle);
-      g.scale(1, width / length);
-      glow(g, length, [
-        [0, color],
-        [0.36, color + "88"],
-        [1, color + "00"],
-      ]);
-      g.restore();
-    }
-    ray(-0.5, 470, 11, "#3686cb");
-    ray(-0.5, 434, 3.8, "#8cc6fa");
-    ray(-0.5, 402, 1.3, "#a2ccee");
-    ray(0.02, 295, 4, "#3284bb");
-    ray(0.02, 230, 1.4, "#86caff");
-    ray(1.38, 195, 3, "#428bc9");
-    ray(1.38, 175, 1.2, "#b7dfef");
-    for (let i = 0; i < 32; i++)
-      ray((3.14 * i) / 32, 55 + (55 * (sin(i * 893) + 1)) / 2, 1.1, "#142639");
-    glow(g, 54, [
-      [0, "white"],
-      [0.36, "white"],
-      [1, "#99ceff00"],
-    ]);
-  });
-}
-
-function sky(canvas: HTMLCanvasElement, skyMap: HTMLDivElement) {
+function sky(
+  canvas: HTMLCanvasElement,
+  skyMap: HTMLDivElement,
+  beacon: HTMLDivElement,
+) {
   const g = canvas.getContext("2d")!;
-  const star = beacon();
   const points = ["#bde5ff", "#fff2d6", "#ffffff"].map((color) =>
     sprite(36, (c) => {
       glow(c, 18, [
@@ -124,6 +81,20 @@ function sky(canvas: HTMLCanvasElement, skyMap: HTMLDivElement) {
     skyMap.style.transformOrigin = ((0.06 + cx) / 1.12) * 100 + "% 51%";
     skyMap.style.transform =
       "matrix(" + [c, s / ratio, -s * ratio, c, mx * 4, my * 3].join(",") + ")";
+    // A separate vector layer keeps the bright star sharp even when the
+    // canvas adapts to a lower resolution on a slow device.
+    const x = (cx + rx * c) * width + mx * 6;
+    const y =
+      (0.517 +
+        ry * s +
+        (portrait ? 0.008 : 0.032) * sin(4.5 * (cx + rx) + 0.2)) *
+        height +
+      my * 4;
+    beacon.style.transform =
+      "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)";
+    beacon.style.opacity = String(
+      0.89 + 0.067 * sin(0.95 * t) + 0.035 * sin(0.53 * t),
+    );
     // On slow devices the tiny stars only drift a fraction of a pixel per
     // frame. Reuse that transparent layer between updates, keeping parallax,
     // the shooting star and the main disk responsive to every frame.
@@ -166,16 +137,6 @@ function sky(canvas: HTMLCanvasElement, skyMap: HTMLDivElement) {
         r,
       );
     }
-    const size = min(width * (portrait ? 0.57 : 0.346), height * 0.75);
-    const x = (cx + rx * c) * width + mx * 6;
-    const y =
-      (0.517 +
-        ry * s +
-        (portrait ? 0.008 : 0.032) * sin(4.5 * (cx + rx) + 0.2)) *
-        height +
-      my * 4;
-    g.globalAlpha = 0.89 + 0.067 * sin(0.95 * t) + 0.035 * sin(0.53 * t);
-    g.drawImage(star, x - size / 2, y - size / 2, size, size);
     const f = (t - meteor) / 1.46;
     if (f > 1) {
       meteor = t + 23 + Math.random() * 35;
@@ -269,10 +230,11 @@ function sky(canvas: HTMLCanvasElement, skyMap: HTMLDivElement) {
 }
 export const Galaxy = memo(function Galaxy({ paused }: { paused: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null),
-    map = useRef<HTMLDivElement>(null);
+    map = useRef<HTMLDivElement>(null),
+    beacon = useRef<HTMLDivElement>(null);
   const engine = useRef<ReturnType<typeof sky>>(undefined);
   useLayoutEffect(() => {
-    const live = sky(ref.current!, map.current!);
+    const live = sky(ref.current!, map.current!, beacon.current!);
     engine.current = live;
     return () => live.dispose();
   }, []);
@@ -281,6 +243,7 @@ export const Galaxy = memo(function Galaxy({ paused }: { paused: boolean }) {
     <div className="galaxy" aria-hidden>
       <div className="skyMap" ref={map} />
       <canvas ref={ref} />
+      <div className="beacon" ref={beacon} />
     </div>
   );
 });

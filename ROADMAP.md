@@ -39,6 +39,8 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 ## Étape intermédiaire · Galaxie et GAN i4
 
 - [x] Générer les textures du ciel pour ordinateur et mobile. Animer les amas, poussières, étoiles, parallaxe et diffraction, avec une densité adaptative et une option sans mouvement.
+- [x] Affiner les volutes de poussière, les amas et le halo vectoriel. Fournir trois résolutions du ciel, y compris hors ligne.
+- [x] Regrouper les commandes dans des boutons en verre transparent, avec reflets au survol et respect du mouvement réduit.
 - [x] Centrer le chrono et les moyennes, ajouter les états de préparation, de concentration et de record, ainsi que l’historique latéral rétractable et le profil local.
 - [x] Conserver les préférences, les données, le décor Sillage en option et le fonctionnement hors ligne.
 - [x] Afficher une estimation identifiable quand le GAN confirme la fin sans transmettre son heure, exclure les estimations des records et corriger le même essai à réception d’un horodatage valide.
@@ -47,7 +49,7 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 
 ### Recette logicielle
 
-61 tests Vitest et 25 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+61 tests Vitest et 26 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 

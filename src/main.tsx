@@ -173,6 +173,19 @@ function Dialog({
   );
 }
 
+// The glass follows the pointer without routing pointer coordinates through
+// React state or the timer's animation loop.
+function reflectLight(e: React.PointerEvent<HTMLDivElement>) {
+  if (e.pointerType !== "mouse" || !(e.target instanceof Element)) return;
+  const glass = e.target.closest<HTMLElement>(
+    ".glass, .variantPicker, .primary, .border, .stack > button",
+  );
+  if (!glass) return;
+  const box = glass.getBoundingClientRect();
+  glass.style.setProperty("--light-x", Math.round(e.clientX - box.x) + "px");
+  glass.style.setProperty("--light-y", Math.round(e.clientY - box.y) + "px");
+}
+
 function App() {
   const [prefs, setPrefs] = useState<typeof defaults>(() => {
     const saved = JSON.parse(localStorage.getItem("tracube.options") || "{}");
@@ -836,7 +849,7 @@ function App() {
   const recent = manual.slice(0, 20).map(time).filter(Number.isFinite);
   const historyButton = (
     <button
-      className="historyLink"
+      className="historyLink glass"
       title={titles.history}
       onClick={() => open("history")}
     >
@@ -888,6 +901,7 @@ function App() {
     <div
       className={"app " + (running ? "running" : solving ? "solving" : "")}
       data-page={routes[page]}
+      onPointerMove={motion && !active && !solving ? reflectLight : undefined}
       onClick={(e) => {
         if (
           e.detail &&
@@ -922,7 +936,10 @@ function App() {
           <Mark />
           Tracube
         </a>
-        <nav aria-label={t("Navigation principale", "Main navigation")}>
+        <nav
+          className="glass"
+          aria-label={t("Navigation principale", "Main navigation")}
+        >
           {[Timer, Target, LibraryBig].map((Icon, n) => (
             <a
               aria-current={page === n ? "page" : undefined}
@@ -937,29 +954,31 @@ function App() {
           ))}
         </nav>
         <div className="tools">
-          <button
-            title={connectionLabel}
-            aria-label={connectionLabel}
-            className={d?.synced && d.source === "gan" ? "chosen linked" : ""}
-            onClick={() => open("connect")}
-          >
-            <Bluetooth />
-          </button>
-          <a
-            href="#progress"
-            title={labels[3]}
-            aria-label={labels[3]}
-            aria-current={page === 3 ? "page" : undefined}
-          >
-            <ChartNoAxesCombined />
-          </a>
-          <button
-            aria-label={titles.settings}
-            title={titles.settings}
-            onClick={() => open("settings")}
-          >
-            <Settings />
-          </button>
+          <div className="utility glass">
+            <button
+              title={connectionLabel}
+              aria-label={connectionLabel}
+              className={d?.synced && d.source === "gan" ? "chosen linked" : ""}
+              onClick={() => open("connect")}
+            >
+              <Bluetooth />
+            </button>
+            <a
+              href="#progress"
+              title={labels[3]}
+              aria-label={labels[3]}
+              aria-current={page === 3 ? "page" : undefined}
+            >
+              <ChartNoAxesCombined />
+            </a>
+            <button
+              aria-label={titles.settings}
+              title={titles.settings}
+              onClick={() => open("settings")}
+            >
+              <Settings />
+            </button>
+          </div>
           <button
             className="profile"
             aria-label={titles.profile}
@@ -973,7 +992,7 @@ function App() {
       {page === 0 && (
         <main className="home">
           <div className="scramble" inert={running}>
-            <button className="mode" onClick={() => open("mode")}>
+            <button className="mode glass" onClick={() => open("mode")}>
               <Box />
               3×3 <i />
               {t("Session libre", "Free session")}
@@ -991,7 +1010,7 @@ function App() {
             )}
             <div className="sequence">
               <span>{mix.join(" ")}</span>
-              <div>
+              <div className="utility glass">
                 <button
                   title={t("Copier", "Copy")}
                   onClick={async () => {
@@ -1061,7 +1080,11 @@ function App() {
         <footer inert={running}>
           <div>
             {historyButton}
-            <button title={titles.entry} onClick={() => open("entry")}>
+            <button
+              className="glass addTime"
+              title={titles.entry}
+              onClick={() => open("entry")}
+            >
               <Plus />
             </button>
           </div>
@@ -1076,13 +1099,15 @@ function App() {
                 <Trace times={recent} />
               </a>
             )}
-            <button title={titles.cube} onClick={() => open("cube")}>
-              <Box />
-            </button>
-            <button title={titles.help} onClick={() => open("help")}>
-              <Keyboard />
-            </button>
-            {fullscreenButton}
+            <div className="utility glass">
+              <button title={titles.cube} onClick={() => open("cube")}>
+                <Box />
+              </button>
+              <button title={titles.help} onClick={() => open("help")}>
+                <Keyboard />
+              </button>
+              {fullscreenButton}
+            </div>
           </div>
         </footer>
       )}

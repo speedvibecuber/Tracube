@@ -1,4 +1,4 @@
-/* Night sky and frosted surfaces */
+/* Night sky and transparent controls */
 :root {
   --ink: light-dark(#091b32, #f5f9ff);
   --muted: light-dark(#405672, #a3b2c8);
@@ -44,7 +44,25 @@
   background: url("/orbit.webp") center / 100% 100% no-repeat;
   will-change: transform;
 }
+.beacon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(42vw, 82svh);
+  aspect-ratio: 1;
+  pointer-events: none;
+  background: url("./beacon.svg") center/contain no-repeat;
+  will-change: transform, opacity;
+}
+@media (min-width: 1650px), (min-width: 1050px) and (min-resolution: 1.5dppx) {
+  .skyMap {
+    background-image: url("/orbit-hd.webp");
+  }
+}
 @media (max-aspect-ratio: 1/1) {
+  .beacon {
+    width: 63vw;
+  }
   .skyMap {
     background-image: url("/orbit-small.webp");
   }
@@ -68,7 +86,8 @@ select {
     color 0.22s,
     background-color 0.22s,
     box-shadow 0.24s,
-    border-color 0.22s;
+    border-color 0.22s,
+    scale 0.26s cubic-bezier(0.27, 0.8, 0.36, 1.3);
 }
 button,
 a {
@@ -100,7 +119,15 @@ header > * {
 .mark {
   width: 1.55em;
   height: 1.55em;
-  filter: drop-shadow(0 0 10px #6ed6ff35);
+  filter: var(--mark-filter, drop-shadow(0 0 10px #6ed6ff35));
+}
+:root[data-theme="light"] {
+  --mark-filter: brightness(0.55) saturate(1.7);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    --mark-filter: brightness(0.55) saturate(1.7);
+  }
 }
 .tools {
   gap: clamp(5px, 0.9vw, 20px);
@@ -116,16 +143,6 @@ footer svg.lucide {
 footer button,
 footer a {
   color: light-dark(#2b405b, #bdcadd);
-}
-.tools button:hover,
-.tools a:hover,
-footer button:hover,
-footer a:hover,
-.sequence button:hover,
-.tools [aria-current] {
-  color: var(--accent);
-  background: var(--tint);
-  box-shadow: 0 0 18px #65c8ff12;
 }
 .tools .profile {
   margin-left: 4px;
@@ -156,26 +173,176 @@ footer a:hover,
 .identity h3 {
   max-width: 100%;
 }
-nav,
-.home .mode,
+/* Each group shares one optical surface. The two diagonal highlights on
+   the curved rim and the soft inner reflection leave the centre clear. */
+:is(.glass, .variantPicker, .primary, .border, .stack > button, .keys button) {
+  isolation: isolate;
+  --shine: light-dark(#ffffffeb, #edfaffb5);
+  --edge: light-dark(#27609d45, #dfedff24);
+  --reflection: light-dark(#ffffff63, #c0dcff1c);
+  --liquid: light-dark(#ffffff3d, #6083b30c);
+  border: none;
+  border-radius: 100px;
+  background:
+    radial-gradient(
+      ellipse 42px 10px at 15% 0%,
+      var(--reflection),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 32px 8px at 85% 102%,
+      var(--reflection),
+      transparent
+    ),
+    radial-gradient(ellipse at 30% -56%, var(--reflection), transparent 67%),
+    radial-gradient(ellipse at 76% 145%, var(--reflection), transparent 63%),
+    linear-gradient(166deg, #f3fcff09, transparent 54%, #c1e1ff05),
+    var(--liquid);
+  box-shadow:
+    inset 0 1px 5px light-dark(#ffffff50, #e2f5ff0e),
+    inset 0 -2px 6px light-dark(#427d9b0a, #c0ddff0b),
+    0 4px 14px light-dark(#1d52750a, #0002);
+}
+:is(
+  .glass:not(nav),
+  .variantPicker,
+  .primary,
+  .border,
+  .stack > button,
+  .keys button
+) {
+  position: relative;
+}
+:is(
+  .glass,
+  .variantPicker,
+  .primary,
+  .border,
+  .stack > button,
+  .keys button
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      154deg,
+      var(--shine),
+      var(--edge) 27%,
+      transparent 48%,
+      var(--edge) 70%,
+      var(--shine)
+    ),
+    var(--edge);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.glass,
+.variantPicker,
 .exercise .mode,
-.sub article:not(.start),
-dialog,
-.variantPicker {
+.sub article:not(.start) {
+  backdrop-filter: blur(5px) saturate(137%);
+}
+.galaxy[data-lite]
+  ~ :is(header, main, footer)
+  :is(.glass, .variantPicker, .mode, article) {
+  backdrop-filter: none;
+  --liquid: light-dark(#f4f9ff55, #07112554);
+}
+:is(.glass, .variantPicker, .primary, .border, .stack > button)::after {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 75px 54px at var(--light-x, 50%) var(--light-y, 0%),
+    light-dark(#fff9, #c8eaff29),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+@media (hover: hover) {
+  [data-motion="true"]
+    :is(
+      .glass,
+      .variantPicker,
+      .primary,
+      .border,
+      .stack > button
+    ):hover::after {
+    opacity: 1;
+  }
+}
+.utility {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+}
+.utility > :is(button, a),
+nav a,
+.variantPicker button {
+  border-radius: 100px;
+}
+.utility > :is(button, a) {
+  color: light-dark(#203752, #d3e2f6);
+  padding: 9px;
+}
+nav a:hover,
+.utility > :is(button, a):hover,
+.tools .profile:hover {
+  background: var(--shade);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px #e0f6ff14;
+}
+nav a[aria-current],
+.utility > :is([aria-current], .chosen),
+.variantPicker button[aria-pressed="true"],
+button.primary,
+.stack > button.chosen {
+  --shine: color-mix(in srgb, var(--accent) 56%, white);
+  background:
+    linear-gradient(167deg, #ffffff19, transparent 51%, #d7ecff09),
+    color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 27%, transparent),
+    inset 0 1px 4px light-dark(#ffffff70, #dcf6ff24),
+    0 3px 12px #020e211a;
+  color: var(--accent);
+}
+button.primary {
+  font-weight: 580;
+  color: color-mix(in srgb, var(--accent) 63%, var(--ink));
+}
+:is(button.glass, .border, .primary, .stack > button, .keys button):hover {
+  --liquid: color-mix(in srgb, var(--accent) 11%, transparent);
+  color: var(--ink);
+  filter: none;
+}
+button.primary:hover {
+  background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+[data-motion="true"]
+  :is(button, .utility a, nav a, .upload):active:not(:disabled) {
+  scale: 0.955;
+  transition-duration: 0.11s;
+}
+.exercise .mode,
+.sub article:not(.start) {
   background: var(--glass);
   border: 1px solid var(--rim);
   border-radius: 16px;
   box-shadow:
     inset 0 1px 0 #ffffff08,
     0 6px 26px #0000000c;
-  backdrop-filter: blur(8px);
-}
-/* Avoid recalculating the glass blur every frame on slower compositors. */
-.galaxy[data-lite]
-  ~ :is(header, main)
-  :is(nav, .mode, .variantPicker, article:not(.start)) {
-  backdrop-filter: none;
-  background: light-dark(#eff6ffe3, #081426d9);
 }
 nav {
   display: flex;
@@ -203,14 +370,6 @@ nav svg.lucide {
   width: 18px;
   height: 18px;
 }
-nav a:hover {
-  background: var(--shade);
-}
-nav [aria-current] {
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
-}
 .home,
 .running .home {
   grid-row: 2;
@@ -231,16 +390,12 @@ nav [aria-current] {
   margin-block: calc((var(--bar) - 42px) / 2);
   padding: 0 17px;
   color: light-dark(#263952, #dce8f9);
-  border-radius: 14px;
   font-size: 14px;
   letter-spacing: -0.01em;
   white-space: nowrap;
   z-index: 3;
 }
-.home .mode:hover {
-  background: var(--tint);
-  border-color: var(--accent);
-}
+
 .home .mode svg:first-child {
   width: 19px;
   height: 19px;
@@ -274,9 +429,8 @@ nav [aria-current] {
 .sequence > div {
   gap: 1px;
 }
-.sequence button {
-  padding: 9px;
-  border-radius: 10px;
+.sequence .utility button {
+  padding: 7px 9px;
 }
 .sequence svg.lucide {
   width: 17px;
@@ -408,9 +562,12 @@ footer {
 footer > div {
   gap: 12px;
 }
-footer > div:first-child > button:first-child,
-footer > div:last-child > button:last-child {
-  padding: 9px;
+footer > div:first-child > button.historyLink {
+  padding: 10px 15px;
+}
+.addTime {
+  width: 40px;
+  height: 40px;
 }
 .historyLink {
   gap: 10px;
@@ -422,7 +579,7 @@ footer > div:last-child > button:last-child {
   font-size: 12px;
   line-height: 1;
   padding: 5px 7px;
-  border-radius: 7px;
+  border-radius: 100px;
   color: var(--muted);
   background: var(--shade);
 }
@@ -434,13 +591,15 @@ footer > div:last-child > button:last-child {
   clip-path: inset(100%);
   white-space: nowrap;
 }
-.sub article:not(.start),
-.variantPicker {
+.sub article:not(.start) {
   background: light-dark(#ffffff91, #091429af);
 }
 dialog {
   color: var(--ink);
-  background: light-dark(#f9fcffeb, #091326e8);
+  background:
+    linear-gradient(145deg, #e0f4ff0b, transparent 58%),
+    light-dark(#f9fcffdd, #071226c9);
+  backdrop-filter: blur(20px) saturate(130%);
   border-radius: 20px;
   box-shadow:
     inset 0 1px 1px #ffffff08,
@@ -476,15 +635,11 @@ dialog.drawer {
 .history small {
   white-space: normal;
 }
-button.primary,
-.border,
 select,
 input:not([type="checkbox"], [type="range"], [type="file"]) {
   border-radius: 12px;
 }
-button.primary {
-  color: var(--base);
-}
+
 .toast {
   z-index: 6;
 }
@@ -662,7 +817,14 @@ button.primary {
     --pad: 2.8vw;
   }
   .tools {
+    gap: 4px;
+  }
+  .utility {
     gap: 0;
+    padding: 2px;
+  }
+  .utility > :is(button, a) {
+    padding: 8px;
   }
   .tools svg.lucide,
   footer svg.lucide {
@@ -772,7 +934,14 @@ button.primary {
     font-size: 13px;
   }
   footer > div {
-    gap: 3px;
+    gap: 6px;
+  }
+  .addTime {
+    width: 37px;
+    height: 37px;
+  }
+  footer > div:first-child > button.historyLink {
+    padding: 9px 13px;
   }
   [data-page="timer"] .historyLink span:not(.sr) {
     display: inline-flex;
@@ -820,9 +989,15 @@ button.primary {
   }
 }
 @media (max-width: 420px) {
-  .tools button,
-  .tools a {
+  .utility > :is(button, a) {
     padding: 7px;
+  }
+  .tools .profile {
+    margin: 0;
+  }
+  .addTime {
+    width: 34px;
+    height: 34px;
   }
   .tools .profile {
     padding: 2px;
@@ -862,7 +1037,7 @@ button.primary {
     display: none;
   }
   footer > div {
-    gap: 0;
+    gap: 4px;
   }
   .center .means {
     font-size: 13px;
@@ -919,14 +1094,15 @@ button.primary {
   }
   .sequence {
     flex-wrap: nowrap;
-    gap: 0;
+    gap: 10px;
     width: max-content;
   }
   .sequence span {
+    width: auto;
     font-size: min(1.8vw, 15px);
     line-height: 1.45;
   }
-  .sequence button {
+  .sequence .utility button {
     padding: 6px;
   }
   .home .linkedAction {

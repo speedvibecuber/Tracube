@@ -16,10 +16,10 @@ await writeFile(
   `
 const prefix='tracube-'+self.registration.scope+'-'
 const name=prefix+'${version}'
-// Revalidate unversioned pages so an older browser cache cannot pin the previous UI.
+// Revalidate the pages and sky textures that keep the same name across releases.
 const files=${JSON.stringify(["./", ...precache])}
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(
- files.map(file=>file==='./'||file.endsWith('.html')?new Request(file,{cache:'reload'}):file)
+ files.map(file=>file==='./'||file.endsWith('.html')||file.endsWith('.webp')?new Request(file,{cache:'reload'}):file)
 ))))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==name).map(k=>caches.delete(k))))))
 self.addEventListener('fetch',e=>{
