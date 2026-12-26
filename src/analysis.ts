@@ -8,7 +8,9 @@ export function time(a: Attempt) {
 }
 export function timingIssue(a: Attempt) {
   if (a.source !== "gan") return;
-  if (a.ms > 0 && measureGan(a.moves).clock !== "unavailable") return;
+  const clock = measureGan(a.moves).clock;
+  if (clock === "estimated") return "estimated";
+  if (a.ms > 0 && clock !== "unavailable") return;
   const first = a.moves[0],
     last = a.moves.at(-1);
   if (first?.recovered && last?.recovered) return "both";

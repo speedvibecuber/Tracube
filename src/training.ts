@@ -217,37 +217,59 @@ export class Drill {
     if (!this.sensorFaces) return move;
     return faces[this.sensorFaces.indexOf(move[0])] + move.slice(1);
   }
-  // A real MOVE may arrive after the history or a snapshot has already
-  // supplied its turn. Enrich that exact turn without rotating twice.
+  // Keep the last half-counter of completed turns on this connection only.
+  // Enter, a case change or the first turn of the next scramble must not
+  // discard a real timestamp for a turn already supplied by GAN history.
+  private pendingTimes: Attempt[] = [];
   acceptLateStamp(event: Move) {
     if (
       !this.synced ||
+      this.serial === undefined ||
       event.recovered ||
       event.cubeMs == null ||
       !Number.isFinite(event.cubeMs) ||
       event.cubeMs < 0
     )
       return;
-    const last = this.moves.at(-1);
-    if (!last || this.serial !== last.serial) return;
-    const distance = (last.serial - event.serial + 256) % 256;
-    if (distance > 127) return;
-    const index = this.moves.length - 1 - distance;
-    const m = this.moves[index];
-    if (
-      !m?.recovered ||
-      m.cubeMs != null ||
-      m.serial !== event.serial ||
-      m.move !== this.logicalMove(event.move)
-    )
+    const age = (this.serial - event.serial + 256) % 256;
+    if (age > 127) return;
+    const repair = (moves: Move[], frame?: string) => {
+      const index =
+        moves.length - 1 - ((moves.at(-1)!.serial - event.serial + 256) % 256);
+      const old = moves[index];
+      const face = frame ? faces[frame.indexOf(event.move[0])] : event.move[0];
+      if (
+        !old?.recovered ||
+        old.cubeMs != null ||
+        old.serial !== event.serial ||
+        old.move !== face + event.move.slice(1)
+      )
+        return;
+      const updated = moves.slice();
+      updated[index] = { ...old, cubeMs: event.cubeMs };
+      const known = updated.filter((m) => m.cubeMs != null);
+      if (known.length > 1 && compareClocks(known).kind === "invalid") return;
+      return updated;
+    };
+    if (!this.result && this.moves.length > age) {
+      this.moves = repair(this.moves, this.sensorFaces) ?? this.moves;
       return;
-    const updated = this.moves.slice();
-    updated[index] = { ...m, cubeMs: event.cubeMs };
-    if (compareClocks(updated).kind === "invalid") return;
-    this.moves = updated;
-    if (!this.result) return;
-    this.result = timedAttempt({ ...this.result, moves: updated.slice() });
-    return this.result;
+    }
+    for (const [i, row] of this.pendingTimes.entries()) {
+      const elapsed = (this.serial - row.moves.at(-1)!.serial + 256) % 256;
+      if (age < elapsed || age >= elapsed + row.moves.length) continue;
+      const moves = repair(row.moves, row.sensorFaces);
+      if (!moves) return;
+      const fixed = timedAttempt({ ...row, moves });
+      if (moves.some((m) => m.recovered && m.cubeMs == null))
+        this.pendingTimes[i] = fixed;
+      else this.pendingTimes.splice(i, 1);
+      if (this.result?.id === row.id) {
+        this.moves = moves;
+        this.result = fixed;
+      }
+      return fixed;
+    }
   }
   atGoal(state: string) {
     return this.task.family === "OLL"
@@ -265,6 +287,10 @@ export class Drill {
       return this.interrupt("lost");
     }
     this.serial = event.serial;
+    if (this.pendingTimes.length)
+      this.pendingTimes = this.pendingTimes.filter(
+        (row) => (event.serial - row.moves.at(-1)!.serial + 256) % 256 < 128,
+      );
     if (this.calibration) {
       const expected = this.calibration.next;
       this.sensorState = turn(this.sensorState, event.move);
@@ -339,6 +365,11 @@ export class Drill {
       preparedFrom: this.preparedFrom,
     };
     this.result = timedAttempt(result);
+    if (
+      this.source === "gan" &&
+      this.moves.some((m) => m.recovered && m.cubeMs == null)
+    )
+      this.pendingTimes.push(this.result);
     return this.result;
   }
   repeat(now: number, task: Task = this.task) {

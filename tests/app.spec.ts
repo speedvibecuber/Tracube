@@ -11,12 +11,17 @@ async function wavePosition(p: Page) {
     .evaluate((el) => (el as SVGPathElement).getPointAtLength(0).y);
 }
 
-async function expectStillWaves(p: Page) {
-  const pos = await wavePosition(p);
+async function skyPosition(p: Page) {
+  return p
+    .locator(".skyMap")
+    .evaluate((el) => (el as HTMLElement).style.transform);
+}
+async function expectStillSky(p: Page) {
+  const pos = await skyPosition(p);
   await p.evaluate(async () => {
     for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
   });
-  expect(await wavePosition(p)).toBe(pos);
+  expect(await skyPosition(p)).toBe(pos);
 }
 
 async function turns(p: Page, seq: string[]) {
@@ -36,7 +41,7 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
   await p.keyboard.down("Space");
   await expect(p.getByText("Relâchez pour démarrer")).toBeVisible();
   await p.keyboard.up("Space");
-  await expect(p.locator("header")).toHaveCount(0);
+  await expect(p.locator("header")).toHaveAttribute("inert", "");
   await expect(clock).not.toHaveText("0.00");
   await p.keyboard.down("Space");
   await p.keyboard.down("Space");
@@ -70,7 +75,7 @@ test("PLL T correction, live moves, replay, repeated case and isolation", async 
   await expect(p.getByText(/Prêt ·/)).toBeVisible();
   await turns(p, pll.slice(0, 1));
   await expect(p.locator(".solving")).toBeVisible();
-  await expectStillWaves(p);
+  await expectStillSky(p);
   await turns(p, pll.slice(1));
   await expect(p.getByText("Validé")).toBeVisible();
   await click(p, "Revoir");
@@ -151,7 +156,7 @@ for (const [width, height] of [
       await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
       for (const lang of ["fr", "en"])
         for (const theme of ["light", "dark"]) {
-          await p.locator(".tools button:last-child").click();
+          await p.locator(".tools button:has(.lucide-settings)").click();
           const selects = p.locator("dialog select");
           await selects.nth(0).selectOption(lang);
           await selects.nth(1).selectOption(theme);
@@ -180,6 +185,7 @@ for (const [width, height] of [
       await context.setOffline(true);
       await p.reload();
       await expect(p.getByText("Hold", { exact: false }).first()).toBeVisible();
+      await expect(p.locator(".galaxy canvas")).toBeVisible();
       await p.goto("./#library");
       await expect(p.locator("h1")).toHaveText("Library");
       await p.reload();
@@ -197,7 +203,7 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
   await p.locator("input[type=range]").fill("0");
   await p.keyboard.press("Escape");
   await p.keyboard.press("KeyT");
-  await expect(p.locator("header")).toHaveCount(0);
+  await expect(p.locator("header")).toHaveAttribute("inert", "");
   await p.keyboard.press("Escape");
   await click(p, "3×3 Session libre");
   await click(p, "PLL T · Entraînement");
@@ -215,35 +221,43 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
   await p.getByTitle("Historique").click();
   await expect(p.locator(".history button").first()).toContainText("Assisté");
 });
-test("Sillage defaults, decor preference and real session trend", async ({
+test("Galaxy default, Sillage preference and real session trend", async ({
   page: p,
 }) => {
   await p.goto("./");
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(p.locator(".waves")).toBeVisible();
+  await expect(p.locator(".galaxy canvas")).toBeVisible();
   await expect(p.locator(".spark")).toHaveCount(0);
   await click(p, "Réglages");
-  await p.getByLabel("Vagues en arrière-plan").uncheck();
+  await p
+    .getByRole("combobox", { name: "Décor", exact: true })
+    .selectOption("sillage");
+  const start = await wavePosition(p);
+  await expect.poll(() => wavePosition(p)).not.toBe(start);
+  await p.getByLabel("Afficher le décor").uncheck();
   await p.keyboard.press("Escape");
   await p.reload();
-  await expect(p.locator(".waves")).toHaveCount(0);
+  await expect(p.locator(".waves,.galaxy")).toHaveCount(0);
   for (const seconds of ["21.83", "20.50"]) {
     await p.getByTitle("Saisie manuelle").click();
     await p.locator("input[name=seconds]").fill(seconds);
     await click(p, "Enregistrer");
   }
+  await expect(p.locator(".record")).toHaveText("Nouveau record");
+  await expect(p.locator(".record .pulse")).toBeVisible();
+  await expect(p.locator(".means b")).toHaveText(["—", "—", "20.50"]);
   await expect(p.locator(".spark")).toBeVisible();
   await p.locator(".trace").click();
   await expect(p.locator("h1")).toHaveText("Progression");
   await expect(p.locator(".history button")).toHaveCount(2);
 });
 
-test("Sillage flows, pauses during timing and follows motion preferences", async ({
+test("Galaxy rotates, pauses during timing and follows motion preferences", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.goto("./");
-  const position = () => wavePosition(p);
+  const position = () => skyPosition(p);
   const start = await position();
   await expect.poll(position).not.toBe(start);
   await p.keyboard.down("Space");
@@ -259,7 +273,7 @@ test("Sillage flows, pauses during timing and follows motion preferences", async
   await p.getByRole("combobox", { name: "Animations" }).selectOption("system");
   await p.keyboard.press("Escape");
   await p.emulateMedia({ reducedMotion: "reduce" });
-  await expectStillWaves(p);
+  await expectStillSky(p);
   const still = await position();
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(position).not.toBe(still);
@@ -267,9 +281,9 @@ test("Sillage flows, pauses during timing and follows motion preferences", async
   await p
     .getByRole("combobox", { name: "Animations", exact: true })
     .selectOption("off");
-  await expectStillWaves(p);
+  await expectStillSky(p);
   await p.reload();
-  await expectStillWaves(p);
+  await expectStillSky(p);
 });
 
 test("Sillage video plays and seeks from settings after offline cache installation", async ({
@@ -305,39 +319,38 @@ test("explicit motion overrides system reduction, survives reload and can return
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.goto("./");
-  const initial = await wavePosition(p);
-  await expect.poll(() => wavePosition(p)).not.toBe(initial);
+  await expectStillSky(p);
   await click(p, "Réglages");
   const animations = p.getByRole("combobox", {
     name: "Animations",
     exact: true,
   });
-  await expect(animations).toHaveValue("on");
-  await animations.selectOption("system");
-  await expectStillWaves(p);
+  await expect(animations).toHaveValue("system");
+  await expectStillSky(p);
   await expect(animations.locator("option:checked")).toHaveText(
     "Système · réduites",
   );
   await animations.selectOption("on");
   await p.keyboard.press("Escape");
-  const start = await wavePosition(p);
-  await expect.poll(() => wavePosition(p)).not.toBe(start);
+  const start = await skyPosition(p);
+  await expect.poll(() => skyPosition(p)).not.toBe(start);
   await p.reload();
-  const afterReload = await wavePosition(p);
-  await expect.poll(() => wavePosition(p)).not.toBe(afterReload);
+  const afterReload = await skyPosition(p);
+  await expect.poll(() => skyPosition(p)).not.toBe(afterReload);
   await click(p, "Réglages");
   await expect(animations).toHaveValue("on");
   await animations.selectOption("system");
-  await expectStillWaves(p);
+  await expectStillSky(p);
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await expect(animations.locator("option:checked")).toHaveText(
     "Système · activées",
   );
-  const resumed = await wavePosition(p);
-  await expect.poll(() => wavePosition(p)).not.toBe(resumed);
+  await p.keyboard.press("Escape");
+  const resumed = await skyPosition(p);
+  await expect.poll(() => skyPosition(p)).not.toBe(resumed);
 });
 
-test("Sillage keeps explicit system and off preferences, and enables legacy true", async ({
+test("Galaxy keeps explicit system and off preferences, and enables legacy true", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
@@ -357,7 +370,7 @@ test("Sillage keeps explicit system and off preferences, and enables legacy true
     await expect(p.getByRole("combobox", { name: "Animations" })).toHaveValue(
       expected,
     );
-    if (expected !== "on") await expectStillWaves(p);
+    if (expected !== "on") await expectStillSky(p);
   }
 });
 
@@ -770,8 +783,8 @@ test("GAN i4 times fast algorithms on the hardware clock and corrects late times
   await click(p, "Travailler ce cas");
   const last = burst.length - 1;
   await send([...setup, ...burst.slice(0, last), recovered(last)]);
-  await expect(p.locator(".readout")).toHaveText("—");
-  await expect(p.locator(".guide")).toContainText("Fin non horodatée");
+  await expect(p.locator(".readout")).toHaveText("≈ 0.91");
+  await expect(p.locator(".guide")).toContainText("Temps estimé");
   await p.getByRole("link", { name: "Progression" }).click();
   await expect(p.locator("article").last().locator(".count")).toHaveText("1");
   await p.getByRole("link", { name: "Entraînement" }).click();
@@ -792,21 +805,29 @@ test("GAN silent finish uses a single early snapshot and remains correctable", a
   await expect(p.locator(".guided")).toBeVisible();
   await p.evaluate(() => Reflect.set(window, "silentFinish", true));
   await send([...setup, ...pll.slice(0, -1)]);
-  await expect(p.locator(".guide")).toContainText("Fin non horodatée", {
+  await expect(p.locator(".guide")).toContainText("Temps estimé", {
     timeout: 1400,
   });
   expect(await p.evaluate(() => Reflect.get(window, "reads"))).toBe(2);
+  await expect(p.locator(".readout")).toHaveText("≈ 1.30");
+  await p.keyboard.press("Enter");
+  await send([setup[0]]);
+  const guide = setup.slice(1).join(" ");
+  await expect(p.locator(".guided")).toHaveText(guide);
   const serial = setup.length + pll.length;
-  await send([
-    {
-      move: pll.at(-1)!,
-      serial,
-      cubeTimestamp: serial * 100,
-      localTimestamp: serial * 100,
-    },
-  ]);
-  await expect(p.locator(".readout")).toHaveText("1.30");
+  const late = {
+    move: pll.at(-1)!,
+    serial,
+    cubeTimestamp: serial * 100 + 35,
+    localTimestamp: serial * 100 + 700,
+  };
+  await send([late, late]);
+  await expect(p.locator(".guided")).toHaveText(guide);
   await expect(p.getByTitle("Historique")).toContainText("1 temps");
+  await p.getByRole("link", { name: "Progression" }).click();
+  await expect(p.locator(".history b")).toHaveText(["1.33"]);
+  await p.reload();
+  await expect(p.locator(".history b")).toHaveText(["1.33"]);
 });
 
 test("two-look pauses at the verified intermediate state and follows the next case", async ({
@@ -878,4 +899,66 @@ test("personal GAN variant stays separate and replayable after deletion", async 
     .click();
   await click(p, "Travailler ce cas");
   await expect(p.locator(".start")).toContainText("Inverse");
+});
+
+test("the local profile and history drawer keep their data after reload", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  await click(p, "Profil local");
+  await p.getByLabel("Pseudo").fill("Lune");
+  await p.keyboard.press("Escape");
+  await p.getByTitle("Historique").click();
+  await expect(p.locator("dialog.drawer")).toBeVisible();
+  await p
+    .locator("dialog.drawer")
+    .getByRole("button", { name: "Saisie manuelle" })
+    .click();
+  await p.locator("input[name=seconds]").fill("145.56");
+  await click(p, "Enregistrer");
+  await expect(p.getByTestId("timer")).toHaveText("2:25.56");
+  await p.reload();
+  await click(p, "Profil local");
+  await expect(p.getByLabel("Pseudo")).toHaveValue("Lune");
+  await p.keyboard.press("Escape");
+  await p.getByTitle("Historique").click();
+  await expect(p.locator(".drawer .history b")).toHaveText("2:25.56");
+  await p.keyboard.press("Escape");
+  await expect(p.locator("dialog.drawer")).toHaveCount(0);
+});
+
+test("portrait and landscape keep the timer centred, with pointer controls and focus mode", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("./");
+  await p.evaluate(() => document.fonts.ready);
+  const digits = p.getByTestId("timer");
+  for (const [width, height] of [
+    [320, 568],
+    [667, 375],
+    [390, 844],
+    [1366, 768],
+  ]) {
+    await p.setViewportSize({ width, height });
+    const box = await digits.boundingBox();
+    expect(Math.abs(box!.y + box!.height / 2 - height / 2)).toBeLessThan(1);
+    expect(Math.abs(box!.x + box!.width / 2 - width / 2)).toBeLessThan(1);
+    expect(
+      await p.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await p.locator("button.mode").click({ trial: true });
+    await p.getByTitle("Historique").click({ trial: true });
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.mouse.move(196, 420);
+  await p.mouse.down();
+  await expect(p.locator(".center.ready .digits")).toBeVisible();
+  await p.mouse.up();
+  await expect(p.locator("nav")).toBeHidden();
+  await expect(p.locator(".below")).toBeHidden();
+  await expect(digits).not.toHaveText("0.00");
+  await p.mouse.click(196, 420);
+  await expect(p.locator("nav")).toBeVisible();
+  await expect(p.getByTitle("Historique")).toContainText("1 temps");
 });

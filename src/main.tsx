@@ -15,7 +15,8 @@ import {
   LibraryBig,
   ChartNoAxesCombined,
   Bluetooth,
-  Settings2,
+  Settings,
+  Trophy,
   Box,
   ChevronDown,
   Shuffle,
@@ -62,7 +63,10 @@ import { useDrill } from "./useDrill";
 import { useTimer } from "./useTimer";
 import { Replay } from "./Replay";
 import { Mark, Waves, Trace } from "./Sillage";
+import { Galaxy } from "./Galaxy";
+import { RecordBurst } from "./RecordBurst";
 import "./style.css";
+import "./space.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -73,9 +77,11 @@ function subscribeMotion(listener: () => void) {
 const defaults = {
   lang: "fr",
   theme: "dark",
-  accent: "#61ecce",
+  accent: "#8ed8ff",
+  sky: "galaxy",
+  nickname: "",
   waves: true,
-  motion: "on",
+  motion: "system",
   delay: 300,
   key: "Space",
   strict: false,
@@ -92,11 +98,13 @@ type Modal =
   | "entry"
   | "detail"
   | "mode"
+  | "profile"
   | "help"
   | null;
 
 function Clock({ start, value }: { start?: number; value: number }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const display = format(value);
   useLayoutEffect(() => {
     const node = ref.current;
     if (start === undefined || !node) return;
@@ -104,24 +112,34 @@ function Clock({ start, value }: { start?: number; value: number }) {
     // over the measured result when React switches to the stopped clock.
     let frame = 0;
     const tick = () => {
-      node.textContent = format(performance.now() - start);
+      const next = format(performance.now() - start);
+      if (node.textContent?.length !== next.length)
+        node.style.setProperty("--places", String(next.length));
+      node.textContent = next;
       frame = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(frame);
   }, [start]);
   return start === undefined ? (
-    <span key="result">{format(value)}</span>
+    <span
+      key="result"
+      style={{ "--places": display.length } as React.CSSProperties}
+    >
+      {display}
+    </span>
   ) : (
     <span key="live" ref={ref} />
   );
 }
 
 function Dialog({
+  drawer,
   title,
   children,
   close,
 }: {
+  drawer?: boolean;
   title: string;
   children: ReactNode;
   close: () => void;
@@ -134,6 +152,8 @@ function Dialog({
   }, []);
   return (
     <dialog
+      className={drawer ? "drawer" : undefined}
+      aria-label={title}
       ref={ref}
       onCancel={close}
       onClick={(e) => {
@@ -159,8 +179,8 @@ function App() {
     const motion =
       saved.motion === false || saved.motion === "off"
         ? "off"
-        : saved.motion === "system"
-          ? "system"
+        : saved.motion === true || saved.motion === "on"
+          ? "on"
           : defaults.motion;
     return { ...defaults, ...saved, motion };
   });
@@ -235,7 +255,9 @@ function App() {
     ];
     return { manual, series };
   }, [all, lang]);
+  const [submitted, setSubmitted] = useState<Attempt>();
   function save(a: Attempt) {
+    if (a.source !== "sim" && a.status === "ok" && !a.assisted) setSubmitted(a);
     void attempts
       .add(a)
       .catch(() =>
@@ -274,6 +296,7 @@ function App() {
       ),
     ({ id, clock, ms, moves }) => {
       const patch = { clock, ms, moves };
+      setSubmitted((prev) => (prev?.id === id ? { ...prev, ...patch } : prev));
       select((prev) => (prev?.id === id ? { ...prev, ...patch } : prev));
       void attempts
         .update(id, patch)
@@ -347,6 +370,7 @@ function App() {
     detail: t("Détails", "Details"),
     mode: t("Mode de pratique", "Practice mode"),
     help: t("Raccourcis", "Shortcuts"),
+    profile: t("Profil local", "Local profile"),
   };
   function go(n: number) {
     open(null);
@@ -552,7 +576,8 @@ function App() {
   function resultTime(a: Attempt) {
     return a.clock === "unavailable" && a.penalty !== "DNF"
       ? "—"
-      : format(time(a));
+      : (a.clock === "estimated" && a.penalty !== "DNF" ? "≈ " : "") +
+          format(time(a));
   }
   function history(list: Attempt[]) {
     return list.length ? (
@@ -597,7 +622,36 @@ function App() {
       </div>
     );
   }
-  function averages(list: Attempt[]) {
+  const best = useMemo(
+    () => manual.reduce((pb, a) => Math.min(pb, time(a)), Infinity),
+    [manual],
+  );
+  const [record, celebrate] = useState("");
+  useEffect(() => {
+    if (!submitted || !stored || !eligible(submitted)) return;
+    const a = submitted;
+    const previous = all.filter(
+      (b) =>
+        b.id !== a.id &&
+        b.date <= a.date &&
+        eligible(b) &&
+        (a.source === "gan"
+          ? b.source === "gan" &&
+            (a.caseId ?? defaultId) === (b.caseId ?? defaultId) &&
+            variantKey(a) === variantKey(b)
+          : b.source === "entry" || b.source === "keyboard"),
+    );
+    const pb = previous.reduce((v, b) => Math.min(v, time(b)), Infinity);
+    if (isFinite(pb) && Math.floor(time(a) / 10) < Math.floor(pb / 10))
+      celebrate(a.id);
+    setSubmitted(undefined);
+  }, [submitted, all, stored]);
+  useEffect(() => {
+    if (!record) return;
+    const id = setTimeout(() => celebrate(""), 2600);
+    return () => clearTimeout(id);
+  }, [record]);
+  function averages(list: Attempt[], showBest = false) {
     return (
       <div className="means">
         {([5, 12] as const).map((n) => {
@@ -608,6 +662,13 @@ function App() {
             </div>
           );
         })}
+        {showBest && (
+          <div>
+            <Trophy />
+            {t("Meilleur", "Best")}
+            <b>{isFinite(best) ? format(best) : "—"}</b>
+          </div>
+        )}
       </div>
     );
   }
@@ -715,6 +776,11 @@ function App() {
   );
   function timingNotice(a: Attempt) {
     const issue = timingIssue(a);
+    if (issue === "estimated")
+      return t(
+        "Temps estimé · Dernier tour récupéré",
+        "Estimated time · Last turn recovered",
+      );
     if (issue === "start")
       return t(
         "Départ non horodaté · Hors records",
@@ -722,8 +788,8 @@ function App() {
       );
     if (issue === "end")
       return t(
-        "Fin non horodatée · Hors records",
-        "Finish timestamp missing · Excluded from records",
+        "Dernier tour confirmé · Temps indisponible",
+        "Last turn confirmed · Time unavailable",
       );
     if (issue)
       return t(
@@ -760,8 +826,33 @@ function App() {
       onClick={() => open("history")}
     >
       <History />
-      {rows.length} {t("temps", rows.length === 1 ? "time" : "times")}
-      <ChevronRight />
+      <span>{titles.history}</span>
+      <span className="total">
+        {rows.length}
+        <span className="sr">
+          {" "}
+          {t("temps", rows.length === 1 ? "time" : "times")}
+        </span>
+      </span>
+    </button>
+  );
+  const fullscreenButton = document.fullscreenEnabled && (
+    <button
+      title={
+        fullscreen
+          ? t("Quitter le plein écran", "Exit fullscreen")
+          : t("Plein écran", "Fullscreen")
+      }
+      onClick={async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch {
+          notify(t("Plein écran indisponible", "Fullscreen unavailable"));
+        }
+      }}
+    >
+      {fullscreen ? <Minimize /> : <Maximize />}
     </button>
   );
   const recenter = (
@@ -781,6 +872,7 @@ function App() {
   return (
     <div
       className={"app " + (running ? "running" : solving ? "solving" : "")}
+      data-page={routes[page]}
       onClick={(e) => {
         if (
           e.detail &&
@@ -791,113 +883,123 @@ function App() {
           document.activeElement.blur();
       }}
     >
-      {prefs.waves && <Waves paused={!motion || active || solving} />}
-      {!topHidden && (
-        <header>
-          <a className="brand" href="#timer" aria-label="Tracube">
-            <Mark />
-            tracube
+      {prefs.waves &&
+        (prefs.sky === "sillage" ? (
+          <Waves paused={!motion || active || solving} />
+        ) : (
+          <Galaxy paused={!motion || active || solving || !!modal} />
+        ))}
+      {record &&
+        !active &&
+        !solving &&
+        !modal &&
+        (page === 0
+          ? last?.id === record
+          : trained && d?.result?.id === record) && (
+          <RecordBurst
+            key={record}
+            animate={motion}
+            label={t("Nouveau record", "Personal best")}
+          />
+        )}
+      <header inert={topHidden}>
+        <a className="brand" href="#timer" aria-label="Tracube">
+          <Mark />
+          Tracube
+        </a>
+        <nav aria-label={t("Navigation principale", "Main navigation")}>
+          {[Timer, Target, LibraryBig].map((Icon, n) => (
+            <a
+              aria-current={page === n ? "page" : undefined}
+              aria-label={labels[n]}
+              title={labels[n]}
+              key={n}
+              href={"#" + routes[n]}
+            >
+              <Icon />
+              <span>{labels[n]}</span>
+            </a>
+          ))}
+        </nav>
+        <div className="tools">
+          <button
+            title={connectionLabel}
+            aria-label={connectionLabel}
+            className={d?.synced && d.source === "gan" ? "chosen linked" : ""}
+            onClick={() => open("connect")}
+          >
+            <Bluetooth />
+          </button>
+          <a
+            href="#progress"
+            title={labels[3]}
+            aria-label={labels[3]}
+            aria-current={page === 3 ? "page" : undefined}
+          >
+            <ChartNoAxesCombined />
           </a>
-          <nav aria-label={t("Navigation principale", "Main navigation")}>
-            {[Timer, Target, LibraryBig, ChartNoAxesCombined].map((Icon, n) => (
-              <a
-                aria-current={page === n ? "page" : undefined}
-                aria-label={labels[n]}
-                title={labels[n]}
-                key={n}
-                href={"#" + routes[n]}
-              >
-                <Icon />
-              </a>
-            ))}
-          </nav>
-          <div className="tools">
-            <button
-              title={connectionLabel}
-              aria-label={connectionLabel}
-              className={d?.synced && d.source === "gan" ? "chosen linked" : ""}
-              onClick={() => open("connect")}
-            >
-              <Bluetooth />
-            </button>
-            <button title={titles.help} onClick={() => open("help")}>
-              <Keyboard />
-            </button>
-            {document.fullscreenEnabled && (
-              <button
-                title={
-                  fullscreen
-                    ? t("Quitter le plein écran", "Exit fullscreen")
-                    : t("Plein écran", "Fullscreen")
-                }
-                onClick={async () => {
-                  try {
-                    if (document.fullscreenElement)
-                      await document.exitFullscreen();
-                    else await document.documentElement.requestFullscreen();
-                  } catch {
-                    notify(
-                      t("Plein écran indisponible", "Fullscreen unavailable"),
-                    );
-                  }
-                }}
-              >
-                {fullscreen ? <Minimize /> : <Maximize />}
-              </button>
-            )}
-            <button
-              aria-label={titles.settings}
-              title={titles.settings}
-              onClick={() => open("settings")}
-            >
-              <Settings2 />
-            </button>
-          </div>
-        </header>
-      )}
+          <button
+            aria-label={titles.settings}
+            title={titles.settings}
+            onClick={() => open("settings")}
+          >
+            <Settings />
+          </button>
+          <button
+            className="profile"
+            aria-label={titles.profile}
+            title={titles.profile}
+            onClick={() => open("profile")}
+          >
+            <span className="moon" />
+          </button>
+        </div>
+      </header>
       {page === 0 && (
         <main className="home">
-          {!running && (
-            <div className="scramble">
-              <button className="mode" onClick={() => open("mode")}>
-                <Box />
-                3×3 <i />
-                {t("Session libre", "Free session")}
-                <ChevronDown />
+          <div className="scramble" inert={running}>
+            <button className="mode" onClick={() => open("mode")}>
+              <Box />
+              3×3 <i />
+              {t("Session libre", "Free session")}
+              <ChevronDown />
+            </button>
+            {d?.source === "gan" && d.synced && (
+              <button
+                className="linkedAction"
+                title={t("Mélange intelligent", "Smart scramble")}
+                onClick={smartScramble}
+              >
+                <Bluetooth />
+                {t("Mélange intelligent", "Smart scramble")}
               </button>
-              {d?.source === "gan" && d.synced && (
-                <button className="linkedAction" onClick={smartScramble}>
-                  <Bluetooth />
-                  {t("Mélange intelligent", "Smart scramble")}
+            )}
+            <div className="sequence">
+              <span>{mix.join(" ")}</span>
+              <div>
+                <button
+                  title={t("Copier", "Copy")}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(mix.join(" "));
+                      copy(true);
+                      setTimeout(() => copy(false), 1600);
+                    } catch {
+                      notify(t("Copie impossible", "Could not copy"));
+                    }
+                  }}
+                >
+                  {copied ? <Check /> : <Copy />}
                 </button>
-              )}
-              <div className="sequence">
-                <span>{mix.join(" ")}</span>
-                <div>
-                  <button
-                    title={t("Copier", "Copy")}
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(mix.join(" "));
-                        copy(true);
-                        setTimeout(() => copy(false), 1600);
-                      } catch {
-                        notify(t("Copie impossible", "Could not copy"));
-                      }
-                    }}
-                  >
-                    {copied ? <Check /> : <Copy />}
-                  </button>
-                  <button
-                    title={t("Nouveau mélange", "New scramble")}
-                    onClick={() => shuffle(scramble())}
-                  >
-                    <Shuffle />
-                  </button>
-                </div>
+                <button
+                  title={t("Nouveau mélange", "New scramble")}
+                  onClick={() => shuffle(scramble())}
+                >
+                  <Shuffle />
+                </button>
               </div>
             </div>
-          )}
+          </div>
           <section className={"center " + phase}>
             <div
               className="digits"
@@ -914,28 +1016,34 @@ function App() {
                 value={active ? 0 : last ? time(last) : 0}
               />
             </div>
-            {!running && (
-              <>
-                {averages(manual)}
-                <div className="hint">
-                  {phase === "ready" ? (
-                    t("Relâchez pour démarrer", "Release to start")
-                  ) : phase === "hold" ? (
-                    t("Maintenez…", "Hold…")
-                  ) : (
-                    <>
+            <div className="below" inert={running}>
+              {averages(manual, true)}
+              <div className="hint">
+                {phase === "ready" ? (
+                  t("Relâchez pour démarrer", "Release to start")
+                ) : phase === "hold" ? (
+                  t("Maintenez…", "Hold…")
+                ) : (
+                  <>
+                    <span className="desktopHint">
                       {t("Maintenez", "Hold")} <kbd>{keyLabel}</kbd>{" "}
                       {t("pour démarrer", "to start")}
-                    </>
-                  )}
-                </div>
-              </>
-            )}
+                    </span>
+                    <span className="touchHint">
+                      {t(
+                        "Maintenez le chrono pour démarrer",
+                        "Hold the timer to start",
+                      )}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
           </section>
         </main>
       )}
-      {page === 0 && !running && (
-        <footer>
+      {page === 0 && (
+        <footer inert={running}>
           <div>
             {historyButton}
             <button title={titles.entry} onClick={() => open("entry")}>
@@ -947,8 +1055,8 @@ function App() {
               <a
                 className="trace"
                 href="#progress"
-                title={labels[3]}
-                aria-label={labels[3]}
+                title={t("Tendance", "Trend")}
+                aria-label={t("Tendance", "Trend")}
               >
                 <Trace times={recent} />
               </a>
@@ -956,6 +1064,10 @@ function App() {
             <button title={titles.cube} onClick={() => open("cube")}>
               <Box />
             </button>
+            <button title={titles.help} onClick={() => open("help")}>
+              <Keyboard />
+            </button>
+            {fullscreenButton}
           </div>
         </footer>
       )}
@@ -1048,6 +1160,9 @@ function App() {
                       </small>
                     )}
                     <div className="readout">
+                      {d.result?.clock === "estimated" && (
+                        <span className="estimate">≈ </span>
+                      )}
                       {d.result?.clock === "unavailable" ? (
                         "—"
                       ) : (
@@ -1212,6 +1327,7 @@ function App() {
       )}
       {modal && (
         <Dialog
+          drawer={modal === "history"}
           title={titles[modal]}
           close={() => {
             if (modal === "connect" && device.connecting) device.close();
@@ -1286,7 +1402,71 @@ function App() {
               <button className="primary">{t("Enregistrer", "Save")}</button>
             </form>
           )}
-          {modal === "history" && history(page === 3 ? all : rows)}
+          {modal === "profile" && (
+            <div className="stack">
+              <div className="identity">
+                <span className="moon" />
+                <h3>
+                  {prefs.nickname.trim() || t("Mon profil", "My profile")}
+                </h3>
+              </div>
+              <label>
+                {t("Pseudo", "Name")}
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={prefs.nickname}
+                  onChange={(e) => change({ nickname: e.target.value })}
+                />
+              </label>
+              <div className="row">
+                <small>{t("Temps manuels", "Manual times")}</small>
+                <b>{manual.length}</b>
+              </div>
+              <div className="row">
+                <small>
+                  {t("Résolutions GAN validées", "Valid GAN solves")}
+                </small>
+                <b>
+                  {all.filter((a) => a.source === "gan" && eligible(a)).length}
+                </b>
+              </div>
+              <small>
+                {t(
+                  "Données enregistrées sur ce navigateur uniquement.",
+                  "Your data is stored in this browser only.",
+                )}
+              </small>
+              <button className="border" onClick={() => go(3)}>
+                <ChartNoAxesCombined />
+                {labels[3]}
+              </button>
+            </div>
+          )}
+          {modal === "history" && (
+            <>
+              <small>
+                {page === 3
+                  ? t("Tous les essais", "All attempts")
+                  : trained
+                    ? task.id
+                    : t("3×3 · Session libre", "3×3 · Free session")}
+              </small>
+              {page === 0 && recent.length > 1 && (
+                <button onClick={() => go(3)}>
+                  <Trace times={recent} />
+                  {t("Tendance", "Trend")}
+                </button>
+              )}
+              {history(page === 3 ? all : rows)}
+              {page === 0 && (
+                <button className="border" onClick={() => open("entry")}>
+                  <Plus />
+                  {titles.entry}
+                </button>
+              )}
+            </>
+          )}
           {modal === "connect" &&
             (d?.synced ? (
               <>
@@ -1415,6 +1595,7 @@ function App() {
                   value={accent}
                   onChange={(e) => change({ accent: e.target.value })}
                 >
+                  <option value="#8ed8ff">{t("Glacier", "Ice blue")}</option>
                   <option value="#61ecce">{t("Menthe", "Mint")}</option>
                   <option value="#6949e6">Violet</option>
                   <option value="#08765a">{t("Vert", "Green")}</option>
@@ -1422,7 +1603,17 @@ function App() {
                 </select>
               </label>
               <label>
-                {t("Vagues en arrière-plan", "Background waves")}
+                {t("Décor", "Scenery")}
+                <select
+                  value={prefs.sky}
+                  onChange={(e) => change({ sky: e.target.value, waves: true })}
+                >
+                  <option value="galaxy">{t("Galaxie", "Galaxy")}</option>
+                  <option value="sillage">Sillage</option>
+                </select>
+              </label>
+              <label>
+                {t("Afficher le décor", "Show scenery")}
                 <input
                   type="checkbox"
                   checked={prefs.waves}
@@ -1474,10 +1665,13 @@ function App() {
                   <option value="KeyK">K</option>
                 </select>
               </label>
-              <button onClick={() => open("help")}>
-                <CircleHelp />
-                {titles.help}
-              </button>
+              <div className="row">
+                <button onClick={() => open("help")}>
+                  <CircleHelp />
+                  {titles.help}
+                </button>
+                {page !== 0 && fullscreenButton}
+              </div>
               <div className="choices">
                 <button
                   className="border"

@@ -105,3 +105,33 @@ it("keeps the browser fallback conservative if the first or last pair was reorde
     );
   }
 });
+it("estimates only a missing final interval, keeps the replay aligned and excludes estimates", () => {
+  const a = attempt();
+  const moves = series(
+    [200, 280, 365, 1100, 1180, 1260, null],
+    [100, 180, 265, 1000, 1080, 1160, 4500],
+  );
+  const result = timedAttempt({ ...a, moves });
+  expect(result).toMatchObject({ clock: "estimated", ms: 1140 });
+  expect(replayTimes(result)).toEqual([0, 80, 165, 900, 980, 1060, 1140]);
+  expect(moves.at(-1)?.cubeMs).toBeNull();
+  expect(eligible(result)).toBe(false);
+  expect(average(Array(5).fill(result), 5)).toBeUndefined();
+  moves[5].cubeMs = null;
+  expect(measureGan(moves).clock).toBe("unavailable");
+});
+
+it("measures the median cadence on the cube, including a wrap, and refuses slow or broken sequences", () => {
+  const edge = 2 ** 32;
+  const moves = series(
+    [edge - 160, edge - 100, 10, 90, 180, null],
+    [2, 2, 2, 2, 2, 4000],
+  );
+  expect(measureGan(moves)).toEqual({ clock: "estimated", ms: 425 });
+  moves[4].serial++;
+  expect(measureGan(moves).clock).toBe("unavailable");
+  expect(
+    measureGan(series([10, 600, 1200, 1800, null], [10, 600, 1200, 1800, 4100]))
+      .clock,
+  ).toBe("unavailable");
+});

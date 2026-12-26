@@ -6,9 +6,11 @@ Chronomètre 3×3 et atelier OLL et PLL pour Chrome sur ordinateur. L’applicat
 
 [Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). [Voir la vidéo Sillage (6 s)](https://speedvibecuber.github.io/Tracube/sillage.html). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
 
-L’interface Sillage utilise le bleu nuit et la menthe par défaut. Les réglages permettent de changer de thème, de couleur et de masquer les vagues. Les vagues s’immobilisent pendant le chronométrage. Les animations sont activées par défaut, même si le système demande une réduction des mouvements. Les choix déjà enregistrés restent prioritaires. Dans **Réglages → Animations**, choisir **Système** pour suivre la préférence de l’appareil, ou **Désactivées** pour conserver les vagues fixes. La vidéo lancée depuis les réglages démarre automatiquement si les animations sont actives et si le navigateur le permet.
+La galaxie entoure le chronomètre. Maintenir le chrono ou la touche configurée suspend le mouvement. Au départ, le ciel s’assombrit et les commandes s’effacent. Les statistiques et le décor réapparaissent à l’arrêt. Une amélioration du record personnel déclenche une onde lumineuse si les animations sont actives.
 
-En bas du chrono, l’historique et la saisie manuelle sont à gauche, le cube 3D à droite. La courbe résume les temps valides parmi les 20 dernières tentatives manuelles et apparaît à partir de deux résultats.
+Dans **Réglages → Décor**, choisir **Galaxie** ou **Sillage**. Décocher **Afficher le décor** pour un fond uni. Les animations suivent les préférences de mouvement du système par défaut. Les choix explicites **Activées** et **Désactivées** sont mémorisés. La vidéo Sillage reste accessible depuis les réglages.
+
+Ouvrir **Historique** en bas à gauche pour retrouver les essais de la session et accéder à la saisie manuelle. Dès deux résultats valides parmi les 20 derniers temps manuels, une courbe résume la tendance. Le bouton de profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
 
 ## Démarrer
 
@@ -18,7 +20,7 @@ Avec Node.js 24 et npm, exécuter `npm ci`, puis `npm run dev`. Ouvrir l’URL a
 - **Entraînement** — Choisir le simulateur ou un GAN expérimental. Sélectionner un exercice et suivre le guide de préparation. Le premier mouvement après « Prêt » lance le chrono. Le dernier mouvement qui valide l’objectif l’arrête. Le délai avant le premier mouvement estime la réaction. Il est exclu du temps.
 - **GAN i4** — Sélectionner le cube une seule fois dans Chrome. L’adresse est détectée automatiquement lorsque les annonces Bluetooth sont accessibles. En cas d’indisponibilité, la saisie de secours peut être mémorisée localement après lecture du cube. Voir [la connexion sans saisie](GAN.md#connexion-sans-saisie).
 - **Calibrage facultatif** — Le repère standard permet de commencer directement. Si les faces ne correspondent pas au rendu, choisir **Calibrer les faces** sous le cube résolu. En cas d’erreur, annuler le geste indiqué pour continuer. Tenir le GAN i4 face verte devant soi avec un peu de blanc visible en haut. Effectuer un quart de tour puis son inverse sur chacune des six faces. La séquence ne compte ni dans le mélange ni dans les temps. Pour essayer sans cube, choisir **Entraînement → Simulateur → Calibrer les faces**. Voir le [protocole de test](GAN.md#protocole-gan-i4).
-- **Mouvements rapides** — La réception ordonnée tolère les états décalés et les doublons. Le temps final utilise en priorité les horodatages du premier et du dernier coup sur le GAN. Récupérer un coup au milieu de l’algorithme ne pénalise plus la durée. Si le départ ou la fin reste impossible à mesurer, un tiret remplace la durée et l’essai reste hors records. Voir le [test des rafales sur le i4](GAN.md#mouvements-rapides).
+- **Mouvements rapides** — La réception ordonnée tolère les états décalés et les doublons. Le temps final utilise en priorité les horodatages du premier et du dernier coup sur le GAN. Récupérer un coup au milieu de l’algorithme ne pénalise plus la durée. Si le dernier tour est confirmé sans son heure, le signe **≈** indique une estimation du dernier intervalle à partir du rythme récent. Un tiret indique que les mesures sont insuffisantes. Ni l’un ni l’autre ne compte dans les records ou les moyennes. Voir le [test des rafales sur le i4](GAN.md#mouvements-rapides).
 - **Simulateur** — Utiliser U, R, F, D, L et B, avec Maj pour un mouvement inverse. Deux quarts de tour dans le même sens valent un demi-tour. Les boutons à l’écran permettent aussi de saisir les mouvements. Une fois le cube résolu, choisir « Revoir » ou appuyer sur Entrée pour répéter.
 - **Bibliothèque** — Choisir une des 21 PLL ou 57 OLL, examiner la solution pas à pas ou en lecture automatique à 0,5×, 1× ou 2× et lancer « Travailler ce cas ». L’étoile enregistre le cas dans les favoris du navigateur.
 - **Progression** — Les temps manuels et les exercices GAN sont séparés. Les simulations, les tentatives interrompues, les séquences refusées, les durées non vérifiables et les essais assistés restent hors des statistiques réelles. Un DNF compte dans la fenêtre. La meilleure et la pire valeur sont retirées des moyennes d’entraînement Ao5 et Ao12.
@@ -29,7 +31,7 @@ Les mélanges du chrono comportent 20 mouvements aléatoires sans répétition d
 
 Pendant l’exécution, le chrono est indicatif. Une fois la cible atteinte, **Temps du cube** indique que la mesure provient de l’horloge du GAN. **Temps à réception** indique que Tracube a utilisé les deux horodatages de réception directe du pilote ou, à défaut, ceux du navigateur. Les deux bornes utilisent toujours la même horloge.
 
-**Revoir** permet de comparer les durées et de consulter le nombre de coups récupérés. Un horodatage reçu tardivement pour le même geste peut compléter l’essai sans le dupliquer. Les anciens essais GAN sont recalculés à la lecture quand leurs données le permettent. Les enregistrements d’origine et leur export sont conservés. Voir les [règles de chronométrage](GAN.md#horloges-et-coupures).
+**Revoir** permet de comparer les durées et de consulter le nombre de coups récupérés. Sur la même connexion, un horodatage tardif du même geste peut corriger l’essai sans le dupliquer, même après avoir changé de cas ou commencé le mélange suivant. Les anciens essais GAN sont recalculés à la lecture quand leurs données le permettent. Les enregistrements d’origine et leur export sont conservés. Voir les [règles de chronométrage](GAN.md#horloges-et-coupures).
 
 ### Mélange intelligent
 
@@ -87,3 +89,10 @@ IndexedDB est isolé par origine. Dans **Réglages → Sauvegarder**, enregistre
 ## Organisation
 
 Le moteur de cube, la machine d’état de l’exercice, le chrono, les adaptateurs, les calculs et Dexie sont dans des modules distincts de `src/`. Le rendu SVG projette les facettes dans l’espace et accepte une rotation à la souris. Les calculs de cette phase utilisent des permutations précalculées. Un Web Worker calcule les trajets en deux phases et réutilise ses tables entre les exercices.
+
+
+### Rendu du ciel
+
+Les textures de poussière et d’amas stellaires pour les formats portrait et paysage sont locales et précalculées. Pour les régénérer, lancer `node scripts/sky.mjs` avec la commande `convert` d’ImageMagick disponible. Cette étape facultative est indépendante du build courant.
+
+Le composant `Galaxy` anime la rotation et la parallaxe du fond, puis les scintillements, les poussières, l’étoile principale et les étoiles filantes sur Canvas 2D. Le nombre de particules et la résolution du premier plan s’adaptent au temps de rendu. L’animation est suspendue pendant le chronométrage, dans les boîtes de dialogue et quand l’onglet est masqué. Le chrono et le traitement des mouvements GAN utilisent leurs propres horloges.

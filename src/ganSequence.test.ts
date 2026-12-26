@@ -1,3 +1,4 @@
+import { findCase } from "./catalog";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { eligible } from "./analysis";
 import { apply, faces, pll, setup, solved, turn } from "./cube";
@@ -210,7 +211,7 @@ it("repairs a late finish timestamp exactly once without applying the turn again
   const last = d.serial! + 1;
   state(last, solved);
   vi.advanceTimersByTime(1500);
-  expect(d.result!.clock).toBe("unavailable");
+  expect(d.result).toMatchObject({ clock: "estimated", ms: 650 });
   expect(eligible(d.result!)).toBe(false);
   const id = d.result!.id;
   move(last, "B");
@@ -250,7 +251,7 @@ it("stops a silent final turn after one snapshot, then accepts its real stamp", 
   state(last, solved);
   vi.advanceTimersByTime(45);
   expect(save).toHaveBeenCalledOnce();
-  expect(d.result?.clock).toBe("unavailable");
+  expect(d.result).toMatchObject({ clock: "estimated", ms: 650 });
   move(last, pll.at(-1)!);
   expect(correct).toHaveBeenCalledOnce();
   expect(d.result?.ms).toBe(650);
@@ -308,4 +309,54 @@ it("checks a silent end of setup and never starts timing from the snapshot", () 
   expect(d.moves).toHaveLength(0);
   run(pll);
   expect(d.result?.ms).toBe(650);
+});
+
+it("updates the original solve after the next scramble has started, even across rollover", () => {
+  const { d, run, move, save, correct, stream } = fixture(
+    255 - setup.length - pll.length,
+  );
+  run([...setup, ...pll.slice(0, -1)]);
+  move(255, pll.at(-1)!, true);
+  const old = d.result!;
+  expect(old.clock).toBe("estimated");
+  d.restart(performance.now());
+  run(setup.slice(0, 4));
+  const before = d.state;
+  const late = {
+    serial: 255,
+    move: pll.at(-1)!,
+    recovered: false,
+    at: performance.now(),
+    cubeMs: 255 * 50 + 16,
+  };
+  stream.receive({ kind: "turn", event: late });
+  stream.receive({ kind: "turn", event: late });
+  expect(correct).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ id: old.id, ms: 666, clock: "cube" }),
+  );
+  expect(d.result).toBeUndefined();
+  expect(d.state).toBe(before);
+  expect(save).toHaveBeenCalledOnce();
+});
+
+it("associates a late final timestamp with the correct case only while its counter is unambiguous", () => {
+  for (const delay of [4, 128]) {
+    const { d, run, move, correct } = fixture();
+    run([...setup, ...pll.slice(0, -1)]);
+    const final = d.serial! + 1;
+    move(final, pll.at(-1)!, true);
+    const previous = d.result!;
+    d.restart(performance.now(), findCase("PLL H"));
+    run(Array(delay).fill("U"));
+    move(final, "L");
+    expect(correct).not.toHaveBeenCalled();
+    move(final, pll.at(-1)!);
+    expect(correct).toHaveBeenCalledTimes(delay === 4 ? 1 : 0);
+    if (delay === 4)
+      expect(correct).toHaveBeenCalledWith(
+        expect.objectContaining({ id: previous.id, clock: "cube", ms: 650 }),
+      );
+    expect(d.task.id).toBe("PLL H");
+    expect(d.result).toBeUndefined();
+  }
 });

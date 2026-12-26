@@ -1,13 +1,7 @@
-import { memo, useLayoutEffect, useRef } from "react";
+import { memo, useLayoutEffect, useRef, useId } from "react";
 export function Mark() {
   return (
-    <svg viewBox="0 0 42 46" fill="currentColor" className="mark" aria-hidden>
-      <path d="M2 11 21 1l19 10-7 4L21 8.6 9 15zM2 15.2 18.9 24v20.3l-6.8-3.6V27.9L2 22.5zm38 0v7.3L29.9 28v12.7l-6.8 3.6V24z" />
-      <path
-        opacity=".6"
-        d="M2 27.1v7.5l6.3 3.5v-7.5zm38 0v7.5l-6.3 3.5v-7.5zM14 17l7-3.8 7 3.8-7 3.7z"
-      />
-    </svg>
+    <img className="mark" src={import.meta.env.BASE_URL + "cube.svg"} alt="" />
   );
 }
 
@@ -126,6 +120,7 @@ export const Waves = memo(function Waves({ paused }: { paused: boolean }) {
   );
 });
 export function Trace({ times }: { times: number[] }) {
+  const gradient = useId();
   const data = times.slice(0, 20).reverse(),
     top = Math.max(...data),
     bottom = Math.min(...data);
@@ -136,14 +131,14 @@ export function Trace({ times }: { times: number[] }) {
   return (
     <svg viewBox="0 0 182 38" className="spark" aria-hidden>
       <defs>
-        <linearGradient id="stroke" x2="0" y2="1">
+        <linearGradient id={gradient} x2="0" y2="1">
           <stop stopColor="currentColor" stopOpacity=".23" />
           <stop offset="1" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
       <polygon
         points={"2,38 " + points.join(" ") + " 178,38"}
-        fill="url(#stroke)"
+        fill={"url(#" + gradient + ")"}
       />
       <polyline
         points={points.join(" ")}

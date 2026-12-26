@@ -31,6 +31,15 @@ function ClockReport({ attempt, t }: { attempt: Attempt; t: Translate }) {
       ) : (
         t("Horodatages du cube incomplets", "Incomplete cube timestamps")
       )}
+      {attempt.clock === "estimated" && (
+        <>
+          <br />
+          {t(
+            "Dernier intervalle estimé selon les coups précédents. Essai exclu des records.",
+            "Last interval estimated from previous turns. Excluded from records.",
+          )}
+        </>
+      )}
       {recovered > 0 && (
         <>
           <br />
@@ -82,7 +91,8 @@ export function Replay({ attempt, t }: { attempt: Attempt; t: Translate }) {
         <strong>{moves[pos - 1]?.move}</strong>
         {attempt.clock === "unavailable"
           ? "—"
-          : format(pos ? offsets[pos - 1] : 0)}
+          : (end && attempt.clock === "estimated" ? "≈ " : "") +
+            format(pos ? offsets[pos - 1] : 0)}
       </div>
       <input
         aria-label={t("Curseur", "Seek")}

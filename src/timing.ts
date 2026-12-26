@@ -1,6 +1,7 @@
 import type { Attempt, Move } from "./training";
 
-export type MeasuredClock = "cube" | "driver" | "reception" | "unavailable";
+export type MeasuredClock =
+  "cube" | "driver" | "reception" | "estimated" | "unavailable";
 const valid = (t: unknown): t is number =>
   typeof t === "number" && Number.isFinite(t) && t >= 0;
 const counter = 2 ** 32;
@@ -73,6 +74,29 @@ export function measureGan(moves: Move[]): {
   }
   const hw = cubeRange(moves);
   if (hw.kind === "comparable") return { clock: "cube", ms: hw.cubeMs };
+  // History may prove the last turn without providing a timestamp.
+  // Use only the measured prefix and the recent cadence, never the wait
+  // for a FACELETS reply. This preview cannot qualify for a record.
+  if (last.recovered && last.cubeMs == null && moves.length >= 5) {
+    const prefix = moves.slice(0, -1);
+    const offsets: number[] = [];
+    const range = cubeRange(prefix, offsets);
+    if (range.kind === "comparable") {
+      const gaps: number[] = [];
+      for (let i = prefix.length - 1; i > 0 && gaps.length < 5; i--) {
+        const gap = offsets[i] - offsets[i - 1];
+        if (valid(gap) && gap > 0) gaps.push(gap);
+      }
+      if (gaps.length >= 3) {
+        gaps.sort((a, b) => a - b);
+        const mid = Math.floor(gaps.length / 2);
+        const interval =
+          gaps.length % 2 ? gaps[mid] : (gaps[mid - 1] + gaps[mid]) / 2;
+        if (interval <= 500)
+          return { clock: "estimated", ms: range.cubeMs + interval };
+      }
+    }
+  }
   if (first.recovered || last.recovered) return unavailable;
 
   // Direct driver receipts predate delivery of the queued MOVE callbacks.
@@ -121,7 +145,10 @@ export function timedAttempt(a: Attempt): Attempt {
 export function replayTimes(a: Attempt) {
   const moves = a.moves;
   const times: number[] = [];
-  if (a.clock === "driver") {
+  if (a.clock === "estimated") {
+    cubeRange(moves.slice(0, -1), times);
+    times[moves.length - 1] = a.ms;
+  } else if (a.clock === "driver") {
     const start = moves[0].driverMs!;
     let previous = 0;
     for (let i = 0; i < moves.length; i++) {
