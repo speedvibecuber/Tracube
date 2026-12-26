@@ -78,7 +78,7 @@ it("saves once and excludes an unstamped first move in a driver history burst", 
   state(first + 3, apply(pll.slice(0, 4), d.sensorState));
   move(first + 3, pll[3]);
   vi.advanceTimersByTime(850);
-  expect(request).toHaveBeenCalledOnce();
+  expect(request).toHaveBeenCalledTimes(2);
   move(first + 2, pll[2], true);
   move(first + 1, pll[1], true);
   move(first, pll[0], true);
@@ -97,7 +97,7 @@ it("infers only a unique missing quarter turn, after waiting for live notificati
       state(1, turn(solved, m));
       vi.advanceTimersByTime(15);
       move(2, "F");
-      vi.advanceTimersByTime(1484);
+      vi.advanceTimersByTime(29);
       expect(d.preparation).toHaveLength(0);
       vi.advanceTimersByTime(1);
       move(1, m);
@@ -237,4 +237,61 @@ it("can repair a recovered first move while a solve is still in progress", () =>
   expect(eligible(d.result!)).toBe(true);
   expect(save).toHaveBeenCalledOnce();
   expect(correct).not.toHaveBeenCalled();
+});
+
+it("stops a silent final turn after one snapshot, then accepts its real stamp", () => {
+  const { d, run, request, state, move, save, correct } = fixture();
+  run([...setup, ...pll.slice(0, -1)]);
+  const last = d.serial! + 1;
+  vi.advanceTimersByTime(119);
+  expect(request).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(request).toHaveBeenCalledOnce();
+  state(last, solved);
+  vi.advanceTimersByTime(45);
+  expect(save).toHaveBeenCalledOnce();
+  expect(d.result?.clock).toBe("unavailable");
+  move(last, pll.at(-1)!);
+  expect(correct).toHaveBeenCalledOnce();
+  expect(d.result?.ms).toBe(650);
+  vi.advanceTimersByTime(2000);
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("drains the queued suffix immediately on receipt of late proof, with no second wait", () => {
+  const { d, run, move, request, state, save } = fixture();
+  run([...setup, ...pll.slice(0, 7)]);
+  const missing = d.serial! + 1;
+  for (let i = 8; i < pll.length; i++) move(missing + i - 7, pll[i]);
+  vi.advanceTimersByTime(90);
+  expect(request).toHaveBeenCalledOnce();
+  state(missing + pll.length - 8, solved);
+  expect(save).toHaveBeenCalledOnce();
+  expect(d.result?.ms).toBe(650);
+  vi.advanceTimersByTime(2000);
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("leaves room for an out-of-order direct finish and cancels all probes", () => {
+  const { d, run, move, request, state } = fixture();
+  run([...setup, ...pll.slice(0, -1)]);
+  const last = d.serial! + 1;
+  state(last, solved);
+  vi.advanceTimersByTime(40);
+  move(last, pll.at(-1)!);
+  vi.advanceTimersByTime(2000);
+  expect(request).not.toHaveBeenCalled();
+  expect(d.result?.moves.at(-1)?.recovered).toBe(false);
+});
+
+it("asks the driver to flush a silent burst only once and cancels on close", () => {
+  for (const close of [false, true]) {
+    const { run, stream, request } = fixture();
+    run([...setup, ...pll.slice(0, 4)]);
+    vi.advanceTimersByTime(539);
+    expect(request).not.toHaveBeenCalled();
+    if (close) stream.close();
+    vi.advanceTimersByTime(3000);
+    expect(request).toHaveBeenCalledTimes(close ? 0 : 1);
+  }
 });

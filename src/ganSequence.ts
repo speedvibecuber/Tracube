@@ -16,6 +16,9 @@ function uniqueTurn(before: string, after: string) {
 // on the 8-bit counter before passing them to the strict drill state machine.
 export class GanSequence {
   private slots = new Map<number, Slot>();
+  private idle?: ReturnType<typeof setTimeout>;
+  private grace?: ReturnType<typeof setTimeout>;
+  private canInfer = false;
   private probe?: ReturnType<typeof setTimeout>;
   private timeout?: ReturnType<typeof setTimeout>;
   private lastAt = 0;
@@ -37,6 +40,9 @@ export class GanSequence {
   }
 
   private clearTimers() {
+    clearTimeout(this.idle);
+    clearTimeout(this.grace);
+    this.canInfer = false;
     clearTimeout(this.probe);
     clearTimeout(this.timeout);
     this.probe = this.timeout = undefined;
@@ -81,6 +87,29 @@ export class GanSequence {
     this.drain();
   }
 
+  // A dropped last MOVE produces no serial gap until the next FACELETS.
+  // Read once near the finish, never poll continuously during a pause.
+  private checkFinish() {
+    const d = this.drill;
+    if (!d.moves.length || d.paused || d.result) return;
+    this.idle = setTimeout(() => {
+      if (d.paused || d.result || !d.moves.length || this.slots.size) return;
+      if (quarterTurns.some((m) => d.atGoal(turn(d.state, m)))) {
+        this.requestState();
+      } else if (
+        d.moves.length >= 3 &&
+        d.moves.at(-1)!.at - d.moves.at(-3)!.at <= 220
+      ) {
+        // A missing MOVE can also block the entire FIFO inside the driver,
+        // before any later serial reaches us. Trigger its >500 ms check once.
+        this.idle = setTimeout(() => {
+          if (!d.paused && !d.result && d.moves.length && !this.slots.size)
+            this.requestState();
+        }, 420);
+      }
+    }, 120);
+  }
+
   private drain() {
     const d = this.drill;
     while (this.slots.size) {
@@ -96,10 +125,23 @@ export class GanSequence {
       }
       if (!slot?.move) {
         if (this.timeout === undefined) {
-          // A fresh snapshot can trigger the driver's own missing-move recovery.
-          this.probe = setTimeout(this.requestState, 650);
-          this.timeout = setTimeout(() => this.recover(serial), 1500);
-        }
+          clearTimeout(this.idle);
+          // Prefer the actual timestamp for a briefly reordered MOVE. After
+          // this grace period, use proof from a snapshot as soon as it exists.
+          this.grace = setTimeout(() => {
+            this.canInfer = true;
+            this.infer(serial);
+          }, 45);
+          this.probe = setTimeout(this.requestState, 90);
+          // The driver's history check only runs after 500 ms of inactivity.
+          this.timeout = setTimeout(() => {
+            this.timeout = setTimeout(
+              () => this.fail(d.calibration ? "calibration" : "gap"),
+              950,
+            );
+            this.requestState();
+          }, 550);
+        } else if (this.canInfer) this.infer(serial);
         return;
       }
       this.clearTimers();
@@ -121,10 +163,11 @@ export class GanSequence {
       if (row) this.save(row);
       if (!d.synced) return this.fail(d.calibration ? "calibration" : "gap");
     }
+    this.checkFinish();
   }
 
-  private recover(serial: number) {
-    if (this.drill.calibration) return this.fail("calibration");
+  private infer(serial: number) {
+    if (this.drill.calibration) return;
     // A snapshot can cover later moves too. Undo only the known suffix.
     // Stop at a second hole: several missing turns cannot be reconstructed safely.
     const suffix: string[] = [];
@@ -155,6 +198,5 @@ export class GanSequence {
       this.refresh();
       return;
     }
-    this.fail("gap");
   }
 }

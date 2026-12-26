@@ -626,7 +626,13 @@ async function pairedCube(p: Page, advertises = true) {
    });
    return {deviceName:"GAN i4", events$:{subscribe(observer){next=observer.next;return {unsubscribe(){next=null}}}},
    async sendCubeCommand({type}){
-     if(type==="REQUEST_FACELETS") window.turns(["${solved}"]);
+     if(type==="REQUEST_FACELETS"){
+       window.reads=(window.reads||0)+1;
+       if (window.silentFinish) {
+         window.silentFinish=false;
+         next({type:"FACELETS",serial:++serial,facelets:"${solved}"});
+       } else if (!serial || window.resetState) window.turns(["${solved}"]);
+     }
    },
    async disconnect(){window.closedCubes=(window.closedCubes||0)+1;}};
  }`,
@@ -685,6 +691,7 @@ test("GAN auto detection and a single connection across the library, a failed so
   await click(p, "Mélange intelligent");
   await expect(p.getByLabel("Exercice")).toHaveValue("3×3");
   await expect(p.locator(".guided")).toBeVisible();
+  await p.evaluate(() => Reflect.set(window, "resetState", true));
   await send([apply(["U"])]);
   await expect(p.locator(".guided")).toBeVisible();
   await expect(p.getByRole("status")).toContainText("Relecture automatique");
@@ -775,4 +782,28 @@ test("GAN i4 times fast algorithms on the hardware clock and corrects late times
   await expect(p.locator("article").last().locator(".count")).toHaveText("2");
   await p.reload();
   await expect(p.locator(".history b")).toHaveText(["0.91", "0.91"]);
+});
+
+test("GAN silent finish uses a single early snapshot and remains correctable", async ({
+  page: p,
+}) => {
+  const send = await pairedCube(p);
+  await expect(p.locator(".guided")).toBeVisible();
+  await p.evaluate(() => Reflect.set(window, "silentFinish", true));
+  await send([...setup, ...pll.slice(0, -1)]);
+  await expect(p.locator(".guide")).toContainText("Fin non horodatée", {
+    timeout: 1400,
+  });
+  expect(await p.evaluate(() => Reflect.get(window, "reads"))).toBe(2);
+  const serial = setup.length + pll.length;
+  await send([
+    {
+      move: pll.at(-1)!,
+      serial,
+      cubeTimestamp: serial * 100,
+      localTimestamp: serial * 100,
+    },
+  ]);
+  await expect(p.locator(".readout")).toHaveText("1.30");
+  await expect(p.getByTitle("Historique")).toContainText("1 temps");
 });

@@ -964,7 +964,7 @@ function App() {
                 <small>
                   {info.name || "GAN"}
                   {info.battery !== undefined && " · " + info.battery + " %"}
-                  {device.gyro && " · Gyro"}
+                  {device.origin && " · Gyro"}
                   {d.sensorFaces && " · " + t("Faces calibrées", "Calibrated")}
                 </small>
               )}

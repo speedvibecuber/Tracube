@@ -1,3 +1,4 @@
+import { Orientation } from "./Cube";
 import { GanPairing, type PairingHelp } from "./pairing";
 import { useLayoutEffect, useRef, useReducer, useState } from "react";
 import {
@@ -30,7 +31,8 @@ export function useDrill(
   const readTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [info, setInfo] = useState<Info>({});
   const gyroFrame = useRef<number>(0);
-  const [gyro, setGyro] = useState<number[]>();
+  const [gyro] = useState(() => new Orientation());
+  const originSet = useRef(false);
   const [origin, center] = useState<number[]>();
   const [connecting, busy] = useState(false);
   const [message, setMessage] = useState<
@@ -52,8 +54,9 @@ export function useDrill(
     if (live.synced && live.paused === active) {
       const interrupted = live.setPaused(!active, performance.now());
       if (active && latestGyro.current) {
+        originSet.current = true;
         center((previous) => previous ?? latestGyro.current);
-        setGyro(latestGyro.current);
+        gyro.set(latestGyro.current);
       }
       if (interrupted) save(interrupted);
       refresh();
@@ -83,8 +86,9 @@ export function useDrill(
     pending.current = null;
     setInfo({});
     latestGyro.current = undefined;
-    setGyro(undefined);
+    gyro.set(undefined);
     center(undefined);
+    originSet.current = false;
     setMessage(null);
     busy(false);
     refresh();
@@ -105,8 +109,11 @@ export function useDrill(
           gyroFrame.current = requestAnimationFrame(() => {
             gyroFrame.current = 0;
             if (d !== current.current || d.calibration || d.paused) return;
-            center((previous) => previous ?? e.q);
-            setGyro(latestGyro.current);
+            if (!originSet.current) {
+              center(e.q);
+              originSet.current = true;
+            }
+            gyro.set(latestGyro.current);
           });
         }
         return;
@@ -184,8 +191,9 @@ export function useDrill(
     }
   }
   function resetGyro() {
+    originSet.current = !!latestGyro.current;
     center(latestGyro.current);
-    setGyro(latestGyro.current);
+    gyro.set(latestGyro.current);
   }
   function resync(strict: boolean, auf: boolean, task: Task) {
     stopSequence();

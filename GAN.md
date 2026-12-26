@@ -38,7 +38,7 @@ Une adresse vérifiée par une lecture complète est réutilisée pour le même 
 
 1. Depuis **Chrono → 3×3 · Session libre → Mélange intelligent**, connecter le GAN i4 déjà mélangé, blanc en haut, vert devant. Vérifier que le rendu correspond au cube. Le départ mélangé utilise le repère standard du capteur. Pour calibrer les faces, partir du cube résolu.
 2. Tourner une autre face que celle du premier coup, puis suivre la correction indiquée. Vérifier que la suite du mélange reprend.
-3. Faire deux erreurs de suite sur des faces différentes. Continuer quelques tours, puis s’arrêter 1,5 s. Suivre le nouveau trajet. Le cube doit correspondre au mélange initial du chrono et afficher **Prêt**.
+3. Faire deux erreurs de suite sur des faces différentes. Continuer quelques tours, puis s’arrêter au moins 350 ms. Suivre le nouveau trajet. Le cube doit correspondre au mélange initial du chrono et afficher **Prêt**.
 4. Résoudre, puis vérifier dans **Revoir** que la préparation est exclue du temps. Enchaîner avec **Mélange suivant**.
 5. Avec le même GAN connecté, choisir **OLL 27** dans le sélecteur. Orienter la face supérieure en gardant les deux premiers étages intacts, puis choisir **Cas suivant**. Vérifier le départ depuis la position obtenue.
 
@@ -46,7 +46,9 @@ Une adresse vérifiée par une lecture complète est réutilisée pour le même 
 
 Depuis un cube résolu et calibré, effectuer six fois de suite `R U R' U'` à vitesse normale puis à vitesse élevée. Après chaque série de 24 tours, le cube et le rendu doivent être résolus et la préparation PLL T doit retrouver son état initial. Refaire la PLL T à vitesse élevée. Vérifier la liste des coups dans **Revoir**.
 
-Tracube compare les états et les tours qui portent le même numéro, en tenant compte du retour de 255 à 0. Un mouvement déjà traité ne tourne jamais une seconde fois le cube. Un message direct tardif peut toutefois fournir l’horodatage manquant d’un geste récupéré du même essai, si le numéro, la face et le sens concordent. Si un tour manque, l’application laisse le pilote récupérer l’historique, demande un état complet après 650 ms et attend jusqu’à 1,5 s par trou. Les coups sans retard sont traités immédiatement.
+Tracube compare les états et les tours qui portent le même numéro, en tenant compte du retour de 255 à 0. Un mouvement déjà traité ne tourne jamais une seconde fois le cube. Un message direct tardif peut toutefois fournir l’horodatage manquant d’un geste récupéré du même essai, si le numéro, la face et le sens concordent. Les coups en ordre sont traités immédiatement. Si un tour manque, Tracube laisse 45 ms au message direct pour arriver avant d’utiliser une preuve par les facettes. Une preuve reçue ensuite est exploitée dès son arrivée. Sans preuve, le site demande un état à 90 ms puis à 550 ms, après le seuil de 500 ms du pilote pour consulter son historique. La limite de 1,5 s sert uniquement à déclarer une perte non résolue.
+
+Si la position est à un quart de tour de l’objectif et que le flux se tait, Tracube demande une lecture après 120 ms pour détecter une fin silencieuse. Ailleurs, après trois tours en 220 ms ou moins, une pause de 540 ms déclenche une seule vérification du pilote. Un nouveau coup annule la lecture prévue. Ces délais logiciels excluent le transport Bluetooth et la charge du navigateur. Le gyroscope actualise seulement la vue 3D.
 
 En dehors du calibrage, un seul quart de tour manquant peut être reconstitué si un état complet et les tours suivants connus le déterminent sans ambiguïté. Ce tour est marqué comme récupéré, sans horodatage du cube inventé. Un coup récupéré entre le départ et la fin ne suffit pas à invalider la mesure. Le replay reste accessible. Si l’ordre des arrivées a dû être corrigé, le JSON conserve l’heure initiale dans `receivedAt`.
 

@@ -64,7 +64,7 @@ it("corrects one slip and rejects stale or invalid routes after further slips", 
   expect(apply(d.route, d.state)).toBe(target);
   send(d, ["L"]);
   const old = d.plan!;
-  expect(old.delay).toBe(1500);
+  expect(old.delay).toBe(350);
   send(d, ["D"]);
   const current = d.plan!;
   expect(current).not.toBe(old);

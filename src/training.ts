@@ -160,7 +160,7 @@ export class Drill {
       return;
     }
     if (this.plan) {
-      this.replan(1500);
+      this.replan(this.source === "gan" ? 350 : 1500);
       return;
     }
     this.feedback = correct
@@ -169,7 +169,7 @@ export class Drill {
         ? "direction"
         : "face";
     this.mistakes = correct ? 0 : this.mistakes + 1;
-    if (this.mistakes >= 2) this.replan(1500);
+    if (this.mistakes >= 2) this.replan(this.source === "gan" ? 350 : 1500);
   }
   startCalibration() {
     if (
@@ -245,6 +245,12 @@ export class Drill {
     this.result = timedAttempt({ ...this.result, moves: updated.slice() });
     return this.result;
   }
+  atGoal(state: string) {
+    return this.task.family === "OLL"
+      ? oriented(state)
+      : state === solved ||
+          (this.auf && this.task.family === "PLL" && aufStates.includes(state));
+  }
   feed(event: Move) {
     if (!this.synced) return;
     if (this.serial === event.serial) return;
@@ -283,11 +289,7 @@ export class Drill {
     }
     this.moves.push(event);
     const auf = this.auf && this.task.family === "PLL";
-    if (
-      this.task.family === "OLL"
-        ? oriented(this.state)
-        : this.state === solved || (auf && aufStates.includes(this.state))
-    ) {
+    if (this.atGoal(this.state)) {
       return this.finish(
         this.task.family !== "3×3" &&
           this.strict &&

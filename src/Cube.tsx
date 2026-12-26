@@ -1,4 +1,4 @@
-import { useId, useState, useRef } from "react";
+import { useId, useState, useRef, useSyncExternalStore } from "react";
 import { down, faces, normals, right, type Vec } from "./cube";
 
 const colors = [
@@ -10,17 +10,35 @@ const colors = [
   "#3577ff",
 ];
 const identity = [0, 0, 0, 1];
+// Only the live cube subscribes to orientation. The rest of the app,
+// including the history and case picker, does not render for each gyro frame.
+export class Orientation {
+  private q = identity;
+  private listeners = new Set<() => void>();
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  };
+  read = () => this.q;
+  set(q = identity) {
+    this.q = q;
+    this.listeners.forEach((fn) => fn());
+  }
+}
+const still = new Orientation();
 export function Cube({
   state,
   label,
   front = false,
-  gyro = identity,
+  gyro = still,
   origin = identity,
 }: {
   state: string;
   label: string;
   front?: boolean;
-  gyro?: number[];
+  gyro?: Orientation;
   origin?: number[];
 }) {
   const id = useId();
@@ -28,7 +46,7 @@ export function Cube({
     front ? [0, Math.PI / 12] : [-0.68, 0.48],
   );
   const drag = useRef<number[]>([]);
-  const [a, b, c, d] = gyro,
+  const [a, b, c, d] = useSyncExternalStore(gyro.subscribe, gyro.read),
     [i, j, k, l] = origin;
   const x = a * l - d * i - b * k + c * j,
     y = b * l - d * j - c * i + a * k,
