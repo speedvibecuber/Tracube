@@ -255,16 +255,20 @@ function App() {
     ];
     return { manual, series };
   }, [all, lang]);
-  const [submitted, setSubmitted] = useState<Attempt>();
-  function save(a: Attempt) {
-    if (a.source !== "sim" && a.status === "ok" && !a.assisted) setSubmitted(a);
-    void attempts
-      .add(a)
-      .catch(() =>
-        notify(t("Échec de la sauvegarde locale", "Local save failed")),
-      );
+  const [submitted, setSubmitted] = useState<string>();
+  const [savingEntry, setSavingEntry] = useState(false);
+  async function save(a: Attempt) {
+    try {
+      await attempts.add(a);
+      if (a.source !== "sim" && a.status === "ok" && !a.assisted)
+        setSubmitted(a.id);
+      return true;
+    } catch {
+      notify(t("Échec de la sauvegarde locale", "Local save failed"));
+      return false;
+    }
   }
-  function manualSave(ms: number, source: "entry" | "keyboard") {
+  async function manualSave(ms: number, source: "entry" | "keyboard") {
     const a: Attempt = {
       id: crypto.randomUUID(),
       date: Date.now(),
@@ -277,8 +281,19 @@ function App() {
       status: "ok",
       clock: "manual",
     };
-    show(a);
-    save(a);
+    // The live clock stops immediately. For typed entries, confirmation
+    // must mean the write has finished, even if the user reloads right away.
+    if (source === "keyboard") {
+      show(a);
+      void save(a);
+    } else {
+      setSavingEntry(true);
+      const saved = await save(a);
+      setSavingEntry(false);
+      if (!saved) return;
+      show(a);
+      open((current) => (current === "entry" ? null : current));
+    }
     shuffle(scramble());
   }
   const trained = page === 1;
@@ -296,7 +311,6 @@ function App() {
       ),
     ({ id, clock, ms, moves }) => {
       const patch = { clock, ms, moves };
-      setSubmitted((prev) => (prev?.id === id ? { ...prev, ...patch } : prev));
       select((prev) => (prev?.id === id ? { ...prev, ...patch } : prev));
       void attempts
         .update(id, patch)
@@ -628,8 +642,9 @@ function App() {
   );
   const [record, celebrate] = useState("");
   useEffect(() => {
-    if (!submitted || !stored || !eligible(submitted)) return;
-    const a = submitted;
+    if (!submitted) return;
+    const a = all.find((row) => row.id === submitted);
+    if (!a || !eligible(a)) return;
     const previous = all.filter(
       (b) =>
         b.id !== a.id &&
@@ -645,7 +660,7 @@ function App() {
     if (isFinite(pb) && Math.floor(time(a) / 10) < Math.floor(pb / 10))
       celebrate(a.id);
     setSubmitted(undefined);
-  }, [submitted, all, stored]);
+  }, [submitted, all]);
   useEffect(() => {
     if (!record) return;
     const id = setTimeout(() => celebrate(""), 2600);
@@ -1382,9 +1397,8 @@ function App() {
                       new FormData(e.currentTarget).get("seconds"),
                     ).replace(",", "."),
                   ) * 1000;
-                if (ms > 0 && ms < 86400000) {
-                  manualSave(Math.round(ms), "entry");
-                  open(null);
+                if (!savingEntry && ms > 0 && ms < 86400000) {
+                  void manualSave(Math.round(ms), "entry");
                 }
               }}
             >
@@ -1399,7 +1413,10 @@ function App() {
                   placeholder="21.45"
                 />
               </label>
-              <button className="primary">{t("Enregistrer", "Save")}</button>
+              <button className="primary" disabled={savingEntry}>
+                {t("Enregistrer", "Save")}
+              </button>
+              {notice && <small role="alert">{notice}</small>}
             </form>
           )}
           {modal === "profile" && (
@@ -1544,7 +1561,11 @@ function App() {
                       onClick={async () => {
                         const a = { ...selected, penalty: p };
                         await attempts.update(a.id, { penalty: p });
-                        select(a);
+                        select((current) =>
+                          current?.id === a.id
+                            ? { ...current, penalty: p }
+                            : current,
+                        );
                         if (a.id === last?.id) show(a);
                       }}
                     >
