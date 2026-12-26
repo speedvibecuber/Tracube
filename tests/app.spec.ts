@@ -757,6 +757,8 @@ test("GAN i4 times fast algorithms on the hardware clock and corrects late times
   await p.getByLabel("Curseur").fill(String(pll.length));
   await expect(p.locator(".replay .row").first()).toContainText("0.91");
   await p.keyboard.press("Escape");
+  // The final readout must survive any remaining frames of the live timer.
+  await expect(p.locator(".readout")).toHaveText("0.91");
   await click(p, "Travailler ce cas");
   const last = burst.length - 1;
   await send([...setup, ...burst.slice(0, last), recovered(last)]);

@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -95,21 +96,23 @@ type Modal =
 
 function Clock({ start, value }: { start?: number; value: number }) {
   const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (start === undefined) return;
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (start === undefined || !node) return;
+    // A queued frame belongs only to the live span. It must never write
+    // over the measured result when React switches to the stopped clock.
     let frame = 0;
-    function tick() {
-      if (ref.current)
-        ref.current.textContent = format(performance.now() - start!);
+    const tick = () => {
+      node.textContent = format(performance.now() - start);
       frame = requestAnimationFrame(tick);
-    }
+    };
     tick();
     return () => cancelAnimationFrame(frame);
   }, [start]);
-  return (
-    <span key={String(start)} ref={ref}>
-      {format(value)}
-    </span>
+  return start === undefined ? (
+    <span key="result">{format(value)}</span>
+  ) : (
+    <span key="live" ref={ref} />
   );
 }
 
