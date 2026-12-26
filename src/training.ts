@@ -1,3 +1,4 @@
+import { timedAttempt, compareClocks, type MeasuredClock } from "./timing";
 import { findCase, oriented, type Task } from "./catalog";
 import { Calibration } from "./calibration";
 import {
@@ -15,6 +16,7 @@ export type Move = {
   move: string;
   at: number;
   receivedAt?: number;
+  driverMs?: number | null;
   serial: number;
   cubeMs: number | null;
   recovered: boolean;
@@ -34,7 +36,7 @@ export type Attempt = {
   preparation?: Move[];
   preparedFrom?: string;
   reaction?: number;
-  clock: "reception" | "manual";
+  clock: MeasuredClock | "manual";
   sensorFaces?: string;
   strict?: boolean;
   auf?: boolean;
@@ -207,6 +209,42 @@ export class Drill {
       else if (this.readyAt !== undefined) this.readyAt = now;
     }
   }
+  private logicalMove(move: string) {
+    if (!this.sensorFaces) return move;
+    return faces[this.sensorFaces.indexOf(move[0])] + move.slice(1);
+  }
+  // A real MOVE may arrive after the history or a snapshot has already
+  // supplied its turn. Enrich that exact turn without rotating twice.
+  acceptLateStamp(event: Move) {
+    if (
+      !this.synced ||
+      event.recovered ||
+      event.cubeMs == null ||
+      !Number.isFinite(event.cubeMs) ||
+      event.cubeMs < 0
+    )
+      return;
+    const last = this.moves.at(-1);
+    if (!last || this.serial !== last.serial) return;
+    const distance = (last.serial - event.serial + 256) % 256;
+    if (distance > 127) return;
+    const index = this.moves.length - 1 - distance;
+    const m = this.moves[index];
+    if (
+      !m?.recovered ||
+      m.cubeMs != null ||
+      m.serial !== event.serial ||
+      m.move !== this.logicalMove(event.move)
+    )
+      return;
+    const updated = this.moves.slice();
+    updated[index] = { ...m, cubeMs: event.cubeMs };
+    if (compareClocks(updated).kind === "invalid") return;
+    this.moves = updated;
+    if (!this.result) return;
+    this.result = timedAttempt({ ...this.result, moves: updated.slice() });
+    return this.result;
+  }
   feed(event: Move) {
     if (!this.synced) return;
     if (this.serial === event.serial) return;
@@ -231,8 +269,7 @@ export class Drill {
     }
     this.sensorState = turn(this.sensorState, event.move);
     if (this.sensorFaces) {
-      const logical = faces[this.sensorFaces.indexOf(event.move[0])];
-      event = { ...event, move: logical + event.move.slice(1) };
+      event = { ...event, move: this.logicalMove(event.move) };
     }
     this.state = turn(this.state, event.move);
     if (this.paused) {
@@ -293,8 +330,8 @@ export class Drill {
       preparation: this.preparation.slice(),
       preparedFrom: this.preparedFrom,
     };
-    this.result = result;
-    return result;
+    this.result = timedAttempt(result);
+    return this.result;
   }
   repeat(now: number, task: Task = this.task) {
     this.movedWhilePaused = false;

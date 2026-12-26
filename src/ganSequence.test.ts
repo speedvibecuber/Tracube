@@ -17,7 +17,8 @@ function fixture(serial = 0) {
   const save = vi.fn(),
     lost = vi.fn(),
     request = vi.fn();
-  const stream = new GanSequence(d, save, lost, request, vi.fn());
+  const correct = vi.fn();
+  const stream = new GanSequence(d, save, lost, request, vi.fn(), correct);
   function move(serial: number, move: string, recovered = false) {
     stream.receive({
       kind: "turn",
@@ -39,7 +40,7 @@ function fixture(serial = 0) {
       move(d.serial! + 1, step);
     }
   }
-  return { d, stream, save, lost, request, move, state, run };
+  return { d, stream, save, lost, request, move, state, run, correct };
 }
 
 it("keeps a burst in sensor order despite old, duplicate and early notifications across 255/0", () => {
@@ -70,7 +71,7 @@ it("ignores an unchanged state at rollover, without swallowing the next real mov
   expect(d.synced).toBe(true);
 });
 
-it("accepts a delayed driver history burst, saves once and excludes recovered execution from records", () => {
+it("saves once and excludes an unstamped first move in a driver history burst", () => {
   const { d, move, state, run, request, save, lost } = fixture();
   run(setup);
   const first = d.serial! + 1;
@@ -168,7 +169,7 @@ it("recovers a single hole from a later state and a known suffix, without counti
   expect(eligible(d.result!)).toBe(false);
 });
 
-it("keeps a complete reordered PLL in the replay but protects records when timing boundaries are uncertain", () => {
+it("keeps the hardware duration even when Bluetooth reorders the first or last pair", () => {
   for (const swapped of [0, 4, pll.length - 2]) {
     const { d, run, move } = fixture();
     run([...setup, ...pll.slice(0, swapped)]);
@@ -179,6 +180,61 @@ it("keeps a complete reordered PLL in the replay but protects records when timin
     run(pll.slice(swapped + 2));
     expect(d.result?.moves.map((m) => m.move)).toEqual(pll);
     expect(d.result?.status).toBe("ok");
-    expect(eligible(d.result!)).toBe(swapped === 4);
+    expect(d.result).toMatchObject({
+      clock: "cube",
+      ms: (pll.length - 1) * 50,
+    });
+    expect(eligible(d.result!)).toBe(true);
   }
+});
+
+it("excludes the recovery wait from a PLL with a hole between two timestamped ends", () => {
+  const { d, run, move, state, save } = fixture();
+  run([...setup, ...pll.slice(0, 5)]);
+  const missing = d.serial! + 1;
+  state(missing, turn(d.sensorState, pll[5]));
+  move(missing + 1, pll[6]);
+  vi.advanceTimersByTime(1500);
+  run(pll.slice(7));
+  expect(d.result!.moves[5]).toMatchObject({ cubeMs: null, recovered: true });
+  expect(d.result!.moves.at(-1)!.at - d.result!.moves[0].at).toBeGreaterThan(
+    1500,
+  );
+  expect(d.result).toMatchObject({ clock: "cube", ms: 650, status: "ok" });
+  expect(eligible(d.result!)).toBe(true);
+  expect(save).toHaveBeenCalledOnce();
+});
+it("repairs a late finish timestamp exactly once without applying the turn again", () => {
+  const { d, run, move, state, save, correct } = fixture();
+  run([...setup, ...pll.slice(0, -1)]);
+  const last = d.serial! + 1;
+  state(last, solved);
+  vi.advanceTimersByTime(1500);
+  expect(d.result!.clock).toBe("unavailable");
+  expect(eligible(d.result!)).toBe(false);
+  const id = d.result!.id;
+  move(last, "B");
+  expect(correct).not.toHaveBeenCalled();
+  move(last, pll.at(-1)!);
+  move(last, pll.at(-1)!);
+  expect(correct).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ id, clock: "cube", ms: 650 }),
+  );
+  expect(save).toHaveBeenCalledOnce();
+  expect(d.result!.moves).toHaveLength(pll.length);
+  expect(d.state).toBe(solved);
+  expect(eligible(d.result!)).toBe(true);
+});
+it("can repair a recovered first move while a solve is still in progress", () => {
+  const { d, run, move, save, correct } = fixture();
+  run(setup);
+  const first = d.serial! + 1;
+  move(first, pll[0], true);
+  run(pll.slice(1, 6));
+  move(first, pll[0]);
+  run(pll.slice(6));
+  expect(d.result).toMatchObject({ clock: "cube", ms: 650 });
+  expect(eligible(d.result!)).toBe(true);
+  expect(save).toHaveBeenCalledOnce();
+  expect(correct).not.toHaveBeenCalled();
 });

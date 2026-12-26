@@ -1,21 +1,20 @@
+import { measureGan } from "./timing";
+export { compareClocks } from "./timing";
 import type { Attempt } from "./training";
 export function time(a: Attempt) {
   return a.penalty === "DNF"
     ? Infinity
     : a.ms + (a.penalty === "+2" ? 2000 : 0);
 }
-// An out-of-order pair at either edge can shorten the measured interval.
-// Interior reordering alone does not affect the start or finish.
 export function timingIssue(a: Attempt) {
-  if (a.moves.some((m) => m.recovered)) return "recovered";
-  if (
-    a.source === "gan" &&
-    (a.moves[0]?.receivedAt !== undefined ||
-      a.moves[1]?.receivedAt !== undefined ||
-      a.moves.at(-1)?.receivedAt !== undefined ||
-      a.ms <= 0)
-  )
-    return "boundary";
+  if (a.source !== "gan") return;
+  if (a.ms > 0 && measureGan(a.moves).clock !== "unavailable") return;
+  const first = a.moves[0],
+    last = a.moves.at(-1);
+  if (first?.recovered && last?.recovered) return "both";
+  if (first?.recovered) return "start";
+  if (last?.recovered) return "end";
+  return "boundary";
 }
 export function eligible(a: Attempt) {
   return (
@@ -36,26 +35,4 @@ export function average(attempts: Attempt[], n: 5 | 12) {
         (n - 2),
     ) * 10
   );
-}
-
-// Compare intervals only. Neither clock has a shared epoch with the other.
-export function compareClocks(moves: Attempt["moves"]) {
-  if (moves.some((m) => m.recovered)) return { kind: "recovered" } as const;
-  const first = moves[0]?.cubeMs;
-  if (moves.length < 2 || first == null) return { kind: "missing" } as const;
-  let previous = first;
-  let maxOffset = 0;
-  for (const m of moves.slice(1)) {
-    if (m.cubeMs == null) return { kind: "missing" } as const;
-    if (
-      !Number.isFinite(m.cubeMs) ||
-      !Number.isFinite(previous) ||
-      m.cubeMs <= previous
-    )
-      return { kind: "invalid" } as const;
-    const offset = m.cubeMs - first - (m.at - moves[0].at);
-    maxOffset = Math.max(maxOffset, Math.abs(offset));
-    previous = m.cubeMs;
-  }
-  return { kind: "comparable", cubeMs: previous - first, maxOffset } as const;
 }

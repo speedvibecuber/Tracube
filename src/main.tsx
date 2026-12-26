@@ -52,6 +52,7 @@ import { Guide } from "./Guide";
 import { Cube } from "./Cube";
 import { CalibrationGuide } from "./CalibrationGuide";
 import { format } from "./timer";
+import { timedAttempt } from "./timing";
 import { time, average, eligible, timingIssue } from "./analysis";
 import { attempts, backup, restore } from "./storage";
 import type { Attempt } from "./training";
@@ -195,8 +196,10 @@ function App() {
   const study = findCase(caseId);
   const free = useMemo(() => freeTask(mix), [mix]);
   const choice = page === 0 || caseId === freeId ? free : study;
-  const all =
-    useLiveQuery(() => attempts.orderBy("date").reverse().toArray()) ?? [];
+  const stored = useLiveQuery(() =>
+    attempts.orderBy("date").reverse().toArray(),
+  );
+  const all = useMemo(() => stored?.map(timedAttempt) ?? [], [stored]);
   const { manual, series } = useMemo(() => {
     const manual = all.filter(
       (a) => a.source === "entry" || a.source === "keyboard",
@@ -240,15 +243,27 @@ function App() {
     shuffle(scramble());
   }
   const trained = page === 1;
-  const device = useDrill(save, trained, (timed) =>
-    notify(
-      timed
-        ? t(
-            "Relecture automatique du cube · Essai interrompu hors records",
-            "Reading the cube again · Interrupted attempt excluded",
-          )
-        : t("Relecture automatique du cube…", "Reading the cube again…"),
-    ),
+  const device = useDrill(
+    save,
+    trained,
+    (timed) =>
+      notify(
+        timed
+          ? t(
+              "Relecture automatique du cube · Essai interrompu hors records",
+              "Reading the cube again · Interrupted attempt excluded",
+            )
+          : t("Relecture automatique du cube…", "Reading the cube again…"),
+      ),
+    ({ id, clock, ms, moves }) => {
+      const patch = { clock, ms, moves };
+      select((prev) => (prev?.id === id ? { ...prev, ...patch } : prev));
+      void attempts
+        .update(id, patch)
+        .catch(() =>
+          notify(t("Échec de la sauvegarde locale", "Local save failed")),
+        );
+    },
   );
   const { d, info, message } = device;
   const timer = useTimer(!!modal || page !== 0, delay, key, (ms) =>
@@ -503,6 +518,11 @@ function App() {
         (a) => a.source === d?.source && (a.caseId ?? defaultId) === task.id,
       )
     : manual;
+  function resultTime(a: Attempt) {
+    return a.clock === "unavailable" && a.penalty !== "DNF"
+      ? "—"
+      : format(time(a));
+  }
   function history(list: Attempt[]) {
     return list.length ? (
       <div className="history">
@@ -510,7 +530,7 @@ function App() {
           <button key={a.id} onClick={() => detail(a)}>
             <span>#{list.length - i}</span>
             <b>
-              {format(time(a))}
+              {resultTime(a)}
               {a.penalty === "+2" ? " +" : ""}
             </b>
             <small>
@@ -663,16 +683,23 @@ function App() {
   );
   function timingNotice(a: Attempt) {
     const issue = timingIssue(a);
-    if (issue === "recovered")
+    if (issue === "start")
       return t(
-        "Coup récupéré · Temps estimé hors records",
-        "Recovered move · Estimated time excluded from records",
+        "Départ non horodaté · Hors records",
+        "Start timestamp missing · Excluded from records",
       );
-    if (issue === "boundary")
+    if (issue === "end")
       return t(
-        "Chronométrage incertain · Hors records",
-        "Uncertain timing · Excluded from records",
+        "Fin non horodatée · Hors records",
+        "Finish timestamp missing · Excluded from records",
       );
+    if (issue)
+      return t(
+        "Durée non vérifiable · Hors records",
+        "Unverified duration · Excluded from records",
+      );
+    if (a.clock === "cube") return t("Temps du cube", "Cube time");
+    if (a.source === "gan") return t("Temps à réception", "Reception time");
   }
   const review = (a: Attempt) => (
     <div className="choices">
@@ -988,16 +1015,27 @@ function App() {
                       </small>
                     )}
                     <div className="readout">
-                      <Clock
-                        start={solving ? d.moves[0].at : undefined}
-                        value={d.result?.ms ?? 0}
-                      />
+                      {d.result?.clock === "unavailable" ? (
+                        "—"
+                      ) : (
+                        <Clock
+                          start={
+                            solving
+                              ? Math.min(
+                                  d.moves[0].driverMs ?? d.moves[0].at,
+                                  d.moves[0].at,
+                                )
+                              : undefined
+                          }
+                          value={d.result?.ms ?? 0}
+                        />
+                      )}
                     </div>
                   </>
                 )}
                 {d.result ? (
                   <>
-                    {timingNotice(d.result) && (
+                    {d.source === "gan" && (
                       <small role="status">{timingNotice(d.result)}</small>
                     )}
                     {review(d.result)}
@@ -1068,8 +1106,8 @@ function App() {
                           "Simulation excluded from statistics",
                         )
                       : t(
-                          "Temps à réception · Latence Bluetooth possible · Blanc en haut, vert devant",
-                          "Reception time · Bluetooth latency possible · White up, green front",
+                          "Blanc en haut, vert devant",
+                          "White up, green front",
                         )}
                   </small>
                 )}
@@ -1254,7 +1292,7 @@ function App() {
           {modal === "detail" && selected && (
             <>
               <div className="row">
-                <h2>{format(time(selected))}</h2>
+                <h2>{resultTime(selected)}</h2>
                 <span>
                   {selected.caseId && selected.caseId + " · "}
                   {sources[selected.source]} · {statuses[selected.status]}
@@ -1266,8 +1304,11 @@ function App() {
                   <Replay attempt={selected} t={t} />
                   <small>
                     {t("Réaction estimée", "Estimated reaction")}{" "}
-                    {format(selected.reaction ?? 0)} s · {selected.moves.length}{" "}
-                    {t("mouvements", "moves")} ·{" "}
+                    {selected.reaction === undefined ||
+                    selected.moves[0].recovered
+                      ? "—"
+                      : format(selected.reaction) + " s"}{" "}
+                    · {selected.moves.length} {t("mouvements", "moves")} ·{" "}
                     {timingNotice(selected) ??
                       t("Temps à réception", "Reception time")}
                   </small>
@@ -1287,7 +1328,7 @@ function App() {
                       className={selected.penalty === p ? "chosen" : ""}
                       onClick={async () => {
                         const a = { ...selected, penalty: p };
-                        await attempts.put(a);
+                        await attempts.update(a.id, { penalty: p });
                         select(a);
                         if (a.id === last?.id) show(a);
                       }}
@@ -1407,7 +1448,9 @@ function App() {
                   className="border"
                   onClick={() => {
                     const url = URL.createObjectURL(
-                      new Blob([backup(all)], { type: "application/json" }),
+                      new Blob([backup(stored ?? [])], {
+                        type: "application/json",
+                      }),
                     );
                     const a = document.createElement("a");
                     a.href = url;

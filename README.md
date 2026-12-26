@@ -18,12 +18,18 @@ Avec Node.js 24 et npm, exécuter `npm ci`, puis `npm run dev`. Ouvrir l’URL a
 - **Entraînement** — Choisir le simulateur ou un GAN expérimental. Sélectionner un exercice et suivre le guide de préparation. Le premier mouvement après « Prêt » lance le chrono. Le dernier mouvement qui valide l’objectif l’arrête. Le délai avant le premier mouvement estime la réaction. Il est exclu du temps.
 - **GAN i4** — Sélectionner le cube une seule fois dans Chrome. L’adresse est détectée automatiquement lorsque les annonces Bluetooth sont accessibles. En cas d’indisponibilité, la saisie de secours peut être mémorisée localement après lecture du cube. Voir [la connexion sans saisie](GAN.md#connexion-sans-saisie).
 - **Calibrage facultatif** — Le repère standard permet de commencer directement. Si les faces ne correspondent pas au rendu, choisir **Calibrer les faces** sous le cube résolu. En cas d’erreur, annuler le geste indiqué pour continuer. Tenir le GAN i4 face verte devant soi avec un peu de blanc visible en haut. Effectuer un quart de tour puis son inverse sur chacune des six faces. La séquence ne compte ni dans le mélange ni dans les temps. Pour essayer sans cube, choisir **Entraînement → Simulateur → Calibrer les faces**. Voir le [protocole de test](GAN.md#protocole-gan-i4).
-- **Mouvements rapides** — La réception ordonnée tolère les états décalés et les doublons. Les temps avec un coup récupéré pendant l’exécution ou des bornes de chronométrage incertaines restent hors records. Voir le [test des rafales sur le i4](GAN.md#mouvements-rapides).
+- **Mouvements rapides** — La réception ordonnée tolère les états décalés et les doublons. Le temps final utilise en priorité les horodatages du premier et du dernier coup sur le GAN. Récupérer un coup au milieu de l’algorithme ne pénalise plus la durée. Si le départ ou la fin reste impossible à mesurer, un tiret remplace la durée et l’essai reste hors records. Voir le [test des rafales sur le i4](GAN.md#mouvements-rapides).
 - **Simulateur** — Utiliser U, R, F, D, L et B, avec Maj pour un mouvement inverse. Deux quarts de tour dans le même sens valent un demi-tour. Les boutons à l’écran permettent aussi de saisir les mouvements. Une fois le cube résolu, choisir « Revoir » ou appuyer sur Entrée pour répéter.
 - **Bibliothèque** — Choisir une des 21 PLL ou 57 OLL, examiner la solution pas à pas ou en lecture automatique à 0,5×, 1× ou 2× et lancer « Travailler ce cas ». L’étoile enregistre le cas dans les favoris du navigateur.
-- **Progression** — Les temps manuels et les exercices GAN sont séparés. Les simulations, les tentatives interrompues, les séquences refusées, les mouvements récupérés et les essais assistés restent hors des statistiques réelles. Un DNF compte dans la fenêtre. La meilleure et la pire valeur sont retirées des moyennes d’entraînement Ao5 et Ao12.
+- **Progression** — Les temps manuels et les exercices GAN sont séparés. Les simulations, les tentatives interrompues, les séquences refusées, les durées non vérifiables et les essais assistés restent hors des statistiques réelles. Un DNF compte dans la fenêtre. La meilleure et la pire valeur sont retirées des moyennes d’entraînement Ao5 et Ao12.
 
 Les mélanges du chrono comportent 20 mouvements aléatoires sans répétition d’axe consécutive. Ils sont réservés à l’entraînement. Les mélanges officiels relèvent de la phase 3.
+
+### Temps du cube
+
+Pendant l’exécution, le chrono est indicatif. Une fois la cible atteinte, **Temps du cube** indique que la mesure provient de l’horloge du GAN. **Temps à réception** indique que Tracube a utilisé les deux horodatages de réception directe du pilote ou, à défaut, ceux du navigateur. Les deux bornes utilisent toujours la même horloge.
+
+**Revoir** permet de comparer les durées et de consulter le nombre de coups récupérés. Un horodatage reçu tardivement pour le même geste peut compléter l’essai sans le dupliquer. Les anciens essais GAN sont recalculés à la lecture quand leurs données le permettent. Les enregistrements d’origine et leur export sont conservés. Voir les [règles de chronométrage](GAN.md#horloges-et-coupures).
 
 ### Mélange intelligent
 

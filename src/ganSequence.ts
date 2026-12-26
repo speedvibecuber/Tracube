@@ -27,6 +27,7 @@ export class GanSequence {
     private lost: (reason: Loss) => void,
     private requestState: () => void,
     private refresh: () => void,
+    private correctTiming?: (attempt: Attempt) => void,
   ) {}
 
   close() {
@@ -59,6 +60,11 @@ export class GanSequence {
       d.serial = packet.kind === "turn" ? (serial + 255) % 256 : serial;
     }
     const distance = (serial - d.serial + 256) % 256;
+    if (packet.kind === "turn" && (distance === 0 || distance > 127)) {
+      const corrected = d.acceptLateStamp(packet.event);
+      if (corrected) this.correctTiming?.(corrected);
+      return;
+    }
     if (distance > 127) return;
     if (distance === 0) {
       if (packet.kind === "state" && packet.state !== d.sensorState)

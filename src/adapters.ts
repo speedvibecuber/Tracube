@@ -42,6 +42,7 @@ export function normalize(e: GanCubeEvent): SensorEvent {
           at: performance.now(),
           serial: e.serial % 256,
           cubeMs: e.cubeTimestamp,
+          driverMs: e.localTimestamp,
           recovered: e.localTimestamp === null,
         },
       };

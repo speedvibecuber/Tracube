@@ -18,6 +18,7 @@ export function useDrill(
   save: (a: Attempt) => void,
   active: boolean,
   onLoss: (timed: boolean) => void,
+  correctTiming: (attempt: Attempt) => void,
 ) {
   const current = useRef<Drill | null>(null);
   const sequence = useRef<GanSequence | null>(null);
@@ -28,6 +29,7 @@ export function useDrill(
   const [help, setHelp] = useState<PairingHelp | null>(null);
   const readTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [info, setInfo] = useState<Info>({});
+  const gyroFrame = useRef<number>(0);
   const [gyro, setGyro] = useState<number[]>();
   const [origin, center] = useState<number[]>();
   const [connecting, busy] = useState(false);
@@ -58,6 +60,8 @@ export function useDrill(
     }
   }, [active, live, live?.synced]);
   function stopSequence() {
+    cancelAnimationFrame(gyroFrame.current);
+    gyroFrame.current = 0;
     clearTimeout(readTimeout.current);
     sequence.current?.close();
     sequence.current = null;
@@ -95,9 +99,15 @@ export function useDrill(
     switch (e.kind) {
       case "gyro":
         latestGyro.current = e.q;
-        if (!d.calibration && !d.paused) {
-          center((previous) => previous ?? e.q);
-          setGyro(e.q);
+        // Coalesce only the camera updates. Every MOVE still gets its own
+        // timestamp and is processed immediately, even in a hidden tab.
+        if (!d.calibration && !d.paused && !gyroFrame.current) {
+          gyroFrame.current = requestAnimationFrame(() => {
+            gyroFrame.current = 0;
+            if (d !== current.current || d.calibration || d.paused) return;
+            center((previous) => previous ?? e.q);
+            setGyro(latestGyro.current);
+          });
         }
         return;
       case "info":
@@ -216,6 +226,7 @@ export function useDrill(
         void adapter.current?.requestState?.().catch(() => {});
       },
       refresh,
+      correctTiming,
     );
     setMessage(null);
     refresh();

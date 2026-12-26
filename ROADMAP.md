@@ -31,11 +31,13 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Conserver la liaison pendant la navigation et les changements de cas. Recommencer avec Échap et signaler les erreurs en mode strict.
 - [ ] [Valider la détection et la continuité de la séance sur le GAN i4 physique](GAN.md#connexion-sans-saisie).
 - [ ] [Tester le mélange intelligent sur le GAN i4](GAN.md#mélange-intelligent) et relever le firmware. Seul ce modèle fait partie des essais matériels en cours.
+- [x] Chronométrer les rafales sur l’horloge du cube, préserver les temps fiables malgré les coups intermédiaires récupérés et compléter les horodatages tardifs sans doubler les essais.
+- [x] Vérifier la cohérence du résultat, du replay, de l’historique et des statistiques après une rafale simulée et un rechargement.
 - [ ] Valider sur le i4 le recentrage, la reprise après coupure et la fidélité des horloges avec une mesure indépendante.
 
 ### Recette logicielle
 
-40 tests Vitest et 19 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+49 tests Vitest et 20 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 

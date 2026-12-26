@@ -1,17 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Play, Pause, ChevronLeft, ChevronRight } from "lucide-react";
 import { apply } from "./cube";
 import { Cube } from "./Cube";
 import type { Attempt } from "./training";
 import { format } from "./timer";
-import { compareClocks } from "./analysis";
+import { compareClocks, receptionMs, replayTimes } from "./timing";
 export type Translate = (fr: string, en: string) => string;
 function ClockReport({ attempt, t }: { attempt: Attempt; t: Translate }) {
   const report = compareClocks(attempt.moves);
+  const reception = receptionMs(attempt.moves);
+  const recovered = attempt.moves.filter((m) => m.recovered).length;
   return (
     <small>
-      {t("Durée à réception", "Reception duration")} · {Math.round(attempt.ms)}{" "}
-      ms
+      {t("Durée à réception", "Reception duration")} ·{" "}
+      {reception > 0 ? Math.round(reception) + " ms" : "—"}
       <br />
       {report.kind === "comparable" ? (
         <>
@@ -23,11 +25,17 @@ function ClockReport({ attempt, t }: { attempt: Attempt; t: Translate }) {
         t("Horloge du cube incohérente", "Inconsistent cube clock")
       ) : report.kind === "recovered" ? (
         t(
-          "Comparaison indisponible après récupération",
-          "Clock comparison unavailable after recovery",
+          "Horodatage du cube manquant au départ ou à la fin",
+          "Missing first or last cube timestamp",
         )
       ) : (
         t("Horodatages du cube incomplets", "Incomplete cube timestamps")
+      )}
+      {recovered > 0 && (
+        <>
+          <br />
+          {t("Coups récupérés", "Recovered moves")} · {recovered}
+        </>
       )}
       {attempt.sensorFaces && (
         <>
@@ -42,19 +50,20 @@ function ClockReport({ attempt, t }: { attempt: Attempt; t: Translate }) {
 
 export function Replay({ attempt, t }: { attempt: Attempt; t: Translate }) {
   const { moves, initial } = attempt;
+  const offsets = useMemo(() => replayTimes(attempt), [attempt]);
   const [pos, seek] = useState(0),
     [speed, rate] = useState(1),
     [playing, play] = useState(false);
   const end = pos === moves.length;
   useEffect(() => {
     if (!playing || end) return;
-    const interval = pos ? moves[pos].at - moves[pos - 1].at : 0;
+    const interval = pos ? offsets[pos] - offsets[pos - 1] : 0;
     const handle = setTimeout(() => {
       seek(pos + 1);
       if (pos + 1 === moves.length) play(false);
     }, interval / speed);
     return () => clearTimeout(handle);
-  }, [pos, speed, playing, moves, end]);
+  }, [pos, speed, playing, moves, end, offsets]);
   const go = (i: number) => {
     play(false);
     seek(i);
@@ -71,7 +80,9 @@ export function Replay({ attempt, t }: { attempt: Attempt; t: Translate }) {
       <div className="row">
         {pos} / {moves.length}
         <strong>{moves[pos - 1]?.move}</strong>
-        {format(pos ? moves[pos - 1].at - moves[0].at : 0)}
+        {attempt.clock === "unavailable"
+          ? "—"
+          : format(pos ? offsets[pos - 1] : 0)}
       </div>
       <input
         aria-label={t("Curseur", "Seek")}

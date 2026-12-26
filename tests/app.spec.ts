@@ -618,7 +618,10 @@ async function pairedCube(p: Page, advertises = true) {
    if(value!=="01:02:03:04:05:06")throw Error("No address");
    let serial=0, next;
    window.turns=seq=>seq.forEach(move=>{
-     if(move.length===54)next({type:"FACELETS",serial,facelets:move});
+     if(typeof move==="object"){
+       if(move.serial==null) serial++;
+       next({type:"MOVE",serial,...move});
+     } else if(move.length===54)next({type:"FACELETS",serial,facelets:move});
      else next({type:"MOVE",serial:++serial,move,cubeTimestamp:serial*100,localTimestamp:serial*100});
    });
    return {deviceName:"GAN i4", events$:{subscribe(observer){next=observer.next;return {unsubscribe(){next=null}}}},
@@ -631,10 +634,17 @@ async function pairedCube(p: Page, advertises = true) {
   );
   await p.goto("./#training");
   await click(p, "Connecter un GAN");
-  return (moves: string[]) =>
+  type Item =
+    | string
+    | {
+        move: string;
+        serial?: number;
+        cubeTimestamp: number | null;
+        localTimestamp: number | null;
+      };
+  return (moves: Item[]) =>
     p.evaluate(
-      (seq) =>
-        (window as unknown as { turns: (s: string[]) => void }).turns(seq),
+      (seq) => (window as unknown as { turns: (s: Item[]) => void }).turns(seq),
       moves,
     );
 }
@@ -717,4 +727,50 @@ test.describe("Remembering a GAN", () => {
     await click(p, "Connecter un GAN");
     await expect(address).toBeVisible();
   });
+});
+
+test("GAN i4 times fast algorithms on the hardware clock and corrects late timestamps in place", async ({
+  page: p,
+}) => {
+  const send = await pairedCube(p);
+  await expect(p.locator(".guided")).toBeVisible();
+  const burst = pll.map((move, i) => ({
+    move,
+    localTimestamp: i * 70 + 3000,
+    cubeTimestamp: 90000 + i * 70,
+  }));
+  const recovered = (i: number) => ({
+    move: pll[i],
+    localTimestamp: null,
+    cubeTimestamp: null,
+  });
+  await send([...setup, ...burst.slice(0, 4)]);
+  // Driver history releases missing moves in a batch, after a delay.
+  await p.waitForTimeout(1050);
+  await send([recovered(4), recovered(5), ...burst.slice(6)]);
+  await expect(p.locator(".readout")).toHaveText("0.91");
+  await expect(p.locator(".guide")).toContainText("Temps du cube");
+  await expect(p.locator(".guide")).not.toContainText("hors records");
+  await click(p, "Revoir");
+  await expect(p.locator(".replay")).toContainText("Horloge du cube · 910 ms");
+  await expect(p.locator(".replay")).toContainText("Coups récupérés · 2");
+  await p.getByLabel("Curseur").fill(String(pll.length));
+  await expect(p.locator(".replay .row").first()).toContainText("0.91");
+  await p.keyboard.press("Escape");
+  await click(p, "Travailler ce cas");
+  const last = burst.length - 1;
+  await send([...setup, ...burst.slice(0, last), recovered(last)]);
+  await expect(p.locator(".readout")).toHaveText("—");
+  await expect(p.locator(".guide")).toContainText("Fin non horodatée");
+  await p.getByRole("link", { name: "Progression" }).click();
+  await expect(p.locator("article").last().locator(".count")).toHaveText("1");
+  await p.getByRole("link", { name: "Entraînement" }).click();
+  const delayed = { ...burst[last], serial: 2 * (setup.length + pll.length) };
+  await send([delayed, delayed]);
+  await expect(p.locator(".readout")).toHaveText("0.91");
+  await expect(p.getByTitle("Historique")).toContainText("2 temps");
+  await p.getByRole("link", { name: "Progression" }).click();
+  await expect(p.locator("article").last().locator(".count")).toHaveText("2");
+  await p.reload();
+  await expect(p.locator(".history b")).toHaveText(["0.91", "0.91"]);
 });

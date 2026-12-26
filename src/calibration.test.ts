@@ -148,8 +148,12 @@ it("compares clock intervals independently of epoch and flags unusable timestamp
     );
   }
   expect(compareClocks([{ ...moves[0], recovered: true }, moves[1]]).kind).toBe(
-    "recovered",
+    "comparable",
   );
+  expect(
+    compareClocks([{ ...moves[0], recovered: true, cubeMs: null }, moves[1]])
+      .kind,
+  ).toBe("recovered");
 });
 
 it("warns about a strict deviation without rejecting the first half of a double turn", () => {
