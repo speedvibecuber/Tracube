@@ -39,13 +39,17 @@ Le prochain tour apparaît en surbrillance. Une erreur de face ou de sens entra�
 
 ### Bibliothèque OLL et PLL
 
-Chaque cas propose une solution en tours de faces dans le repère fixe du GAN. En mode objectif, une OLL exige la face supérieure orientée avec les deux premiers étages intacts. Une PLL exige le cube résolu, avec AUF optionnel. En mode strict, suivre l’algorithme affiché. Révéler la solution avant l’exécution classe l’essai comme assisté. Les statistiques GAN sont distinctes pour chaque cas et pour la session libre.
+Les solutions utilisent les tours de faces dans le repère fixe du GAN. En mode objectif, une OLL exige la face supérieure orientée avec les deux premiers étages intacts. Une PLL exige le cube résolu, avec AUF optionnel. En mode strict, suivre l’algorithme affiché. Révéler la solution avant l’exécution classe l’essai comme assisté. Les statistiques GAN sont distinctes pour chaque cas, chaque variante sélectionnée et la session libre. En mode objectif le groupe indique la variante choisie, même si les gestes effectués diffèrent.
+
+- **Direct** affiche l’algorithme de référence.
+- **Deux temps** montre les arêtes puis les coins en OLL, les coins puis les arêtes en PLL. La lecture marque une pause entre les deux étapes. Cliquer sur une étape pour revoir son état initial, ou sur Lecture pour poursuivre. La mention « déjà fait » signale une étape inutile. En entraînement, les deux étapes forment un seul essai. Le choix reste actif en passant au cas suivant.
+- **+** enregistre une variante personnelle pour le cas affiché. Lui donner un nom unique et saisir au plus 80 tours séparés par des espaces, par exemple la solution PLL T ci-dessous. Tracube vérifie la séquence depuis le diagramme affiché. En PLL, inclure l’ajustement final jusqu’au cube résolu. En OLL, s’arrêter à l’orientation complète. Les rotations et les tranches ne sont pas prises en charge. La suppression d’une variante conserve les essais et la possibilité de les rejouer.
 
 Pendant un essai, **Échap** ou **Recommencer** relance la préparation sans couper la liaison. L’essai interrompu reste hors records. En mode strict, un écart est signalé dès le coup fautif. Le GAN reste connecté pendant les passages dans les autres rubriques. Les tours faits hors entraînement actualisent la position sans lancer le chrono. **Bluetooth → Déconnecter** termine la séance.
 
 **Entrée** répète la même cible. **Maj + Entrée** passe au cas suivant de la famille ou crée un nouveau mélange libre. Le sélecteur permet aussi de changer de cas sans déconnecter le cube.
 
-Le solveur et les séquences sont adaptés de [mogbang/tracube](https://github.com/mogbang/tracube), fichiers `packages/core/src/route-solver.ts` et `packages/core/src/cfop.ts` ([licence MIT](KHUBE-LICENSE.txt)). Les séquences ont été converties en tours de faces et vérifiées en simulation. La couverture actuelle se limite à une solution par cas. Les variantes et les fingertricks restent à documenter.
+Le solveur et les séquences sont adaptés de [mogbang/tracube](https://github.com/mogbang/tracube), fichiers `packages/core/src/route-solver.ts` et `packages/core/src/cfop.ts` ([licence MIT](KHUBE-LICENSE.txt)). Les séquences ont été converties en tours de faces et vérifiées en simulation. Les solutions en deux temps sont composées localement à partir des OLL 44, 45 et 21 à 27, des PLL T, Y, Ua, Ub, H et Z, et des ajustements U nécessaires. Les fingertricks restent à vérifier.
 
 ### PLL T
 
@@ -78,7 +82,7 @@ La base locale est `/tracube/`. En CI, `PAGES_BASE` reprend la casse du dépôt,
 
 ## Transférer ses temps
 
-IndexedDB est isolé par origine. Dans **Réglages → Sauvegarder**, enregistrer le fichier JSON depuis localhost. Ouvrir le site Pages, puis **Réglages → Importer** et sélectionner le fichier. Le transfert inverse suit les mêmes étapes. La sauvegarde contient toutes les tentatives, y compris les séquences, pénalités et simulations. Les préférences d’affichage restent propres au navigateur. Les identifiants déjà présents sont ignorés et un fichier invalide est refusé. Ne jamais déposer les sauvegardes dans le dépôt.
+IndexedDB est isolé par origine. Dans **Réglages → Sauvegarder**, enregistrer le fichier JSON depuis localhost. Ouvrir le site Pages, puis **Réglages → Importer** et sélectionner le fichier. Le transfert inverse suit les mêmes étapes. La sauvegarde contient toutes les tentatives, y compris les séquences, pénalités et simulations, ainsi que les variantes personnelles. Si deux variantes du même cas portent le même nom avec des solutions différentes, l’import est annulé intégralement. Les préférences d’affichage restent propres au navigateur. Les identifiants déjà présents sont ignorés et un fichier invalide est refusé. Ne jamais déposer les sauvegardes dans le dépôt.
 
 ## Organisation
 

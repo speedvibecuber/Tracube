@@ -29,6 +29,8 @@ export type Attempt = {
   penalty: "ok" | "+2" | "DNF";
   scramble: string[];
   caseId?: string;
+  variant?: Task["variant"];
+  personal?: Task["personal"];
   initial: string;
   moves: Move[];
   status: "ok" | "strict" | "lost" | "disconnect" | "cancel";
@@ -50,7 +52,9 @@ function matches(
   partial = false,
 ) {
   let index = 0;
-  for (const step of expected) {
+  for (const [i, step] of expected.entries()) {
+    if (auf && step[0] === "U" && expected.slice(i).every((m) => m[0] === "U"))
+      break;
     if (index === seq.length) return partial;
     const m = seq[index++];
     if (m === step) continue;
@@ -317,6 +321,8 @@ export class Drill {
       date: Date.now(),
       source: this.source,
       caseId: this.task.id,
+      variant: this.task.variant,
+      personal: this.task.personal,
       scramble: this.task.scramble,
       initial: this.task.target,
       moves: this.moves.slice(),

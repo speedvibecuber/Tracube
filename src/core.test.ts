@@ -14,7 +14,7 @@ import {
 import { Timer, format } from "./timer";
 import { average, eligible } from "./analysis";
 import { Drill, type Attempt } from "./training";
-import { attempts, backup, restore } from "./storage";
+import { attempts, backup, restore, variants } from "./storage";
 import { normalize, Simulator } from "./adapters";
 
 const create = (strict = false, auf = false) => new Drill("gan", strict, auf);
@@ -208,4 +208,32 @@ it("computes Ao12 with a penalty and ignores missing or invalid data", () => {
   expect(
     average([...list.slice(0, 11), { ...row, status: "lost" }], 12),
   ).toBeUndefined();
+});
+
+it("round-trips variants atomically, rejects conflicting names and still reads v1", async () => {
+  const entry = { caseId: "PLL T", name: "Inverse", moves: inverse(pll) };
+  const payload = backup([], [entry]);
+  await restore(payload);
+  await restore(payload);
+  expect(await variants.toArray()).toEqual([entry]);
+  await expect(
+    restore(
+      backup(
+        [],
+        [
+          { ...entry, name: "New" },
+          { ...entry, moves: pll },
+        ],
+      ),
+    ),
+  ).rejects.toThrow();
+  expect(await variants.toArray()).toEqual([entry]);
+  await expect(
+    restore(backup([], [{ ...entry, name: "wrong", moves: ["R"] }])),
+  ).rejects.toThrow();
+  expect(
+    await restore(
+      JSON.stringify({ version: 1, format: "tracube", attempts: [] }),
+    ),
+  ).toBe(0);
 });

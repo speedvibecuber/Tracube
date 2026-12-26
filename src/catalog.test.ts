@@ -1,3 +1,4 @@
+import { firstLookDone, twoLook, personalVariant } from "./variants";
 import { Drill } from "./training";
 import { it, expect } from "vitest";
 import { catalog, oriented, firstLayers, findCase } from "./catalog";
@@ -126,3 +127,31 @@ it("accepts a different OLL permutation with intact lower layers, and replans th
   expect(d.preparedFrom).toBe(target);
   expect(d.moves).toHaveLength(0);
 }, 30000);
+
+it("validates both looks of all 78 cases with real quarter turns", () => {
+  for (const base of catalog) {
+    const task = twoLook(base.id);
+    const middle = apply(task.solution.slice(0, task.split), task.target);
+    expect(firstLayers(middle), task.id).toBe(true);
+    expect(firstLookDone(task, middle), task.id).toBe(true);
+    for (const auf of [false, true]) {
+      const d = new Drill("gan", true, auf, task);
+      send(d, task.scramble);
+      send(d, task.solution);
+      expect(
+        d.result?.status,
+        task.id + " " + auf + " " + task.solution.join(" "),
+      ).toBe("ok");
+    }
+  }
+});
+it("checks a custom sequence against the case, including an early goal", () => {
+  const base = findCase("PLL T");
+  const check = (moves: string[]) =>
+    personalVariant({ caseId: base.id, moves, name: "Reverse" });
+  expect(check(inverse(base.solution))?.target).toBe(base.target);
+  expect(check([...base.solution, "R", "R'"])).toBeUndefined();
+  expect(check(["x", ...base.solution])).toBeUndefined();
+  expect(check(["R", "U"])).toBeUndefined();
+  expect(check([])).toBeUndefined();
+});

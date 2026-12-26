@@ -140,7 +140,9 @@ export function useDrill(
           }
           confirm(e.serial, e.state);
         } else sequence.current?.receive(e);
-        break;
+        // Confirmation, recovery and loss already refresh when they change
+        // the drill. Routine identical snapshots require no render.
+        return;
       case "turn":
         if (!d.synced) return;
         if (d.source === "gan") {

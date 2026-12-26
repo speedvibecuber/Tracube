@@ -1,3 +1,4 @@
+import { twoLook } from "../src/variants";
 import { test, expect, type Page } from "@playwright/test";
 import { inverse, setup, pll, solved, apply } from "../src/cube";
 import { findCase } from "../src/catalog";
@@ -806,4 +807,75 @@ test("GAN silent finish uses a single early snapshot and remains correctable", a
   ]);
   await expect(p.locator(".readout")).toHaveText("1.30");
   await expect(p.getByTitle("Historique")).toContainText("1 temps");
+});
+
+test("two-look pauses at the verified intermediate state and follows the next case", async ({
+  page: p,
+}) => {
+  await p.goto("./#library");
+  await click(p, "OLL 57");
+  await click(p, "OLL 1");
+  await click(p, "Deux temps");
+  const task = twoLook("OLL 1");
+  expect(task.split).toBeGreaterThan(0);
+  expect(task.split).toBeLessThan(task.solution.length);
+  const step = p.getByLabel("Étape");
+  await click(p, "2 · Coins");
+  await expect(step).toHaveValue(String(task.split));
+  await click(p, "Précédent");
+  await click(p, "Lecture");
+  await expect(
+    p.getByRole("button", { name: "Lecture", exact: true }),
+  ).toBeVisible();
+  await expect(step).toHaveValue(String(task.split));
+  await click(p, "Travailler ce cas");
+  await p.getByLabel("Séquence stricte").check();
+  await click(p, "Simulateur");
+  await turns(p, [...task.scramble, ...task.solution]);
+  await expect(p.getByText("Validé")).toBeVisible();
+  await p.keyboard.press("Shift+Enter");
+  await expect(p.getByLabel("Exercice")).toHaveValue("OLL 2");
+  await expect(p.locator(".mode")).toContainText("Deux temps");
+});
+
+test("personal GAN variant stays separate and replayable after deletion", async ({
+  page: p,
+}) => {
+  const send = await pairedCube(p);
+  await expect(p.locator(".guided")).toBeVisible();
+  await send([...setup, ...pll]);
+  await expect(p.getByText("Validé")).toBeVisible();
+  await p.getByRole("link", { name: "Bibliothèque" }).click();
+  await click(p, "Ajouter une variante");
+  await p.getByLabel("Nom", { exact: true }).fill("Inverse");
+  const alg = p.locator("textarea");
+  await alg.fill("M2 U");
+  await click(p, "Vérifier et enregistrer");
+  await expect(p.getByRole("alert")).toContainText("non vérifiables");
+  await alg.fill("R U");
+  await click(p, "Vérifier et enregistrer");
+  await expect(p.getByRole("alert")).toContainText("dernier coup");
+  await alg.fill(inverse(pll).join(" "));
+  await click(p, "Vérifier et enregistrer");
+  await expect(p.getByLabel("Mes variantes")).toHaveValue("Inverse");
+  await click(p, "Travailler ce cas");
+  await send([...setup, ...inverse(pll)]);
+  await expect(p.getByText("Validé")).toBeVisible();
+  await p.getByRole("link", { name: "Progression" }).click();
+  await expect(p.locator("article .count")).toHaveText(["0", "1", "1"]);
+  expect(await p.evaluate(() => Reflect.get(window, "selections"))).toBe(1);
+  await p.goto("./#library");
+  await p.reload();
+  await p.getByLabel("Mes variantes").selectOption("Inverse");
+  await click(p, "Supprimer la variante");
+  await click(p, "Supprimer");
+  await expect(p.getByLabel("Mes variantes")).toHaveCount(0);
+  await p.getByRole("link", { name: "Progression" }).click();
+  await p
+    .locator("article")
+    .filter({ hasText: "Inverse" })
+    .locator(".history button")
+    .click();
+  await click(p, "Travailler ce cas");
+  await expect(p.locator(".start")).toContainText("Inverse");
 });

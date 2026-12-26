@@ -295,3 +295,17 @@ it("asks the driver to flush a silent burst only once and cancels on close", () 
     expect(request).toHaveBeenCalledTimes(close ? 0 : 1);
   }
 });
+
+it("checks a silent end of setup and never starts timing from the snapshot", () => {
+  const { run, d, request, state } = fixture();
+  run(setup.slice(0, -1));
+  vi.advanceTimersByTime(120);
+  expect(request).toHaveBeenCalledOnce();
+  expect(d.readyAt).toBeUndefined();
+  state(d.serial! + 1, apply(setup));
+  vi.advanceTimersByTime(45);
+  expect(d.readyAt).toBeDefined();
+  expect(d.moves).toHaveLength(0);
+  run(pll);
+  expect(d.result?.ms).toBe(650);
+});

@@ -91,7 +91,29 @@ export class GanSequence {
   // Read once near the finish, never poll continuously during a pause.
   private checkFinish() {
     const d = this.drill;
-    if (!d.moves.length || d.paused || d.result) return;
+    if (d.paused || d.result || d.calibration) return;
+    if (!d.moves.length) {
+      // The final setup turn can go missing, too. Never arm on a guess.
+      if (
+        d.readyAt === undefined &&
+        !d.plan &&
+        d.route.length === 1 &&
+        !d.route[0].endsWith("2")
+      ) {
+        const task = d.task;
+        this.idle = setTimeout(() => {
+          if (
+            !d.paused &&
+            !d.calibration &&
+            d.task === task &&
+            d.readyAt === undefined &&
+            !this.slots.size
+          )
+            this.requestState();
+        }, 120);
+      }
+      return;
+    }
     this.idle = setTimeout(() => {
       if (d.paused || d.result || !d.moves.length || this.slots.size) return;
       if (quarterTurns.some((m) => d.atGoal(turn(d.state, m)))) {

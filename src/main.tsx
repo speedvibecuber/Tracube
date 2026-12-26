@@ -47,6 +47,7 @@ import {
   catalog,
   type Task,
 } from "./catalog";
+import { variantKey, variantLabel, personalVariant, twoLook } from "./variants";
 import { Library } from "./Library";
 import { PairingPanel } from "./PairingHelp";
 import { Guide } from "./Guide";
@@ -55,7 +56,7 @@ import { CalibrationGuide } from "./CalibrationGuide";
 import { format } from "./timer";
 import { timedAttempt } from "./timing";
 import { time, average, eligible, timingIssue } from "./analysis";
-import { attempts, backup, restore } from "./storage";
+import { attempts, backup, restore, variants } from "./storage";
 import type { Attempt } from "./training";
 import { useDrill } from "./useDrill";
 import { useTimer } from "./useTimer";
@@ -195,10 +196,11 @@ function App() {
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
-  const [caseId, setCaseId] = useState(defaultId);
-  const study = findCase(caseId);
+  const [selection, setSelection] = useState<Task>(() => findCase());
+  const study = selection.id === freeId ? findCase() : selection;
+  const personal = useLiveQuery(() => variants.toArray());
   const free = useMemo(() => freeTask(mix), [mix]);
-  const choice = page === 0 || caseId === freeId ? free : study;
+  const choice = page === 0 || selection.id === freeId ? free : study;
   const stored = useLiveQuery(() =>
     attempts.orderBy("date").reverse().toArray(),
   );
@@ -210,14 +212,26 @@ function App() {
     const groups = new Map<string, Attempt[]>();
     for (const a of all) {
       if (a.source !== "gan" || !eligible(a)) continue;
-      const id = a.caseId ?? defaultId;
+      const id = (a.caseId ?? defaultId) + "|" + variantKey(a);
       if (!groups.has(id)) groups.set(id, []);
       groups.get(id)!.push(a);
     }
     if (!groups.size) groups.set(defaultId, []);
     const series = [
-      { label: "3×3 · " + (lang === "fr" ? "Manuel" : "Manual"), list: manual },
-      ...Array.from(groups, ([id, list]) => ({ label: id + " · GAN", list })),
+      {
+        key: "manual",
+        label: "3×3 · " + (lang === "fr" ? "Manuel" : "Manual"),
+        list: manual,
+      },
+      ...Array.from(groups, ([key, list]) => {
+        const a = list[0];
+        const id = a?.caseId ?? defaultId;
+        return {
+          key,
+          label: id + (a?.variant ? " · " + variantLabel(a, t) : "") + " · GAN",
+          list,
+        };
+      }),
     ];
     return { manual, series };
   }, [all, lang]);
@@ -341,13 +355,13 @@ function App() {
   }
   const task = d?.task ?? choice;
   function simulation(item = choice) {
-    setCaseId(item.id);
+    setSelection(item);
     device.simulate(strict, auf, item);
     go(1);
     hint(false);
   }
   async function connect() {
-    setCaseId(choice.id);
+    setSelection(choice);
     await device.connect(strict, auf, choice);
   }
   function smartScramble() {
@@ -356,19 +370,24 @@ function App() {
     go(1);
   }
   function changeCase(item: Task) {
-    setCaseId(item.id);
+    setSelection(item);
     if (item.family === freeId) shuffle(item.scramble);
     if (d?.synced) device.repeat(item);
     else if (d) d.task = item;
     hint(false);
     open(null);
   }
+  function inMode(item: Task) {
+    return task.variant === "two-look" ? twoLook(item.id) : item;
+  }
   function nextCase() {
     if (task.family === freeId) changeCase(freeTask(scramble()));
     else {
       const group = catalog.filter((c) => c.family === task.family);
       changeCase(
-        group[(group.findIndex((c) => c.id === task.id) + 1) % group.length],
+        inMode(
+          group[(group.findIndex((c) => c.id === task.id) + 1) % group.length],
+        ),
       );
     }
   }
@@ -382,7 +401,7 @@ function App() {
           changeCase(
             e.target.value === freeId
               ? freeTask(mix)
-              : findCase(e.target.value),
+              : inMode(findCase(e.target.value)),
           );
           e.target.blur();
         }}
@@ -415,7 +434,11 @@ function App() {
     const item =
       a.caseId === freeId || a.source === "keyboard" || a.source === "entry"
         ? freeTask(a.scramble)
-        : findCase(a.caseId);
+        : a.personal
+          ? personalVariant(a.personal)!
+          : a.variant === "two-look"
+            ? twoLook(a.caseId ?? defaultId)
+            : findCase(a.caseId);
     if (d?.result?.id === a.id && d.synced) repeat();
     else if (!d && a.source === "sim") simulation(item);
     else changeCase(item);
@@ -516,11 +539,16 @@ function App() {
       />
     );
   }
-  const rows = trained
-    ? all.filter(
-        (a) => a.source === d?.source && (a.caseId ?? defaultId) === task.id,
-      )
-    : manual;
+  const rows = useMemo(() => {
+    if (!trained) return manual;
+    const key = variantKey(task);
+    return all.filter(
+      (a) =>
+        a.source === d?.source &&
+        (a.caseId ?? defaultId) === task.id &&
+        variantKey(a) === key,
+    );
+  }, [trained, manual, all, d?.source, task]);
   function resultTime(a: Attempt) {
     return a.clock === "unavailable" && a.penalty !== "DNF"
       ? "—"
@@ -538,6 +566,7 @@ function App() {
             </b>
             <small>
               {a.caseId && a.caseId !== defaultId ? a.caseId + " · " : ""}
+              {a.variant && variantLabel(a, t) + " · "}
               {a.assisted
                 ? t("Assisté", "Assisted")
                 : a.status === "ok"
@@ -648,7 +677,7 @@ function App() {
   ) : (
     <>
       <p>
-        {task.id} ·{" "}
+        {task.id} · {task.variant && variantLabel(task, t) + " · "}
         {t(
           "Blanc en haut, vert devant. Vous pouvez partir d’un cube déjà mélangé.",
           "White up, green front. You can start with a scrambled cube.",
@@ -953,7 +982,8 @@ function App() {
             <div className="exercise">
               <h1 className="mode">
                 <Box />
-                {solving || d.calibration ? task.id : picker()} <i />
+                {solving || d.calibration ? task.id : picker()}{" "}
+                {task.variant && "· " + variantLabel(task, t)} <i />
                 {sources[d.source]}
                 {task.family !== freeId &&
                   " · " +
@@ -1147,7 +1177,8 @@ function App() {
       {page === 2 && (
         <Library
           task={study}
-          select={(item) => setCaseId(item.id)}
+          select={setSelection}
+          personal={personal ?? []}
           t={t}
           attempts={all}
           start={() => {
@@ -1159,8 +1190,8 @@ function App() {
       {page === 3 && (
         <main className="sub">
           <h1>{labels[3]}</h1>
-          {series.map(({ label, list }) => (
-            <article key={label}>
+          {series.map(({ key, label, list }) => (
+            <article key={key}>
               <div className="row">
                 <h3>
                   {label}
@@ -1298,6 +1329,7 @@ function App() {
                 <h2>{resultTime(selected)}</h2>
                 <span>
                   {selected.caseId && selected.caseId + " · "}
+                  {selected.variant && variantLabel(selected, t) + " · "}
                   {sources[selected.source]} · {statuses[selected.status]}
                 </span>
               </div>
@@ -1449,9 +1481,10 @@ function App() {
               <div className="choices">
                 <button
                   className="border"
+                  disabled={!stored || !personal}
                   onClick={() => {
                     const url = URL.createObjectURL(
-                      new Blob([backup(stored ?? [])], {
+                      new Blob([backup(stored ?? [], personal)], {
                         type: "application/json",
                       }),
                     );
@@ -1480,8 +1513,16 @@ function App() {
                         notify(
                           t("Essais importés", "Imported attempts") + " · " + n,
                         );
-                      } catch {
-                        notify(t("Fichier invalide", "Invalid file"));
+                      } catch (error) {
+                        notify(
+                          error instanceof Error &&
+                            error.message === "Variant conflict"
+                            ? t(
+                                "Import annulé · Une variante de ce nom a une autre solution.",
+                                "Import cancelled · A variant with this name has a different solution.",
+                              )
+                            : t("Fichier invalide", "Invalid file"),
+                        );
                       }
                       open(null);
                     }}

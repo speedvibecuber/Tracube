@@ -1138,3 +1138,63 @@ form {
   width: 220px;
   text-align: center;
 }
+
+.variantPicker,
+.lookSteps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.variantPicker {
+  padding: 4px;
+  background: var(--shade);
+  border-radius: 12px;
+}
+.variantPicker select {
+  font-size: 13px;
+  padding: 6px;
+  max-width: 145px;
+}
+.variantPicker svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.variantInput {
+  flex-direction: column;
+  align-items: stretch;
+}
+.variantInput textarea {
+  resize: vertical;
+  color: var(--ink);
+  background: var(--shade);
+  border: 1px solid var(--dim);
+  border-radius: 10px;
+  font: 500 16px/1.6 Mono;
+  padding: 10px;
+}
+.algPart {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.algPart[data-muted="true"] {
+  color: var(--muted);
+}
+.caseDetail .alg {
+  max-height: 17svh;
+  overflow-y: auto;
+}
+.caseDetail .alg button {
+  flex-shrink: 0;
+}
+.caseDetail:has(.lookSteps) {
+  gap: 1.25svh;
+}
+.caseDetail:has(.lookSteps) .cube {
+  height: min(23svh, 260px);
+}

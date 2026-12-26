@@ -27,7 +27,13 @@ export function Guide({
       </small>
     );
   if (d.readyAt !== undefined)
-    return <div className="alg">{d.task.solution.join(" ")}</div>;
+    return (
+      <div className="alg">
+        {d.task.solution
+          .map((m, i) => (i && i === d.task.split ? "· " + m : m))
+          .join(" ")}
+      </div>
+    );
   const moves = d.route;
   return (
     <div className="guideSpace">

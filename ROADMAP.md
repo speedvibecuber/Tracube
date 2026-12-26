@@ -38,14 +38,16 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 
 ### Recette logicielle
 
-53 tests Vitest et 21 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+57 tests Vitest et 23 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 
 - [x] Intégrer [21 PLL et 57 OLL](README.md#bibliothèque-oll-et-pll), avec un algorithme par cas, un diagramme, des favoris et une vue 3D pas à pas et la lecture à vitesse réglable.
 - [x] Vérifier les 78 préparations, les solutions strictes et l’unicité des motifs à un ajustement de la face supérieure près.
 - [x] Accepter une OLL avec les deux premiers étages intacts, passer au cas suivant depuis la position réelle et isoler les statistiques par cas.
-- [ ] Ajouter les variantes, les cas personnels, les algorithmes en deux temps et les fingertricks vérifiés.
+- [x] Proposer les deux temps sur les 57 OLL et 21 PLL, vérifier chaque étape et tester le mode strict avec et sans AUF.
+- [x] Ajouter des variantes personnelles vérifiées sur les cas existants, conserver les séquences dans les replays et les sauvegardes et séparer les statistiques par variante.
+- [ ] Créer des cas et des groupes personnels indépendants du catalogue et documenter les fingertricks vérifiés.
 - [ ] Compléter la croix, X-Cross, F2L, COLL, Winter Variation et ZBLL. Organiser les révisions et suivre la maîtrise.
 - [ ] Reconstruire les phases et identifier les pauses sur une résolution complète. Tester X-Cross et saut PLL.
 - [ ] Coaching ciblé, comparaison des replays, objectifs et programme quotidien.

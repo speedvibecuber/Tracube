@@ -8,7 +8,9 @@ import {
   Star,
 } from "lucide-react";
 import { apply, faces } from "./cube";
-import { catalog, type Task } from "./catalog";
+import { variantKey, twoLook } from "./variants";
+import { VariantPicker } from "./VariantPicker";
+import { catalog, type Task, type Personal } from "./catalog";
 import { Cube } from "./Cube";
 import type { Translate } from "./Replay";
 import type { Attempt } from "./training";
@@ -70,12 +72,14 @@ export function Library({
   start,
   t,
   attempts,
+  personal,
 }: {
   task: Task;
   select: (task: Task) => void;
   start: () => void;
   t: Translate;
   attempts: Attempt[];
+  personal: Personal[];
 }) {
   const [step, seek] = useState(0);
   const [playing, play] = useState(false);
@@ -85,10 +89,10 @@ export function Library({
     if (!playing) return;
     const timer = setTimeout(() => {
       seek(step + 1);
-      if (step + 1 === end) play(false);
+      if (step + 1 === end || step + 1 === task.split) play(false);
     }, 750 / speed);
     return () => clearTimeout(timer);
-  }, [step, end, playing, speed]);
+  }, [step, end, playing, speed, task.split]);
   const [stars, setStars] = useState<string[]>(() => {
     try {
       const ids = JSON.parse(localStorage.getItem("tracube.favorites") ?? "[]");
@@ -104,7 +108,7 @@ export function Library({
     filter === "stars" ? stars.includes(c.id) : c.family === filter,
   );
   const choose = (item: Task) => {
-    select(item);
+    select(task.variant === "two-look" ? twoLook(item.id) : item);
     go(0);
   };
   const favorite = stars.includes(task.id);
@@ -122,7 +126,10 @@ export function Library({
   const results = attempts
     .filter(
       (a) =>
-        a.source === "gan" && (a.caseId ?? "PLL T") === task.id && eligible(a),
+        a.source === "gan" &&
+        (a.caseId ?? "PLL T") === task.id &&
+        variantKey(a) === variantKey(task) &&
+        eligible(a),
     )
     .map(time)
     .filter(Number.isFinite)
@@ -135,6 +142,9 @@ export function Library({
     play(false);
     seek(Math.max(0, Math.min(n, end)));
   }
+  const edges = t("Arêtes", "Edges"),
+    corners = t("Coins", "Corners");
+  const parts = task.family === "OLL" ? [edges, corners] : [corners, edges];
   return (
     <main className="catalog">
       <section className="caseBrowser">
@@ -202,21 +212,70 @@ export function Library({
             <Star fill={favorite ? "currentColor" : "none"} />
           </button>
         </h2>
+        <VariantPicker
+          task={task}
+          personal={personal}
+          t={t}
+          choose={(item) => {
+            select(item);
+            go(0);
+          }}
+          pause={() => play(false)}
+        />
         <Cube
           key={task.id}
           label={task.id}
           state={apply(task.solution.slice(0, step), task.target)}
         />
+        {task.split !== undefined && (
+          <div className="lookSteps">
+            {parts.map((part, i) => {
+              const split = task.split!;
+              const skip = i === 0 ? split === 0 : split === end;
+              return (
+                <button
+                  key={part}
+                  disabled={skip}
+                  aria-pressed={
+                    !skip &&
+                    (i === 0 ? step < split || split === end : step >= split)
+                  }
+                  onClick={() => go(i === 0 ? 0 : split)}
+                >
+                  {i + 1} · {part}
+                  {skip ? " · " + t("déjà fait", "skipped") : ""}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="alg">
-          {task.solution.map((move, i) => (
-            <button
-              key={i}
-              className={i === step - 1 ? "chosen" : ""}
-              onClick={() => go(i + 1)}
-            >
-              {move}
-            </button>
-          ))}
+          {(task.split && task.split < end ? [0, task.split] : [0]).map(
+            (from) => (
+              <div
+                className="algPart"
+                key={from}
+                data-muted={
+                  task.split !== undefined &&
+                  task.split > 0 &&
+                  task.split < end &&
+                  step < task.split !== (from === 0)
+                }
+              >
+                {task.solution
+                  .slice(from, from === 0 && task.split ? task.split : end)
+                  .map((move, i) => (
+                    <button
+                      key={i}
+                      className={i + from === step - 1 ? "chosen" : ""}
+                      onClick={() => go(i + from + 1)}
+                    >
+                      {move}
+                    </button>
+                  ))}
+              </div>
+            ),
+          )}
         </div>
         <div className="caseSteps">
           <button

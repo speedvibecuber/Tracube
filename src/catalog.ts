@@ -1,9 +1,13 @@
 // Last-layer algorithms from mogbang/tracube (MIT, KHUBE-LICENSE.txt).
 // Regrips, slices and wide turns converted to face turns for the fixed GAN frame.
 import { apply, inverse, simplify, solved } from "./cube";
+export type Personal = { caseId: string; name: string; moves: string[] };
 export type Task = {
   id: string;
   family: "PLL" | "OLL" | "3×3";
+  variant?: "two-look" | "personal";
+  split?: number;
+  personal?: Personal;
   scramble: string[];
   solution: string[];
   target: string;
