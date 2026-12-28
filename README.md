@@ -6,13 +6,13 @@ Chronomètre 3×3 et atelier OLL et PLL pour Chrome sur ordinateur. L’applicat
 
 [Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). [Voir la vidéo Sillage (6 s)](https://speedvibecuber.github.io/Tracube/sillage.html). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
 
-La galaxie suit la souris. Les étoiles proches se déplacent davantage que la poussière lointaine et le chrono reste fixe. Le décor Sillage suit aussi le pointeur. Quand la souris quitte la fenêtre, le décor se recentre en douceur.
+**Soie** est le décor par défaut. Les plis graphite suivent la souris et se recentrent quand elle quitte la fenêtre. Les reflets restent sur les bords, le chrono reste fixe. L’accent cuivre repère les commandes actives. Les icônes de navigation se placent en bas du chrono sur les petits écrans.
 
-Maintenir le chrono ou la touche configurée suspend le mouvement. Au départ, le ciel s’assombrit et les commandes s’effacent. Les statistiques et le décor réapparaissent à l’arrêt. Une amélioration du record personnel déclenche une onde lumineuse si les animations sont actives.
+Maintenir le chrono ou la touche configurée suspend le mouvement. Au départ, le fond s’assombrit et les commandes s’effacent. Les statistiques et le décor réapparaissent à l’arrêt. Une amélioration du record personnel déclenche une onde lumineuse si les animations sont actives.
 
-Dans **Réglages → Décor**, choisir **Galaxie** ou **Sillage**. Décocher **Afficher le décor** pour un fond uni. Les animations suivent les préférences de mouvement du système par défaut. Les choix explicites **Activées** et **Désactivées** sont mémorisés. La vidéo Sillage reste accessible depuis les réglages.
+Dans **Réglages → Décor**, choisir **Soie** ou **Sillage**. Décocher **Afficher le décor** pour un fond uni. Les animations suivent les préférences de mouvement du système par défaut. Les choix explicites **Activées** et **Désactivées** sont mémorisés. La vidéo Sillage reste accessible depuis les réglages.
 
-Les boutons transparents regroupent les commandes connexes. Le reflet suit le pointeur lorsque les animations sont autorisées. Sur un appareil peu performant, les commandes gardent leur contraste sans recalculer le flou du fond.
+Lors de la mise à jour, Soie remplace Galaxie et le cuivre remplace son bleu glacier par défaut. Tracube conserve le choix de Sillage et les autres couleurs personnalisées. Le bleu glacier reste disponible dans les réglages.
 
 Ouvrir **Historique** en bas à gauche pour retrouver les essais de la session et accéder à la saisie manuelle. Dès deux résultats valides parmi les 20 derniers temps manuels, une courbe résume la tendance. Le bouton de profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
 
@@ -57,6 +57,16 @@ Pendant un essai, **Échap** ou **Recommencer** relance la préparation sans cou
 
 Le solveur et les séquences sont adaptés de [mogbang/tracube](https://github.com/mogbang/tracube), fichiers `packages/core/src/route-solver.ts` et `packages/core/src/cfop.ts` ([licence MIT](KHUBE-LICENSE.txt)). Les séquences ont été converties en tours de faces et vérifiées en simulation. Les solutions en deux temps sont composées localement à partir des OLL 44, 45 et 21 à 27, des PLL T, Y, Ua, Ub, H et Z, et des ajustements U nécessaires. Les fingertricks restent à vérifier.
 
+### Cas et groupes personnels
+
+Dans la [bibliothèque](https://speedvibecuber.github.io/Tracube/#library), choisir **Nouveau cas**, donner un nom unique et saisir une solution de 2 à 80 tours séparés par des espaces, par exemple `R U R’ U’`. Utiliser les faces U, R, F, D, L ou B, avec une apostrophe pour un tour inverse ou 2 pour un demi-tour. Le cube virtuel affiche la préparation inverse, ici `U R U' R'`. Tracube vérifie que la préparation atteint la cible et que la solution termine sur le cube résolu au dernier coup, même en décomposant les demi-tours. Les notes de doigté sont libres et ne font pas l’objet d’une vérification automatique.
+
+1. Ouvrir un cas puis choisir **Nouveau groupe**. Le cas affiché est déjà coché. Ajouter des cas personnels, des PLL et des OLL dans l’ordre souhaité. Décocher puis recocher un cas pour le placer à la fin.
+2. Enregistrer et choisir **Travailler ce groupe**. Le premier exercice correspond au cas sélectionné. **Entrée** le répète. **Cas suivant** ou **Maj + Entrée** passe au suivant et revient au début après le dernier.
+3. Cliquer sur le nom du groupe en entraînement pour quitter la série. Pour la retrouver ou la modifier, utiliser **Mes groupes** dans la bibliothèque.
+
+Modifier la solution sépare les nouvelles mesures des temps réalisés avec l’ancienne séquence. Supprimer un cas le retire de ses groupes. Les anciens essais restent consultables et rejouables avec leur solution d’origine. Supprimer un groupe conserve ses cas.
+
 ### PLL T
 
 Depuis le cube résolu, blanc en haut, vert devant.
@@ -88,15 +98,12 @@ La base locale est `/tracube/`. En CI, `PAGES_BASE` reprend la casse du dépôt,
 
 ## Transférer ses temps
 
-IndexedDB est isolé par origine. Dans **Réglages → Sauvegarder**, enregistrer le fichier JSON depuis localhost. Ouvrir le site Pages, puis **Réglages → Importer** et sélectionner le fichier. Le transfert inverse suit les mêmes étapes. La sauvegarde contient toutes les tentatives, y compris les séquences, pénalités et simulations, ainsi que les variantes personnelles. Si deux variantes du même cas portent le même nom avec des solutions différentes, l’import est annulé intégralement. Les préférences d’affichage restent propres au navigateur. Les identifiants déjà présents sont ignorés et un fichier invalide est refusé. Ne jamais déposer les sauvegardes dans le dépôt.
+IndexedDB est isolé par origine. Dans **Réglages → Sauvegarder**, enregistrer le fichier JSON depuis localhost. Ouvrir le site Pages, puis **Réglages → Importer** et sélectionner le fichier. Le transfert inverse suit les mêmes étapes. La sauvegarde contient toutes les tentatives, y compris les séquences, pénalités et simulations, ainsi que les variantes, les cas personnels, les notes de doigté et les groupes. Les anciens fichiers restent lisibles. Un conflit de nom ou de contenu pour un cas, un groupe ou une variante annule tout l’import, de même qu’un groupe qui référence un cas introuvable. Les préférences d’affichage restent propres au navigateur. Les identifiants déjà présents sont ignorés et un fichier invalide est refusé. Ne jamais déposer les sauvegardes dans le dépôt.
 
 ## Organisation
 
 Le moteur de cube, la machine d’état de l’exercice, le chrono, les adaptateurs, les calculs et Dexie sont dans des modules distincts de `src/`. Le rendu SVG projette les facettes dans l’espace et accepte une rotation à la souris. Les calculs de cette phase utilisent des permutations précalculées. Un Web Worker calcule les trajets en deux phases et réutilise ses tables entre les exercices.
 
+### Rendu de Soie
 
-### Rendu du ciel
-
-Le ciel utilise trois textures WebP précalculées. Le navigateur choisit le format portrait (1 536 × 2 944), le paysage standard (2 688 × 1 613) ou le paysage haute définition (4 480 × 2 688) selon la taille de l’écran et sa densité de pixels. Les trois restent disponibles hors ligne après installation du cache. Pour les régénérer, lancer `node scripts/sky.mjs` avec la commande `convert` d’ImageMagick disponible. Cette étape facultative est indépendante du build courant.
-
-Le composant `Galaxy` anime la rotation et la parallaxe du fond, puis les scintillements, les poussières et les étoiles filantes sur Canvas 2D. Le halo et les rayons de l’étoile principale utilisent un calque SVG indépendant. Le nombre de particules et la résolution du premier plan s’adaptent au temps de rendu. L’animation est suspendue pendant le chronométrage, dans les boîtes de dialogue et quand l’onglet est masqué. Le chrono et le traitement des mouvements GAN utilisent leurs propres horloges.
+Le composant `Silk` dessine une première image sur Canvas 2D. Un Web Worker calcule ensuite les variations de lumière jusqu’à 30 fois par seconde, avec une seule image en cours de calcul et une surface limitée à environ 510 000 pixels. La parallaxe suit le pointeur au rythme de rafraîchissement de l’écran. Le rendu animé s’arrête pendant le maintien, le chronométrage et les exercices chronométrés, ainsi que lorsque l’onglet est masqué. Le chrono et le traitement des mouvements GAN utilisent leurs propres horloges. Le décor fonctionne hors ligne sans télécharger de vidéo.

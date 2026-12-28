@@ -6,11 +6,16 @@ import {
   Play,
   Pause,
   Star,
+  Plus,
+  FolderPlus,
+  Pencil,
 } from "lucide-react";
 import { apply, faces } from "./cube";
 import { variantKey, twoLook } from "./variants";
 import { VariantPicker } from "./VariantPicker";
-import { catalog, type Task, type Personal } from "./catalog";
+import { CollectionEditor, type Editor } from "./CollectionEditor";
+import { caseName, groupTasks, type StudyGroup } from "./custom";
+import { findCase, type Task, type Personal } from "./catalog";
 import { Cube } from "./Cube";
 import type { Translate } from "./Replay";
 import type { Attempt } from "./training";
@@ -68,6 +73,8 @@ function Diagram({ task }: { task: Task }) {
 
 export function Library({
   task,
+  tasks,
+  groups,
   select,
   start,
   t,
@@ -75,8 +82,10 @@ export function Library({
   personal,
 }: {
   task: Task;
+  tasks: Task[];
+  groups: StudyGroup[];
   select: (task: Task) => void;
-  start: () => void;
+  start: (group?: StudyGroup) => void;
   t: Translate;
   attempts: Attempt[];
   personal: Personal[];
@@ -96,22 +105,42 @@ export function Library({
   const [stars, setStars] = useState<string[]>(() => {
     try {
       const ids = JSON.parse(localStorage.getItem("tracube.favorites") ?? "[]");
-      return catalog
-        .filter((c) => Array.isArray(ids) && ids.includes(c.id))
-        .map((c) => c.id);
+      return Array.isArray(ids)
+        ? ids.filter((id) => typeof id === "string")
+        : [];
     } catch {
       return [];
     }
   });
   const [filter, setFilter] = useState<string>(task.family);
-  const list = catalog.filter((c) =>
-    filter === "stars" ? stars.includes(c.id) : c.family === filter,
-  );
-  const choose = (item: Task) => {
-    select(task.variant === "two-look" ? twoLook(item.id) : item);
+  const [editor, edit] = useState<Editor>();
+  const group = groups.find((g) => g.id === filter);
+  function filtered(value: string) {
+    const collection = groups.find((g) => g.id === value);
+    return collection
+      ? groupTasks(collection, tasks)
+      : tasks.filter((c) =>
+          value === "stars" ? stars.includes(c.id) : c.family === value,
+        );
+  }
+  const list = filtered(filter);
+  function choose(item: Task) {
+    select(
+      !item.custom && task.variant === "two-look" ? twoLook(item.id) : item,
+    );
     go(0);
-  };
+  }
+  function browse(value: string) {
+    setFilter(value);
+    const first = filtered(value)[0];
+    if (first && value !== filter) choose(first);
+  }
+  function open(editor: Editor) {
+    play(false);
+    edit(editor);
+  }
   const favorite = stars.includes(task.id);
+  const archived = task.custom && !tasks.some((item) => item.id === task.id);
   const toggle = () => {
     const next = favorite
       ? stars.filter((id) => id !== task.id)
@@ -148,83 +177,159 @@ export function Library({
   return (
     <main className="catalog">
       <section className="caseBrowser">
-        <h1>{t("Bibliothèque", "Library")}</h1>
+        <div className="collectionHeading">
+          <h1>{t("Bibliothèque", "Library")}</h1>
+          <button onClick={() => open({ kind: "case" })}>
+            <Plus />
+            {t("Nouveau cas", "New case")}
+          </button>
+        </div>
         <div className="caseFilters">
-          {["PLL", "OLL", "stars"].map((value) => (
+          {["PLL", "OLL", "custom", "stars"].map((value) => (
             <button
               key={value}
               aria-pressed={value === filter}
-              onClick={() => {
-                setFilter(value);
-                const first = catalog.find((c) =>
-                  value === "stars" ? stars.includes(c.id) : c.family === value,
-                );
-                if (first && value !== filter) choose(first);
-              }}
+              onClick={() => browse(value)}
             >
               {value === "stars" ? (
                 <>
                   <Star />
                   {t("Favoris", "Favorites")}
                 </>
+              ) : value === "custom" ? (
+                t("Mes cas", "My cases")
               ) : (
                 value
               )}{" "}
-              <span>
-                {value === "stars"
-                  ? stars.length
-                  : catalog.filter((c) => c.family === value).length}
-              </span>
+              <span>{filtered(value).length}</span>
             </button>
           ))}
         </div>
-        <div key={filter} className="diagramGrid">
+        <div className="groupActions">
+          {groups.length > 0 && (
+            <select
+              aria-label={t("Mes groupes", "My groups")}
+              value={group?.id ?? ""}
+              onChange={(e) => browse(e.target.value || task.family)}
+            >
+              <option value="">{t("Mes groupes", "My groups")}</option>
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name} · {g.ids.length}
+                </option>
+              ))}
+            </select>
+          )}
+          {group && (
+            <button
+              aria-label={t("Modifier le groupe", "Edit group")}
+              onClick={() => open({ kind: "group", item: group })}
+            >
+              <Pencil />
+            </button>
+          )}
+          <button
+            aria-label={t("Nouveau groupe", "New group")}
+            title={t("Nouveau groupe", "New group")}
+            onClick={() =>
+              open({
+                kind: "group",
+                initial: tasks.some((c) => c.id === task.id)
+                  ? task.id
+                  : undefined,
+              })
+            }
+          >
+            <FolderPlus />
+            <span>{t("Nouveau groupe", "New group")}</span>
+          </button>
+        </div>
+        <div
+          key={filter}
+          className="diagramGrid"
+          data-custom={list.some((item) => item.custom)}
+        >
           {list.map((item) => (
             <button
-              aria-label={item.id}
+              aria-label={caseName(item)}
               key={item.id}
               aria-pressed={task.id === item.id}
               onClick={() => choose(item)}
             >
               <Diagram task={item} />
-              {item.id}
+              <span title={caseName(item)}>{caseName(item)}</span>
               {stars.includes(item.id) && <Star />}
             </button>
           ))}
         </div>
         {!list.length && (
           <p>
-            {t(
-              "Utilisez l’étoile d’un cas pour le retrouver ici.",
-              "Star a case to find it here.",
-            )}
+            {filter === "custom"
+              ? t(
+                  "Créez un cas à partir de sa solution.",
+                  "Create a case from its solution.",
+                )
+              : group
+                ? t(
+                    "Modifiez ce groupe pour y ajouter des cas.",
+                    "Edit this group to add cases.",
+                  )
+                : t(
+                    "Utilisez l’étoile d’un cas pour le retrouver ici.",
+                    "Star a case to find it here.",
+                  )}
           </p>
         )}
       </section>
       <section className="caseDetail">
         <h2>
-          {task.id}
+          {caseName(task)}
           <button
             aria-label={t("Favori", "Favorite")}
+            disabled={archived}
             aria-pressed={favorite}
             onClick={toggle}
           >
             <Star fill={favorite ? "currentColor" : "none"} />
           </button>
         </h2>
-        <VariantPicker
-          task={task}
-          personal={personal}
-          t={t}
-          choose={(item) => {
-            select(item);
-            go(0);
-          }}
-          pause={() => play(false)}
-        />
+        {task.custom ? (
+          <div className="myCase">
+            {archived ? (
+              <small>
+                {t(
+                  "Ancien essai · cas supprimé",
+                  "Past attempt · deleted case",
+                )}
+              </small>
+            ) : (
+              <button onClick={() => open({ kind: "case", item: task.custom })}>
+                <Pencil />
+                {t("Modifier le cas", "Edit case")}
+              </button>
+            )}
+            {task.custom.fingertricks && (
+              <details>
+                <summary>{t("Notes de doigté", "Fingertrick notes")}</summary>
+                <p>{task.custom.fingertricks}</p>
+              </details>
+            )}
+          </div>
+        ) : (
+          <VariantPicker
+            task={task}
+            personal={personal}
+            t={t}
+            choose={(item) => {
+              select(item);
+              go(0);
+            }}
+            pause={() => play(false)}
+          />
+        )}
         <Cube
           key={task.id}
-          label={task.id}
+          label={caseName(task)}
           state={apply(task.solution.slice(0, step), task.target)}
         />
         {task.split !== undefined && (
@@ -324,8 +429,14 @@ export function Library({
             ))}
           </select>
         </div>
-        <button className="primary" onClick={start}>
-          {t("Travailler ce cas", "Practice this case")}
+        <button
+          className="primary"
+          disabled={!!group && !list.some((item) => item.id === task.id)}
+          onClick={() => start(group)}
+        >
+          {group
+            ? t("Travailler ce groupe", "Practice this group")
+            : t("Travailler ce cas", "Practice this case")}
           <ArrowRight />
         </button>
         <small>
@@ -333,6 +444,36 @@ export function Library({
           {t("Médiane", "Median")} {median === undefined ? "—" : format(median)}
         </small>
       </section>
+      {editor && (
+        <CollectionEditor
+          editor={editor}
+          tasks={tasks}
+          t={t}
+          close={() => edit(undefined)}
+          saved={(entry) => {
+            edit(undefined);
+            if ("ids" in entry) {
+              setFilter(entry.id);
+              const first = groupTasks(entry, tasks)[0];
+              if (first) choose(first);
+            } else {
+              setFilter("custom");
+              choose(entry);
+            }
+          }}
+          removed={(id) => {
+            edit(undefined);
+            if (id === task.id) {
+              const next = stars.filter((value) => value !== id);
+              setStars(next);
+              localStorage.setItem("tracube.favorites", JSON.stringify(next));
+              const other = tasks.find((c) => c.custom && c.id !== id);
+              setFilter(other ? "custom" : "PLL");
+              choose(other ?? findCase());
+            } else setFilter(task.family);
+          }}
+        />
+      )}
     </main>
   );
 }

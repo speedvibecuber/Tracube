@@ -15,7 +15,8 @@ import {
   LibraryBig,
   ChartNoAxesCombined,
   Bluetooth,
-  Settings,
+  SlidersHorizontal,
+  UserRound,
   Trophy,
   Box,
   ChevronDown,
@@ -49,6 +50,7 @@ import {
   type Task,
 } from "./catalog";
 import { variantKey, variantLabel, personalVariant, twoLook } from "./variants";
+import { customTask, caseName, groupTasks } from "./custom";
 import { Library } from "./Library";
 import { PairingPanel } from "./PairingHelp";
 import { Guide } from "./Guide";
@@ -57,16 +59,23 @@ import { CalibrationGuide } from "./CalibrationGuide";
 import { format } from "./timer";
 import { timedAttempt } from "./timing";
 import { time, average, eligible, timingIssue } from "./analysis";
-import { attempts, backup, restore, variants } from "./storage";
+import {
+  attempts,
+  backup,
+  restore,
+  variants,
+  customCases,
+  studyGroups,
+} from "./storage";
 import type { Attempt } from "./training";
 import { useDrill } from "./useDrill";
 import { useTimer } from "./useTimer";
 import { Replay } from "./Replay";
 import { Mark, Waves, Trace } from "./Sillage";
-import { Galaxy } from "./Galaxy";
+import { Silk } from "./Silk";
 import { RecordBurst } from "./RecordBurst";
 import "./style.css";
-import "./space.css";
+import "./silk.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -77,8 +86,8 @@ function subscribeMotion(listener: () => void) {
 const defaults = {
   lang: "fr",
   theme: "dark",
-  accent: "#8ed8ff",
-  sky: "galaxy",
+  accent: "#ffa775",
+  sky: "silk",
   nickname: "",
   waves: true,
   motion: "system",
@@ -173,19 +182,6 @@ function Dialog({
   );
 }
 
-// The glass follows the pointer without routing pointer coordinates through
-// React state or the timer's animation loop.
-function reflectLight(e: React.PointerEvent<HTMLDivElement>) {
-  if (e.pointerType !== "mouse" || !(e.target instanceof Element)) return;
-  const glass = e.target.closest<HTMLElement>(
-    ".glass, .variantPicker, .primary, .border, .stack > button",
-  );
-  if (!glass) return;
-  const box = glass.getBoundingClientRect();
-  glass.style.setProperty("--light-x", Math.round(e.clientX - box.x) + "px");
-  glass.style.setProperty("--light-y", Math.round(e.clientY - box.y) + "px");
-}
-
 function App() {
   const [prefs, setPrefs] = useState<typeof defaults>(() => {
     const saved = JSON.parse(localStorage.getItem("tracube.options") || "{}");
@@ -195,7 +191,12 @@ function App() {
         : saved.motion === true || saved.motion === "on"
           ? "on"
           : defaults.motion;
-    return { ...defaults, ...saved, motion };
+    const sky = saved.sky === "sillage" ? "sillage" : "silk";
+    const accent =
+      saved.sky === "galaxy" && saved.accent === "#8ed8ff"
+        ? defaults.accent
+        : (saved.accent ?? defaults.accent);
+    return { ...defaults, ...saved, sky, accent, motion };
   });
   const { lang, theme, accent, delay, key, strict, auf } = prefs;
   const reduced = useSyncExternalStore(
@@ -232,6 +233,21 @@ function App() {
   const [selection, setSelection] = useState<Task>(() => findCase());
   const study = selection.id === freeId ? findCase() : selection;
   const personal = useLiveQuery(() => variants.toArray());
+  const cases = useLiveQuery(() => customCases.toArray());
+  const groups = useLiveQuery(() => studyGroups.toArray());
+  const tasks = useMemo(
+    () => [
+      ...catalog,
+      ...(cases ?? []).flatMap((entry) => customTask(entry) ?? []),
+    ],
+    [cases],
+  );
+  const [groupId, chooseGroup] = useState<string>();
+  // A replay can refer to an edited or deleted case. Only the current
+  // version should ever be editable from the library.
+  const libraryTask = study.custom
+    ? (tasks.find((item) => item.id === study.id) ?? study)
+    : study;
   const free = useMemo(() => freeTask(mix), [mix]);
   const choice = page === 0 || selection.id === freeId ? free : study;
   const stored = useLiveQuery(() =>
@@ -258,7 +274,7 @@ function App() {
       },
       ...Array.from(groups, ([key, list]) => {
         const a = list[0];
-        const id = a?.caseId ?? defaultId;
+        const id = a?.custom?.name ?? a?.caseId ?? defaultId;
         return {
           key,
           label: id + (a?.variant ? " · " + variantLabel(a, t) : "") + " · GAN",
@@ -405,6 +421,9 @@ function App() {
     navigate(n);
   }
   const task = d?.task ?? choice;
+  const activeGroup = groups?.find(
+    (group) => group.id === groupId && group.ids.includes(task.id),
+  );
   function simulation(item = choice) {
     setSelection(item);
     device.simulate(strict, auf, item);
@@ -420,7 +439,8 @@ function App() {
     changeCase(freeTask(mix));
     go(1);
   }
-  function changeCase(item: Task) {
+  function changeCase(item: Task, group?: string) {
+    chooseGroup(group);
     setSelection(item);
     if (item.family === freeId) shuffle(item.scramble);
     if (d?.synced) device.repeat(item);
@@ -429,16 +449,22 @@ function App() {
     open(null);
   }
   function inMode(item: Task) {
-    return task.variant === "two-look" ? twoLook(item.id) : item;
+    return !item.custom && task.variant === "two-look"
+      ? twoLook(item.id)
+      : item;
   }
   function nextCase() {
     if (task.family === freeId) changeCase(freeTask(scramble()));
     else {
-      const group = catalog.filter((c) => c.family === task.family);
+      const group = activeGroup
+        ? groupTasks(activeGroup, tasks)
+        : tasks.filter((c) => c.family === task.family);
+      if (!group.length) return repeat();
       changeCase(
         inMode(
           group[(group.findIndex((c) => c.id === task.id) + 1) % group.length],
         ),
+        activeGroup?.id,
       );
     }
   }
@@ -452,7 +478,10 @@ function App() {
           changeCase(
             e.target.value === freeId
               ? freeTask(mix)
-              : inMode(findCase(e.target.value)),
+              : inMode(tasks.find((c) => c.id === e.target.value) ?? task),
+            activeGroup?.ids.includes(e.target.value)
+              ? activeGroup.id
+              : undefined,
           );
           e.target.blur();
         }}
@@ -460,12 +489,20 @@ function App() {
         <option value={freeId}>
           {t("3×3 · Session libre", "3×3 · Free session")}
         </option>
-        {["PLL", "OLL"].map((family) => (
-          <optgroup key={family} label={family}>
-            {catalog
+        {task.custom && !tasks.some((c) => c.id === task.id) && (
+          <option value={task.id}>{caseName(task)}</option>
+        )}
+        {["PLL", "OLL", ...(cases?.length ? ["custom"] : [])].map((family) => (
+          <optgroup
+            key={family}
+            label={family === "custom" ? t("Mes cas", "My cases") : family}
+          >
+            {tasks
               .filter((item) => item.family === family)
               .map((item) => (
-                <option key={item.id}>{item.id}</option>
+                <option key={item.id} value={item.id}>
+                  {caseName(item)}
+                </option>
               ))}
           </optgroup>
         ))}
@@ -485,14 +522,18 @@ function App() {
     const item =
       a.caseId === freeId || a.source === "keyboard" || a.source === "entry"
         ? freeTask(a.scramble)
-        : a.personal
-          ? personalVariant(a.personal)!
-          : a.variant === "two-look"
-            ? twoLook(a.caseId ?? defaultId)
-            : findCase(a.caseId);
+        : a.custom
+          ? customTask(a.custom)!
+          : a.personal
+            ? personalVariant(a.personal)!
+            : a.variant === "two-look"
+              ? twoLook(a.caseId ?? defaultId)
+              : findCase(a.caseId);
     if (d?.result?.id === a.id && d.synced) repeat();
-    else if (!d && a.source === "sim") simulation(item);
-    else changeCase(item);
+    else if (!d && a.source === "sim") {
+      chooseGroup(undefined);
+      simulation(item);
+    } else changeCase(item);
     go(1);
   }
   useEffect(() => {
@@ -617,7 +658,9 @@ function App() {
               {a.penalty === "+2" ? " +" : ""}
             </b>
             <small>
-              {a.caseId && a.caseId !== defaultId ? a.caseId + " · " : ""}
+              {a.caseId && a.caseId !== defaultId
+                ? (a.custom?.name ?? a.caseId) + " · "
+                : ""}
               {a.variant && variantLabel(a, t) + " · "}
               {a.assisted
                 ? t("Assisté", "Assisted")
@@ -693,13 +736,24 @@ function App() {
         {showBest && (
           <div>
             <Trophy />
-            {t("Meilleur", "Best")}
+            <span className="bestLabel">{t("Meilleur", "Best")}</span>
             <b>{isFinite(best) ? format(best) : "—"}</b>
           </div>
         )}
       </div>
     );
   }
+  const groupIndicator = activeGroup && !solving && (
+    <button
+      className="activeGroup"
+      onClick={() => chooseGroup(undefined)}
+      title={t("Quitter le groupe", "Leave group")}
+    >
+      {activeGroup.name} · {activeGroup.ids.indexOf(task.id) + 1} /{" "}
+      {activeGroup.ids.length}
+      <X />
+    </button>
+  );
   const choices = device.connecting ? (
     <div className="stack">
       <small role="status">
@@ -766,7 +820,7 @@ function App() {
   ) : (
     <>
       <p>
-        {task.id} · {task.variant && variantLabel(task, t) + " · "}
+        {caseName(task)} · {task.variant && variantLabel(task, t) + " · "}
         {t(
           "Blanc en haut, vert devant. Vous pouvez partir d’un cube déjà mélangé.",
           "White up, green front. You can start with a scrambled cube.",
@@ -849,7 +903,7 @@ function App() {
   const recent = manual.slice(0, 20).map(time).filter(Number.isFinite);
   const historyButton = (
     <button
-      className="historyLink glass"
+      className="historyLink"
       title={titles.history}
       onClick={() => open("history")}
     >
@@ -901,7 +955,6 @@ function App() {
     <div
       className={"app " + (running ? "running" : solving ? "solving" : "")}
       data-page={routes[page]}
-      onPointerMove={motion && !active && !solving ? reflectLight : undefined}
       onClick={(e) => {
         if (
           e.detail &&
@@ -916,7 +969,7 @@ function App() {
         (prefs.sky === "sillage" ? (
           <Waves paused={!motion || active || solving} />
         ) : (
-          <Galaxy paused={!motion || active || solving || !!modal} />
+          <Silk paused={!motion || active || solving || !!modal} />
         ))}
       {record &&
         !active &&
@@ -936,11 +989,8 @@ function App() {
           <Mark />
           Tracube
         </a>
-        <nav
-          className="glass"
-          aria-label={t("Navigation principale", "Main navigation")}
-        >
-          {[Timer, Target, LibraryBig].map((Icon, n) => (
+        <nav aria-label={t("Navigation principale", "Main navigation")}>
+          {[Timer, Target, LibraryBig, ChartNoAxesCombined].map((Icon, n) => (
             <a
               aria-current={page === n ? "page" : undefined}
               aria-label={labels[n]}
@@ -954,7 +1004,12 @@ function App() {
           ))}
         </nav>
         <div className="tools">
-          <div className="utility glass">
+          <div className="utility">
+            {page === 0 && (
+              <button title={titles.cube} onClick={() => open("cube")}>
+                <Box />
+              </button>
+            )}
             <button
               title={connectionLabel}
               aria-label={connectionLabel}
@@ -963,20 +1018,12 @@ function App() {
             >
               <Bluetooth />
             </button>
-            <a
-              href="#progress"
-              title={labels[3]}
-              aria-label={labels[3]}
-              aria-current={page === 3 ? "page" : undefined}
-            >
-              <ChartNoAxesCombined />
-            </a>
             <button
               aria-label={titles.settings}
               title={titles.settings}
               onClick={() => open("settings")}
             >
-              <Settings />
+              <SlidersHorizontal />
             </button>
           </div>
           <button
@@ -985,16 +1032,16 @@ function App() {
             title={titles.profile}
             onClick={() => open("profile")}
           >
-            <span className="moon" />
+            <UserRound />
           </button>
         </div>
       </header>
       {page === 0 && (
         <main className="home">
           <div className="scramble" inert={running}>
-            <button className="mode glass" onClick={() => open("mode")}>
+            <button className="mode" onClick={() => open("mode")}>
               <Box />
-              3×3 <i />
+              <strong>3×3</strong> <i />
               {t("Session libre", "Free session")}
               <ChevronDown />
             </button>
@@ -1010,7 +1057,7 @@ function App() {
             )}
             <div className="sequence">
               <span>{mix.join(" ")}</span>
-              <div className="utility glass">
+              <div className="utility">
                 <button
                   title={t("Copier", "Copy")}
                   onClick={async () => {
@@ -1081,7 +1128,7 @@ function App() {
           <div>
             {historyButton}
             <button
-              className="glass addTime"
+              className="addTime"
               title={titles.entry}
               onClick={() => open("entry")}
             >
@@ -1099,10 +1146,7 @@ function App() {
                 <Trace times={recent} />
               </a>
             )}
-            <div className="utility glass">
-              <button title={titles.cube} onClick={() => open("cube")}>
-                <Box />
-              </button>
+            <div className="utility">
               <button title={titles.help} onClick={() => open("help")}>
                 <Keyboard />
               </button>
@@ -1114,9 +1158,12 @@ function App() {
       {trained && (!d || !d.synced) && (
         <main className="sub trainingStart">
           <h1>{labels[1]}</h1>
+          {groupIndicator}
           {!d && !device.connecting && picker()}
           <article className="start">
-            {!device.help && <Cube state={task.target} label={task.id} />}
+            {!device.help && (
+              <Cube state={task.target} label={caseName(task)} />
+            )}
             {connection}
             {d && (
               <button onClick={device.close}>
@@ -1132,9 +1179,10 @@ function App() {
         <>
           <main className="practice">
             <div className="exercise">
+              {groupIndicator}
               <h1 className="mode">
                 <Box />
-                {solving || d.calibration ? task.id : picker()}{" "}
+                {solving || d.calibration ? caseName(task) : picker()}{" "}
                 {task.variant && "· " + variantLabel(task, t)} <i />
                 {sources[d.source]}
                 {task.family !== freeId &&
@@ -1331,13 +1379,15 @@ function App() {
       )}
       {page === 2 && (
         <Library
-          task={study}
+          task={libraryTask}
+          tasks={tasks}
+          groups={groups ?? []}
           select={setSelection}
           personal={personal ?? []}
           t={t}
           attempts={all}
-          start={() => {
-            changeCase(study);
+          start={(group) => {
+            changeCase(libraryTask, group?.id);
             go(1);
           }}
         />
@@ -1391,7 +1441,7 @@ function App() {
                 }}
               >
                 <Target />
-                {study.id} · {labels[1]}
+                {caseName(study)} · {labels[1]}
               </button>
               <button onClick={() => open("entry")}>
                 <Keyboard />
@@ -1447,7 +1497,7 @@ function App() {
           {modal === "profile" && (
             <div className="stack">
               <div className="identity">
-                <span className="moon" />
+                <UserRound />
                 <h3>
                   {prefs.nickname.trim() || t("Mon profil", "My profile")}
                 </h3>
@@ -1491,7 +1541,7 @@ function App() {
                 {page === 3
                   ? t("Tous les essais", "All attempts")
                   : trained
-                    ? task.id
+                    ? caseName(task)
                     : t("3×3 · Session libre", "3×3 · Free session")}
               </small>
               {page === 0 && recent.length > 1 && (
@@ -1513,7 +1563,7 @@ function App() {
             (d?.synced ? (
               <>
                 <p>
-                  {info.name || sources[d.source]} · {task.id}
+                  {info.name || sources[d.source]} · {caseName(task)}
                   {info.battery !== undefined && " · " + info.battery + " %"}
                 </p>
                 {d.source === "gan" && (
@@ -1524,7 +1574,7 @@ function App() {
                 {task.family !== freeId && options}
                 {!trained && (
                   <button className="primary" onClick={() => go(1)}>
-                    {t("Reprendre", "Resume")} · {task.id}
+                    {t("Reprendre", "Resume")} · {caseName(task)}
                   </button>
                 )}
                 {d.source === "gan" && (
@@ -1550,7 +1600,8 @@ function App() {
               <div className="row">
                 <h2>{resultTime(selected)}</h2>
                 <span>
-                  {selected.caseId && selected.caseId + " · "}
+                  {selected.caseId &&
+                    (selected.custom?.name ?? selected.caseId) + " · "}
                   {selected.variant && variantLabel(selected, t) + " · "}
                   {sources[selected.source]} · {statuses[selected.status]}
                 </span>
@@ -1641,6 +1692,7 @@ function App() {
                   value={accent}
                   onChange={(e) => change({ accent: e.target.value })}
                 >
+                  <option value="#ffa775">{t("Cuivre", "Copper")}</option>
                   <option value="#8ed8ff">{t("Glacier", "Ice blue")}</option>
                   <option value="#61ecce">{t("Menthe", "Mint")}</option>
                   <option value="#6949e6">Violet</option>
@@ -1654,7 +1706,7 @@ function App() {
                   value={prefs.sky}
                   onChange={(e) => change({ sky: e.target.value, waves: true })}
                 >
-                  <option value="galaxy">{t("Galaxie", "Galaxy")}</option>
+                  <option value="silk">{t("Soie", "Silk")}</option>
                   <option value="sillage">Sillage</option>
                 </select>
               </label>
@@ -1721,12 +1773,15 @@ function App() {
               <div className="choices">
                 <button
                   className="border"
-                  disabled={!stored || !personal}
+                  disabled={!stored || !personal || !cases || !groups}
                   onClick={() => {
                     const url = URL.createObjectURL(
-                      new Blob([backup(stored ?? [], personal)], {
-                        type: "application/json",
-                      }),
+                      new Blob(
+                        [backup(stored ?? [], personal, cases, groups)],
+                        {
+                          type: "application/json",
+                        },
+                      ),
                     );
                     const a = document.createElement("a");
                     a.href = url;
@@ -1756,12 +1811,20 @@ function App() {
                       } catch (error) {
                         notify(
                           error instanceof Error &&
-                            error.message === "Variant conflict"
+                            ["Custom conflict", "Duplicate name"].includes(
+                              error.message,
+                            )
                             ? t(
-                                "Import annulé · Une variante de ce nom a une autre solution.",
-                                "Import cancelled · A variant with this name has a different solution.",
+                                "Import annulé · Conflit de cas ou de groupe personnel.",
+                                "Import cancelled · Conflicting custom case or group.",
                               )
-                            : t("Fichier invalide", "Invalid file"),
+                            : error instanceof Error &&
+                                error.message === "Variant conflict"
+                              ? t(
+                                  "Import annulé · Une variante de ce nom a une autre solution.",
+                                  "Import cancelled · A variant with this name has a different solution.",
+                                )
+                              : t("Fichier invalide", "Invalid file"),
                         );
                       }
                       open(null);

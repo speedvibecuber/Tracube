@@ -31,6 +31,7 @@ export type Attempt = {
   caseId?: string;
   variant?: Task["variant"];
   personal?: Task["personal"];
+  custom?: Task["custom"];
   initial: string;
   moves: Move[];
   status: "ok" | "strict" | "lost" | "disconnect" | "cancel";
@@ -349,6 +350,7 @@ export class Drill {
       caseId: this.task.id,
       variant: this.task.variant,
       personal: this.task.personal,
+      custom: this.task.custom,
       scramble: this.task.scramble,
       initial: this.task.target,
       moves: this.moves.slice(),

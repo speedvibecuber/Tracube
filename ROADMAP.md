@@ -36,12 +36,11 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Récupérer sans attente prolongée un quart de tour prouvé, détecter une fin silencieuse et isoler le rendu du gyroscope.
 - [ ] Valider sur le i4 le recentrage, la reprise après coupure et la fidélité des horloges avec une mesure indépendante.
 
-## Étape intermédiaire · Galaxie et GAN i4
+## Étape intermédiaire · Soie et GAN i4
 
-- [x] Générer les textures du ciel pour ordinateur et mobile. Animer les amas, poussières, étoiles, parallaxe et diffraction, avec une densité adaptative et une option sans mouvement.
-- [x] Affiner les volutes de poussière, les amas et le halo vectoriel. Fournir trois résolutions du ciel, y compris hors ligne.
-- [x] Faire suivre la souris aux différents plans de la galaxie et au décor Sillage. Recentrer le fond à la sortie du pointeur et garder le chrono fixe.
-- [x] Regrouper les commandes dans des boutons en verre transparent, avec reflets au survol et respect du mouvement réduit.
+- [x] Adopter la première proposition, Soie, en assombrissant le centre et en limitant les reflets graphite aux bords. Remplacer les boutons en verre par des icônes et un accent cuivre.
+- [x] Faire suivre la souris aux décors Soie et Sillage. Recentrer le fond à la sortie du pointeur et garder le chrono fixe.
+- [x] Calculer l’animation de Soie dans un Web Worker, la suspendre pendant le chrono et respecter le mouvement réduit.
 - [x] Centrer le chrono et les moyennes, ajouter les états de préparation, de concentration et de record, ainsi que l’historique latéral rétractable et le profil local.
 - [x] Conserver les préférences, les données, le décor Sillage en option et le fonctionnement hors ligne.
 - [x] Afficher une estimation identifiable quand le GAN confirme la fin sans transmettre son heure, exclure les estimations des records et corriger le même essai à réception d’un horodatage valide.
@@ -50,7 +49,7 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 
 ### Recette logicielle
 
-61 tests Vitest et 27 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+66 tests Vitest et 30 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 
@@ -59,7 +58,9 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Accepter une OLL avec les deux premiers étages intacts, passer au cas suivant depuis la position réelle et isoler les statistiques par cas.
 - [x] Proposer les deux temps sur les 57 OLL et 21 PLL, vérifier chaque étape et tester le mode strict avec et sans AUF.
 - [x] Ajouter des variantes personnelles vérifiées sur les cas existants, conserver les séquences dans les replays et les sauvegardes et séparer les statistiques par variante.
-- [ ] Créer des cas et des groupes personnels indépendants du catalogue et documenter les fingertricks vérifiés.
+- [x] Créer, prévisualiser, modifier et supprimer des [cas et groupes personnels](README.md#cas-et-groupes-personnels). Vérifier les séquences et enchaîner des groupes mixtes dans l’ordre choisi.
+- [x] Inclure les notes de doigté, les cas et les groupes dans les sauvegardes. Conserver les anciens essais et replays après modification ou suppression.
+- [ ] Documenter les doigtés vérifiés des algorithmes du catalogue.
 - [ ] Compléter la croix, X-Cross, F2L, COLL, Winter Variation et ZBLL. Organiser les révisions et suivre la maîtrise.
 - [ ] Reconstruire les phases et identifier les pauses sur une résolution complète. Tester X-Cross et saut PLL.
 - [ ] Coaching ciblé, comparaison des replays, objectifs et programme quotidien.

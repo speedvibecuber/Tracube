@@ -1,7 +1,7 @@
+import { parseMoves, validMoves } from "./custom";
 import { useState, useRef } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { findCase, type Task, type Personal } from "./catalog";
-import { validMove } from "./cube";
 import { personalVariant, twoLook } from "./variants";
 import { variants } from "./storage";
 import type { Translate } from "./Replay";
@@ -41,8 +41,8 @@ export function VariantPicker({
         await variants.delete([task.id, task.personal.name]);
         choose(findCase(task.id));
       } else {
-        const moves = alg.trim().replace(/[’′]/g, "'").split(/\s+/);
-        if (!moves.every(validMove) || moves.length > 80)
+        const moves = parseMoves(alg);
+        if (!validMoves(moves))
           return setError(
             t(
               "Utilisez 1 à 80 tours de face séparés par des espaces. Rotations, tranches et tours larges non vérifiables.",

@@ -114,7 +114,10 @@ export function personalVariant(personal: Personal): Task | undefined {
   }
 }
 
-export function variantKey(item: Pick<Task, "variant" | "personal">) {
+export function variantKey(
+  item: Pick<Task, "variant" | "personal" | "custom">,
+) {
+  if (item.custom) return JSON.stringify(item.custom.moves);
   return item.personal
     ? JSON.stringify([item.personal.name, item.personal.moves])
     : (item.variant ?? "direct");

@@ -11,17 +11,21 @@ async function wavePosition(p: Page) {
     .evaluate((el) => (el as SVGPathElement).getPointAtLength(0).y);
 }
 
-async function skyPosition(p: Page) {
-  return p
-    .locator(".skyMap")
-    .evaluate((el) => (el as HTMLElement).style.transform);
+async function silkFrame(p: Page) {
+  return p.locator(".silk canvas").evaluate((el) => {
+    const canvas = el as HTMLCanvasElement;
+    const pixels = canvas
+      .getContext("2d")!
+      .getImageData(0, Math.floor(canvas.height * 0.68), canvas.width, 1).data;
+    return canvas.style.transform + ":" + pixels.join(",");
+  });
 }
-async function expectStillSky(p: Page) {
-  const pos = await skyPosition(p);
+async function expectStillSilk(p: Page) {
+  const pos = await silkFrame(p);
   await p.evaluate(async () => {
     for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
   });
-  expect(await skyPosition(p)).toBe(pos);
+  expect(await silkFrame(p)).toBe(pos);
 }
 
 async function turns(p: Page, seq: string[]) {
@@ -75,7 +79,7 @@ test("PLL T correction, live moves, replay, repeated case and isolation", async 
   await expect(p.getByText(/Prêt ·/)).toBeVisible();
   await turns(p, pll.slice(0, 1));
   await expect(p.locator(".solving")).toBeVisible();
-  await expectStillSky(p);
+  await expectStillSilk(p);
   await turns(p, pll.slice(1));
   await expect(p.getByText("Validé")).toBeVisible();
   await click(p, "Revoir");
@@ -156,7 +160,9 @@ for (const [width, height] of [
       await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
       for (const lang of ["fr", "en"])
         for (const theme of ["light", "dark"]) {
-          await p.locator(".tools button:has(.lucide-settings)").click();
+          await p
+            .locator(".tools button:has(.lucide-sliders-horizontal)")
+            .click();
           const selects = p.locator("dialog select");
           await selects.nth(0).selectOption(lang);
           await selects.nth(1).selectOption(theme);
@@ -185,7 +191,7 @@ for (const [width, height] of [
       await context.setOffline(true);
       await p.reload();
       await expect(p.getByText("Hold", { exact: false }).first()).toBeVisible();
-      await expect(p.locator(".galaxy canvas")).toBeVisible();
+      await expect(p.locator(".silk canvas")).toBeVisible();
       await p.goto("./#library");
       await expect(p.locator("h1")).toHaveText("Library");
       await p.reload();
@@ -221,12 +227,12 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
   await p.getByTitle("Historique").click();
   await expect(p.locator(".history button").first()).toContainText("Assisté");
 });
-test("Galaxy default, Sillage preference and real session trend", async ({
+test("Silk default, Sillage preference and real session trend", async ({
   page: p,
 }) => {
   await p.goto("./");
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(p.locator(".galaxy canvas")).toBeVisible();
+  await expect(p.locator(".silk canvas")).toBeVisible();
   await expect(p.locator(".spark")).toHaveCount(0);
   await click(p, "Réglages");
   await p
@@ -237,7 +243,7 @@ test("Galaxy default, Sillage preference and real session trend", async ({
   await p.getByLabel("Afficher le décor").uncheck();
   await p.keyboard.press("Escape");
   await p.reload();
-  await expect(p.locator(".waves,.galaxy")).toHaveCount(0);
+  await expect(p.locator(".waves,.silk")).toHaveCount(0);
   for (const seconds of ["21.83", "20.50"]) {
     await p.getByTitle("Saisie manuelle").click();
     await p.locator("input[name=seconds]").fill(seconds);
@@ -252,7 +258,7 @@ test("Galaxy default, Sillage preference and real session trend", async ({
   await expect(p.locator(".history button")).toHaveCount(2);
 });
 
-test("the sky tracks the mouse in depth without moving the timer, then recenters on exit", async ({
+test("silk tracks the mouse without moving the timer, then recenters on exit", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "no-preference" });
@@ -263,17 +269,14 @@ test("the sky tracks the mouse in depth without moving the timer, then recenters
   await p.evaluate(() => document.fonts.ready);
   const initial = await timer.boundingBox();
   const offset = () =>
-    p.locator(".skyMap").evaluate((el) => {
+    p.locator(".silk canvas").evaluate((el) => {
       const { e, f } = new DOMMatrixReadOnly(getComputedStyle(el).transform);
       return { x: e, y: f };
     });
-  const starX = () =>
-    p.locator(".beacon").evaluate((el) => el.getBoundingClientRect().x);
-  const start = await starX();
+
   await p.mouse.move(1400, 850);
   await expect.poll(async () => (await offset()).x).toBeGreaterThan(32);
   await expect.poll(async () => (await offset()).y).toBeGreaterThan(20);
-  expect((await starX()) - start).toBeGreaterThan(37);
   await p.mouse.move(40, 50);
   await expect.poll(async () => (await offset()).x).toBeLessThan(-32);
   await expect.poll(async () => (await offset()).y).toBeLessThan(-20);
@@ -295,12 +298,12 @@ test("the sky tracks the mouse in depth without moving the timer, then recenters
   await expect.poll(wavesX).toBeLessThan(-65);
 });
 
-test("Galaxy rotates, pauses during timing and follows motion preferences", async ({
+test("Silk flows, pauses during timing and follows motion preferences", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.goto("./");
-  const position = () => skyPosition(p);
+  const position = () => silkFrame(p);
   const start = await position();
   await expect.poll(position).not.toBe(start);
   await p.keyboard.down("Space");
@@ -310,7 +313,7 @@ test("Galaxy rotates, pauses during timing and follows motion preferences", asyn
   await p.keyboard.up("Space");
   await expect(p.locator(".running")).toBeVisible();
   await p.mouse.move(35, 40);
-  await expectStillSky(p);
+  await expectStillSilk(p);
   expect(await position()).toBe(frozen);
   await p.keyboard.press("Space");
   await expect.poll(position).not.toBe(frozen);
@@ -320,7 +323,7 @@ test("Galaxy rotates, pauses during timing and follows motion preferences", asyn
   await p.emulateMedia({ reducedMotion: "reduce" });
   await expect(p.locator("html")).toHaveAttribute("data-motion", "false");
   await p.mouse.move(900, 600);
-  await expectStillSky(p);
+  await expectStillSilk(p);
   const still = await position();
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(position).not.toBe(still);
@@ -328,9 +331,9 @@ test("Galaxy rotates, pauses during timing and follows motion preferences", asyn
   await p
     .getByRole("combobox", { name: "Animations", exact: true })
     .selectOption("off");
-  await expectStillSky(p);
+  await expectStillSilk(p);
   await p.reload();
-  await expectStillSky(p);
+  await expectStillSilk(p);
 });
 
 test("Sillage video plays and seeks from settings after offline cache installation", async ({
@@ -366,38 +369,38 @@ test("explicit motion overrides system reduction, survives reload and can return
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.goto("./");
-  await expectStillSky(p);
+  await expectStillSilk(p);
   await click(p, "Réglages");
   const animations = p.getByRole("combobox", {
     name: "Animations",
     exact: true,
   });
   await expect(animations).toHaveValue("system");
-  await expectStillSky(p);
+  await expectStillSilk(p);
   await expect(animations.locator("option:checked")).toHaveText(
     "Système · réduites",
   );
   await animations.selectOption("on");
   await p.keyboard.press("Escape");
-  const start = await skyPosition(p);
-  await expect.poll(() => skyPosition(p)).not.toBe(start);
+  const start = await silkFrame(p);
+  await expect.poll(() => silkFrame(p)).not.toBe(start);
   await p.reload();
-  const afterReload = await skyPosition(p);
-  await expect.poll(() => skyPosition(p)).not.toBe(afterReload);
+  const afterReload = await silkFrame(p);
+  await expect.poll(() => silkFrame(p)).not.toBe(afterReload);
   await click(p, "Réglages");
   await expect(animations).toHaveValue("on");
   await animations.selectOption("system");
-  await expectStillSky(p);
+  await expectStillSilk(p);
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await expect(animations.locator("option:checked")).toHaveText(
     "Système · activées",
   );
   await p.keyboard.press("Escape");
-  const resumed = await skyPosition(p);
-  await expect.poll(() => skyPosition(p)).not.toBe(resumed);
+  const resumed = await silkFrame(p);
+  await expect.poll(() => silkFrame(p)).not.toBe(resumed);
 });
 
-test("Galaxy keeps explicit system and off preferences, and enables legacy true", async ({
+test("Silk keeps explicit system and off preferences, and enables legacy true", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
@@ -417,7 +420,7 @@ test("Galaxy keeps explicit system and off preferences, and enables legacy true"
     await expect(p.getByRole("combobox", { name: "Animations" })).toHaveValue(
       expected,
     );
-    if (expected !== "on") await expectStillSky(p);
+    if (expected !== "on") await expectStillSilk(p);
   }
 });
 
@@ -1010,48 +1013,181 @@ test("portrait and landscape keep the timer centred, with pointer controls and f
   await expect(p.getByTitle("Historique")).toContainText("1 temps");
 });
 
-test("the glass follows the pointer, and the galaxy adapts to offline screens without motion", async ({
+test("old galaxy settings load Silk offline on desktop and mobile, without glass controls", async ({
   page: p,
   context,
 }) => {
-  await p.emulateMedia({ reducedMotion: "no-preference" });
-  await p.setViewportSize({ width: 1366, height: 768 });
-  await p.goto("./");
-  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  const map = p.locator(".skyMap");
-  const mode = p.locator("button.mode");
-  await expect(map).toHaveCSS("background-image", /orbit\.webp/);
-  const position = () =>
-    mode.evaluate((el) =>
-      (el as HTMLElement).style.getPropertyValue("--light-x"),
-    );
-  await mode.hover({ position: { x: 18, y: 19 } });
-  const first = await position();
-  expect(first).not.toBe("");
-  await mode.hover({ position: { x: 120, y: 19 } });
-  expect(await position()).not.toBe(first);
   await p.emulateMedia({ reducedMotion: "reduce" });
-  await expect(p.locator("html")).toHaveAttribute("data-motion", "false");
-  const frozen = await position();
-  await mode.hover({ position: { x: 50, y: 19 } });
-  expect(await position()).toBe(frozen);
+  await p.goto("./");
+  await p.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    localStorage.setItem(
+      "tracube.options",
+      JSON.stringify({ sky: "galaxy", accent: "#61ecce", nickname: "Demo" }),
+    );
+  });
   await context.setOffline(true);
   await p.reload();
-  for (const [width, height, file] of [
-    [1920, 1080, "orbit-hd.webp"],
-    [390, 844, "orbit-small.webp"],
-  ] as const) {
+  await expect(p.locator("html")).toHaveAttribute("data-accent", "#61ecce");
+  for (const [width, height] of [
+    [1920, 1080],
+    [390, 844],
+  ]) {
     await p.setViewportSize({ width, height });
-    await expect(map).toHaveCSS("background-image", new RegExp(file));
-    expect(
-      await map.evaluate(async (el) => {
-        const img = new Image();
-        img.src = getComputedStyle(el).backgroundImage.split('"')[1];
-        await img.decode();
-        return img.naturalWidth;
-      }),
-    ).toBeGreaterThan(width);
-    await expect(p.locator(".beacon")).toBeVisible();
-    await expectStillSky(p);
+    await expect(p.locator(".silk canvas")).toBeVisible();
+    await expect(p.locator("button.mode")).toHaveCSS("box-shadow", "none");
+    await expect(p.locator("button.mode")).toHaveCSS("backdrop-filter", "none");
+    await expectStillSilk(p);
+    for (const name of [
+      "Chrono",
+      "Entraînement",
+      "Bibliothèque",
+      "Progression",
+    ])
+      await p.getByRole("link", { name, exact: true }).click({ trial: true });
   }
+  await click(p, "Réglages");
+  await expect(
+    p.getByRole("combobox", { name: "Décor", exact: true }),
+  ).toHaveValue("silk");
+  await p.keyboard.press("Escape");
+  await click(p, "Profil local");
+  await expect(p.getByLabel("Pseudo")).toHaveValue("Demo");
+});
+
+test("personal cases and mixed groups train in order and survive offline reload", async ({
+  page: p,
+  context,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./#library");
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await click(p, "Nouveau cas");
+  await p
+    .getByRole("textbox", { name: "Nom", exact: true })
+    .fill("Insertion droite");
+  const solution = p.getByRole("textbox", { name: "Solution", exact: true });
+  await solution.fill("R R'");
+  await click(p, "Vérifier et enregistrer");
+  await expect(p.getByRole("alert")).toBeVisible();
+  await solution.fill("R U R’ U’");
+  await p.getByLabel(/Notes de doigté/).fill("Index gauche sur U’");
+  await expect(p.locator(".setupPreview p")).toHaveText("U R U' R'");
+  await click(p, "Vérifier et enregistrer");
+  await expect(p.locator(".caseDetail > h2")).toContainText("Insertion droite");
+  await click(p, "Favori");
+  await click(p, "Nouveau groupe");
+  await p
+    .getByRole("textbox", { name: "Nom", exact: true })
+    .fill("Échauffement");
+  await expect(
+    p.getByRole("checkbox", { name: "Insertion droite" }),
+  ).toBeChecked();
+  await p.getByLabel("Filtrer").fill("PLL T");
+  await p.getByRole("checkbox", { name: "PLL T", exact: true }).check();
+  await click(p, "Enregistrer le groupe");
+  await expect(p.locator(".diagramGrid button")).toHaveText([
+    "Insertion droite",
+    "PLL T",
+  ]);
+  await context.setOffline(true);
+  await p.reload();
+  await click(p, "Favoris 1");
+  await expect(p.locator(".caseDetail > h2")).toContainText("Insertion droite");
+  await p.locator(".myCase summary").click();
+  await expect(p.locator(".myCase p")).toHaveText("Index gauche sur U’");
+  await p
+    .getByRole("combobox", { name: "Mes groupes" })
+    .selectOption({ label: "Échauffement · 2" });
+  await click(p, "Travailler ce groupe");
+  await p.getByLabel("Séquence stricte").check();
+  await click(p, "Simulateur");
+  const moves = ["R", "U", "R'", "U'"];
+  expect(await readGuide(p)).toEqual(inverse(moves));
+  await turns(p, [...inverse(moves), ...moves]);
+  await expect(p.getByText("Validé")).toBeVisible();
+  await p.keyboard.press("Shift+Enter");
+  await expect(p.getByLabel("Exercice")).toHaveValue("PLL T");
+  await expect(p.locator(".activeGroup")).toContainText("2 / 2");
+  await turns(p, [...setup, ...pll]);
+  await click(p, "Cas suivant");
+  expect(await readGuide(p)).toEqual(inverse(moves));
+  await expect(p.locator(".activeGroup")).toContainText("1 / 2");
+});
+
+test("custom GAN case keeps its recorded solution after an edit and removal", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const send = await pairedCube(p);
+  await p.getByRole("link", { name: "Bibliothèque" }).click();
+  await click(p, "Nouveau cas");
+  await p
+    .getByRole("textbox", { name: "Nom", exact: true })
+    .fill("Mon déclencheur");
+  await p
+    .getByRole("textbox", { name: "Solution", exact: true })
+    .fill("R U R'");
+  await click(p, "Vérifier et enregistrer");
+  await click(p, "Travailler ce cas");
+  const moves = ["R", "U", "R'"];
+  await send([...inverse(moves), ...moves]);
+  await expect(p.getByText("Validé")).toBeVisible();
+  await p.getByRole("link", { name: "Bibliothèque" }).click();
+  await click(p, "Modifier le cas");
+  await p
+    .getByRole("textbox", { name: "Solution", exact: true })
+    .fill("R U2 R'");
+  await click(p, "Vérifier et enregistrer");
+  await expect(p.locator(".caseDetail .alg")).toContainText("U2");
+  await click(p, "Modifier le cas");
+  await click(p, "Supprimer le cas");
+  await click(p, "Supprimer");
+  await expect(p.locator("dialog[open]")).toHaveCount(0);
+  await p.getByRole("link", { name: "Progression" }).click();
+  await p
+    .locator("article")
+    .filter({ hasText: "Mon déclencheur" })
+    .locator(".history button")
+    .click();
+  await click(p, "Travailler ce cas");
+  expect(await readGuide(p)).toEqual(inverse(moves));
+  expect(await p.evaluate(() => Reflect.get(window, "selections"))).toBe(1);
+});
+
+test("mobile library can reorder, rename and remove a group without losing cases", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 568 });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./#library");
+  await click(p, "Nouveau groupe");
+  const name = p.getByRole("textbox", { name: "Nom", exact: true });
+  const pll = p.getByRole("checkbox", { name: "PLL T", exact: true });
+  await name.fill("Révision");
+  await pll.uncheck();
+  await click(p, "Enregistrer le groupe");
+  await expect(p.getByRole("alert")).toBeVisible();
+  await pll.check();
+  await p.getByRole("checkbox", { name: "OLL 27", exact: true }).check();
+  await click(p, "Enregistrer le groupe");
+  const items = p.locator(".diagramGrid button");
+  await expect(items).toHaveText(["PLL T", "OLL 27"]);
+  await click(p, "Modifier le groupe");
+  await name.fill("Échauffement");
+  await pll.uncheck();
+  await pll.check();
+  await click(p, "Enregistrer le groupe");
+  await expect(items).toHaveText(["OLL 27", "PLL T"]);
+  await expect(p.locator(".groupActions option:checked")).toHaveText(
+    "Échauffement · 2",
+  );
+  expect(await p.evaluate(() => document.body.scrollWidth)).toBe(320);
+  await click(p, "Modifier le groupe");
+  await click(p, "Supprimer le groupe");
+  await click(p, "Supprimer");
+  await expect(p.getByRole("combobox", { name: "Mes groupes" })).toHaveCount(0);
+  await expect(items).toHaveCount(57);
+  await click(p, "PLL 21");
+  await expect(items).toHaveCount(21);
 });

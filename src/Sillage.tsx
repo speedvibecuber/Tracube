@@ -1,9 +1,7 @@
 import { memo, useLayoutEffect, useRef, useId } from "react";
 import { followPointer, useParallax } from "./parallax";
 export function Mark() {
-  return (
-    <img className="mark" src={import.meta.env.BASE_URL + "cube.svg"} alt="" />
-  );
+  return <span className="mark" aria-hidden />;
 }
 
 function swell(h: number, phase: number) {

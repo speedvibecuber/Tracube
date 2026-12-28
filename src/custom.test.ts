@@ -1,0 +1,151 @@
+import "fake-indexeddb/auto";
+import Dexie from "dexie";
+import { afterEach, expect, it } from "vitest";
+import { catalog } from "./catalog";
+import { apply, solved } from "./cube";
+import { customTask, groupTasks, parseMoves, validGroup } from "./custom";
+import {
+  db,
+  attempts,
+  backup,
+  variants,
+  customCases,
+  studyGroups,
+  restore,
+  storeCase,
+  storeGroup,
+  removeCase,
+} from "./storage";
+import { Drill } from "./training";
+import { variantKey } from "./variants";
+
+const example = {
+  id: "custom:one",
+  name: "Insertion",
+  moves: parseMoves("R U R’ U′"),
+  fingertricks: "Index",
+};
+const group = {
+  id: "group:one",
+  name: "Matin",
+  ids: [example.id, "OLL 27", "PLL T"],
+};
+const task = customTask(example)!;
+afterEach(async () => {
+  await customCases.clear();
+  await studyGroups.clear();
+  await attempts.clear();
+  await variants.clear();
+});
+
+it("upgrades an existing v2 database without losing times or variants", async () => {
+  await db.delete();
+  const legacy = new Dexie(db.name);
+  legacy.version(1).stores({ attempts: "id,date,source" });
+  legacy.version(2).stores({ variants: "[caseId+name]" });
+  const previous = {
+    id: "before",
+    date: 1000,
+    ms: 18300,
+    source: "keyboard",
+    penalty: "+2",
+  };
+  const variant = {
+    caseId: catalog[0].id,
+    name: "My solution",
+    moves: catalog[0].solution,
+  };
+  await legacy.table("attempts").add(previous);
+  await legacy.table("variants").add(variant);
+  legacy.close();
+  await db.open();
+  await storeCase(example);
+  await storeGroup(group);
+  expect(await attempts.get(previous.id)).toEqual(previous);
+  expect(await variants.get([variant.caseId, variant.name])).toEqual(variant);
+  expect(await studyGroups.get(group.id)).toEqual(group);
+});
+
+it("generates a real scramble and rejects redundant or untrackable cases", () => {
+  expect(task.scramble).toEqual(["U", "R", "U'", "R'"]);
+  expect(apply(task.solution, task.target)).toBe(solved);
+  for (const alg of [
+    "",
+    "R",
+    "M U",
+    "x U",
+    "R U r",
+    "R R'",
+    "U R R'",
+    "R R' U",
+    "U U U2",
+    "R ".repeat(81),
+  ]) {
+    expect(
+      customTask({ ...example, moves: parseMoves(alg) }),
+      alg,
+    ).toBeUndefined();
+  }
+  expect(customTask({ ...example, name: "pll t" })).toBeUndefined();
+  expect(customTask({ ...example, id: "PLL H" })).toBeUndefined();
+  expect(customTask({ ...example, moves: ["R", "U2", "R'"] })).toBeDefined();
+});
+it("checks mixed groups and follows their selected order", () => {
+  expect(groupTasks(group, [...catalog, task]).map((t) => t.id)).toEqual(
+    group.ids,
+  );
+  const ids = new Set(group.ids);
+  for (const extra of ["PLL T", "not-there"])
+    expect(validGroup({ ...group, ids: [...group.ids, extra] }, ids)).toBe(
+      false,
+    );
+});
+it("keeps a replay's original solution separate after an edit or deletion", async () => {
+  const drill = new Drill("gan", true, true, task);
+  let serial = 0;
+  for (const move of [...task.scramble, ...task.solution]) {
+    serial++;
+    drill.feed({
+      serial,
+      move,
+      at: serial * 100,
+      cubeMs: serial * 100,
+      recovered: false,
+    });
+  }
+  const attempt = drill.result!;
+  expect(attempt.status).toBe("ok");
+  expect(attempt.auf).toBe(false);
+  expect(attempt.custom).toEqual(example);
+  await storeCase(example);
+  await storeGroup(group);
+  const edited = { ...example, moves: ["U", "R"] };
+  await storeCase(edited);
+  expect(variantKey(attempt)).not.toEqual(variantKey(customTask(edited)!));
+  await removeCase(example.id);
+  expect((await studyGroups.get(group.id))?.ids).toEqual(group.ids.slice(1));
+  expect(await restore(backup([attempt]))).toBe(1);
+  expect((await attempts.get(attempt.id))?.custom).toEqual(example);
+  await expect(
+    restore(backup([{ ...attempt, custom: edited }])),
+  ).rejects.toThrow();
+});
+it("round-trips custom cases and groups atomically and rejects conflicts", async () => {
+  const file = backup([], [], [example], [group]);
+  await restore(file);
+  await restore(file);
+  expect(await customCases.toArray()).toEqual([example]);
+  expect(await studyGroups.toArray()).toEqual([group]);
+  await expect(
+    storeCase({ ...example, id: "custom:other", name: "INSERTION" }),
+  ).rejects.toThrow("Duplicate name");
+  const extra = { ...example, id: "custom:new", name: "Extra" };
+  for (const data of [
+    backup([], [], [extra, { ...example, moves: ["U", "L"] }]),
+    backup([], [], [extra], [{ ...group, name: "new" }]),
+    backup([], [], [extra], [{ ...group, ids: ["custom:gone"] }]),
+  ]) {
+    await expect(restore(data)).rejects.toThrow();
+    expect(await customCases.get(extra.id)).toBeUndefined();
+  }
+});
