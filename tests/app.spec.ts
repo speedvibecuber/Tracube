@@ -1035,6 +1035,15 @@ test("old galaxy settings load Silk offline on desktop and mobile, without glass
   ]) {
     await p.setViewportSize({ width, height });
     await expect(p.locator(".silk canvas")).toBeVisible();
+    // The CSS viewport changes before Chromium delivers the resize event
+    // that updates the canvas bitmap. Compare only frames of the same size.
+    await expect
+      .poll(() =>
+        p
+          .locator(".silk canvas")
+          .evaluate((el: HTMLCanvasElement) => el.width / el.height),
+      )
+      .toBeCloseTo(width / height, 2);
     await expect(p.locator("button.mode")).toHaveCSS("box-shadow", "none");
     await expect(p.locator("button.mode")).toHaveCSS("backdrop-filter", "none");
     await expectStillSilk(p);
