@@ -1,4 +1,5 @@
 import { memo, useLayoutEffect, useRef, useId } from "react";
+import { followPointer, useParallax } from "./parallax";
 export function Mark() {
   return (
     <img className="mark" src={import.meta.env.BASE_URL + "cube.svg"} alt="" />
@@ -48,15 +49,20 @@ const Ribbons = memo(function Ribbons() {
 export const Waves = memo(function Waves({ paused }: { paused: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   const elapsed = useRef(0);
+  const pointer = useParallax(paused);
   useLayoutEffect(() => {
     if (paused) return;
-    const paths = ref.current!.querySelectorAll("path");
+    const waves = ref.current!;
+    const paths = waves.querySelectorAll("path");
+    const p = pointer.current;
     let frame: number;
     let last: number;
 
     // Keep the decorative loop outside React and limit SVG painting to 30 fps.
     function draw(now: number) {
       if (now - last >= 1000 / 30 - 1) {
+        followPointer(p, now - last);
+        waves.style.translate = `${p.x * 2.4}% ${p.y * 2.4}%`;
         elapsed.current = (elapsed.current + (now - last) / 1000) % 36;
         last = now;
         paths.forEach((path, i) =>
@@ -77,7 +83,7 @@ export const Waves = memo(function Waves({ paused }: { paused: boolean }) {
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [paused]);
+  }, [paused, pointer]);
 
   return (
     <svg

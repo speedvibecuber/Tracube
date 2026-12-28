@@ -252,6 +252,49 @@ test("Galaxy default, Sillage preference and real session trend", async ({
   await expect(p.locator(".history button")).toHaveCount(2);
 });
 
+test("the sky tracks the mouse in depth without moving the timer, then recenters on exit", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.goto("./");
+  const timer = p.getByTestId("timer");
+  await expect(timer).toBeVisible();
+  await p.evaluate(() => document.fonts.ready);
+  const initial = await timer.boundingBox();
+  const offset = () =>
+    p.locator(".skyMap").evaluate((el) => {
+      const { e, f } = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      return { x: e, y: f };
+    });
+  const starX = () =>
+    p.locator(".beacon").evaluate((el) => el.getBoundingClientRect().x);
+  const start = await starX();
+  await p.mouse.move(1400, 850);
+  await expect.poll(async () => (await offset()).x).toBeGreaterThan(32);
+  await expect.poll(async () => (await offset()).y).toBeGreaterThan(20);
+  expect((await starX()) - start).toBeGreaterThan(37);
+  await p.mouse.move(40, 50);
+  await expect.poll(async () => (await offset()).x).toBeLessThan(-32);
+  await expect.poll(async () => (await offset()).y).toBeLessThan(-20);
+  expect(await timer.boundingBox()).toEqual(initial);
+  await p.mouse.move(-5, 50);
+  await expect.poll(async () => Math.abs((await offset()).x)).toBeLessThan(0.5);
+  await expect.poll(async () => Math.abs((await offset()).y)).toBeLessThan(0.5);
+
+  await click(p, "Réglages");
+  await p
+    .getByRole("combobox", { name: "Décor", exact: true })
+    .selectOption("sillage");
+  await p.keyboard.press("Escape");
+  const wavesX = () =>
+    p.locator(".waves").evaluate((el) => el.getBoundingClientRect().x);
+  await p.mouse.move(1400, 450);
+  await expect.poll(wavesX).toBeGreaterThan(-18);
+  await p.mouse.move(40, 450);
+  await expect.poll(wavesX).toBeLessThan(-65);
+});
+
 test("Galaxy rotates, pauses during timing and follows motion preferences", async ({
   page: p,
 }) => {
@@ -266,6 +309,8 @@ test("Galaxy rotates, pauses during timing and follows motion preferences", asyn
   await expect(p.locator(".ready")).toBeVisible();
   await p.keyboard.up("Space");
   await expect(p.locator(".running")).toBeVisible();
+  await p.mouse.move(35, 40);
+  await expectStillSky(p);
   expect(await position()).toBe(frozen);
   await p.keyboard.press("Space");
   await expect.poll(position).not.toBe(frozen);
@@ -273,6 +318,8 @@ test("Galaxy rotates, pauses during timing and follows motion preferences", asyn
   await p.getByRole("combobox", { name: "Animations" }).selectOption("system");
   await p.keyboard.press("Escape");
   await p.emulateMedia({ reducedMotion: "reduce" });
+  await expect(p.locator("html")).toHaveAttribute("data-motion", "false");
+  await p.mouse.move(900, 600);
   await expectStillSky(p);
   const still = await position();
   await p.emulateMedia({ reducedMotion: "no-preference" });

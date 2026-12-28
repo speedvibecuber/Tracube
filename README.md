@@ -6,7 +6,9 @@ Chronomètre 3×3 et atelier OLL et PLL pour Chrome sur ordinateur. L’applicat
 
 [Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). [Voir la vidéo Sillage (6 s)](https://speedvibecuber.github.io/Tracube/sillage.html). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
 
-La galaxie entoure le chronomètre. Maintenir le chrono ou la touche configurée suspend le mouvement. Au départ, le ciel s’assombrit et les commandes s’effacent. Les statistiques et le décor réapparaissent à l’arrêt. Une amélioration du record personnel déclenche une onde lumineuse si les animations sont actives.
+La galaxie suit la souris. Les étoiles proches se déplacent davantage que la poussière lointaine et le chrono reste fixe. Le décor Sillage suit aussi le pointeur. Quand la souris quitte la fenêtre, le décor se recentre en douceur.
+
+Maintenir le chrono ou la touche configurée suspend le mouvement. Au départ, le ciel s’assombrit et les commandes s’effacent. Les statistiques et le décor réapparaissent à l’arrêt. Une amélioration du record personnel déclenche une onde lumineuse si les animations sont actives.
 
 Dans **Réglages → Décor**, choisir **Galaxie** ou **Sillage**. Décocher **Afficher le décor** pour un fond uni. Les animations suivent les préférences de mouvement du système par défaut. Les choix explicites **Activées** et **Désactivées** sont mémorisés. La vidéo Sillage reste accessible depuis les réglages.
 

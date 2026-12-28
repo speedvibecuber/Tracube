@@ -132,9 +132,9 @@ svg.lucide {
 }
 .waves {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
   pointer-events: none;
   z-index: -1;
   transition: opacity 0.2s;

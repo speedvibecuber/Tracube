@@ -1,4 +1,5 @@
 import { memo, useLayoutEffect, useRef } from "react";
+import { followPointer, useParallax, type Parallax } from "./parallax";
 
 const tau = Math.PI * 2;
 const { sin, cos, min, max } = Math;
@@ -23,6 +24,7 @@ function sky(
   canvas: HTMLCanvasElement,
   skyMap: HTMLDivElement,
   beacon: HTMLDivElement,
+  pointer: Parallax,
 ) {
   const g = canvas.getContext("2d")!;
   const points = ["#bde5ff", "#fff2d6", "#ffffff"].map((color) =>
@@ -48,17 +50,13 @@ function sky(
     elapsed = 0,
     samples = 0,
     total = 0;
-  let tx = 0,
-    ty = 0,
-    mx = 0,
-    my = 0,
-    paused = true;
+  let paused = true;
   let meteor = 9 + Math.random() * 12,
     origin = 0.6,
     slope = 0.37;
   const stars = Array.from({ length: 1050 }, (_, i) => ({
-    x: Math.random(),
-    y: Math.random(),
+    x: i % 3 === 0 ? Math.random() : Math.random() * 1.14 - 0.07,
+    y: i % 3 === 0 ? Math.random() : Math.random() * 1.14 - 0.07,
     phase: Math.random() * tau,
     depth: 0.3 + 0.7 * Math.random(),
     speed: 0.3 + 1.15 * Math.random(),
@@ -72,24 +70,26 @@ function sky(
       rx = portrait ? 0.478 : 0.47,
       ry = portrait ? 0.248 : 0.303;
     const unit = min(width / (portrait ? 610 : 1550), height / 800);
-    // Rotate in the plane of the inclined disk. A small precession keeps
-    // the bright limb to the right of the digits over long sessions.
-    const a = 0.063 * sin(t * 0.022) + 0.026 * sin(t * 0.013),
+    // Share the map's 6% overscan between mouse travel and the inclined
+    // disk's rotation, including in portrait where the ellipse is flatter.
+    const dx = pointer.x * min(width * 0.026, 54),
+      dy = pointer.y * min(height * 0.029, 34);
+    const a = ((0.038 * sin(t * 0.05) + 0.012 * sin(t * 0.03)) * ry) / rx,
       c = cos(a),
       s = sin(a);
     const ratio = (width * rx) / (height * ry);
     skyMap.style.transformOrigin = ((0.06 + cx) / 1.12) * 100 + "% 51%";
     skyMap.style.transform =
-      "matrix(" + [c, s / ratio, -s * ratio, c, mx * 4, my * 3].join(",") + ")";
+      "matrix(" + [c, s / ratio, -s * ratio, c, dx, dy].join(",") + ")";
     // A separate vector layer keeps the bright star sharp even when the
     // canvas adapts to a lower resolution on a slow device.
-    const x = (cx + rx * c) * width + mx * 6;
+    const x = (cx + rx * c) * width + dx * 1.22;
     const y =
       (0.517 +
         ry * s +
         (portrait ? 0.008 : 0.032) * sin(4.5 * (cx + rx) + 0.2)) *
         height +
-      my * 4;
+      dy * 1.22;
     beacon.style.transform =
       "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)";
     beacon.style.opacity = String(
@@ -103,7 +103,9 @@ function sky(
       resolution < 1 &&
       t - lastForeground < 0.085 &&
       (t < meteor || t > meteor + 1.46) &&
-      Math.abs(tx - mx) + Math.abs(ty - my) < 0.12
+      Math.abs(pointer.targetX - pointer.x) +
+        Math.abs(pointer.targetY - pointer.y) <
+        0.01
     )
       return;
     lastForeground = t;
@@ -123,19 +125,16 @@ function sky(
         x = p.x + sin(t * 0.032 + p.phase) * 0.004 * p.depth;
         y = p.y + cos(t * 0.027 + p.phase) * 0.005 * p.depth;
       }
+      const travel = p.dust ? 0.9 + p.depth * 0.45 : 1 + p.depth * 1.2;
+      x += (dx * travel) / width;
+      y += (dy * travel) / height;
       const clear = min(1, ((x - 0.5) / 0.29) ** 2 + ((y - 0.5) / 0.25) ** 2);
-      if (clear < 0.4 || x < 0 || x > 1) continue;
+      if (clear < 0.4 || x < -0.02 || x > 1.02) continue;
       const r = p.size * (p.dust ? 3.5 : 4.8) * min(1.45, max(0.63, unit));
       const b =
         sin(p.speed * t + p.phase) * 0.2 + cos(p.depth * t + p.phase) * 0.1;
       g.globalAlpha = (0.56 + b) * clear * clear * (p.dust ? 1 : 0.86);
-      g.drawImage(
-        points[p.color],
-        x * width + mx * 13 * p.depth - r / 2,
-        y * height + my * 10 * p.depth - r / 2,
-        r,
-        r,
-      );
+      g.drawImage(points[p.color], x * width - r / 2, y * height - r / 2, r, r);
     }
     const f = (t - meteor) / 1.46;
     if (f > 1) {
@@ -195,16 +194,9 @@ function sky(
         resize();
       }
     }
-    const amount = 1 - Math.exp(-dt / 430);
-    mx += (tx - mx) * amount;
-    my += (ty - my) * amount;
+    followPointer(pointer, dt);
     paint();
     frame = requestAnimationFrame(tick);
-  }
-  function pointer(e: PointerEvent) {
-    if (e.pointerType !== "mouse" || paused) return;
-    tx = (2 * e.clientX) / width - 1;
-    ty = (2 * e.clientY) / height - 1;
   }
   function sync() {
     cancelAnimationFrame(frame);
@@ -212,7 +204,6 @@ function sky(
     if (!paused && !document.hidden) frame = requestAnimationFrame(tick);
   }
   resize();
-  window.addEventListener("pointermove", pointer, { passive: true });
   window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", sync);
   return {
@@ -222,7 +213,6 @@ function sky(
     },
     dispose() {
       cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", pointer);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", sync);
     },
@@ -233,11 +223,17 @@ export const Galaxy = memo(function Galaxy({ paused }: { paused: boolean }) {
     map = useRef<HTMLDivElement>(null),
     beacon = useRef<HTMLDivElement>(null);
   const engine = useRef<ReturnType<typeof sky>>(undefined);
+  const pointer = useParallax(paused);
   useLayoutEffect(() => {
-    const live = sky(ref.current!, map.current!, beacon.current!);
+    const live = sky(
+      ref.current!,
+      map.current!,
+      beacon.current!,
+      pointer.current,
+    );
     engine.current = live;
     return () => live.dispose();
-  }, []);
+  }, [pointer]);
   useLayoutEffect(() => engine.current?.freeze(paused), [paused]);
   return (
     <div className="galaxy" aria-hidden>
