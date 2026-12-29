@@ -1,7 +1,7 @@
 // Adapted from mogbang/tracube, packages/core/src/route-solver.ts (MIT, see KHUBE-LICENSE.txt).
 import { solved } from "./cube";
 export type Cubies = { cp: number[]; co: number[]; ep: number[]; eo: number[] };
-const corners = [
+export const corners = [
   [8, 9, 20],
   [6, 18, 38],
   [0, 36, 47],
@@ -11,7 +11,7 @@ const corners = [
   [33, 53, 42],
   [35, 17, 51],
 ];
-const edges = [
+export const edges = [
   [5, 10],
   [7, 19],
   [3, 37],

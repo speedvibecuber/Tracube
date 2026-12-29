@@ -31,7 +31,7 @@ export type Parallax = ReturnType<typeof useParallax>["current"];
 
 export function followPointer(p: Parallax, dt: number) {
   // Time-based easing gives the same response at 30, 60 and 120 Hz.
-  const amount = 1 - Math.exp(-dt / 105);
+  const amount = 1 - Math.exp(-dt / 195);
   p.x += (p.targetX - p.x) * amount;
   p.y += (p.targetY - p.y) * amount;
 }

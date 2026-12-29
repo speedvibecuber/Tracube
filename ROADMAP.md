@@ -47,9 +47,16 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Tester les corrections après changement de cas, après le début du mélange suivant et au retour du compteur de 255 à 0.
 - [ ] Comparer sur GAN i4 physique les durées, les fins récupérées et la réactivité à pleine vitesse.
 
+## Interface · Brume
+
+- [x] Revoir le chrono, la navigation, la bibliothèque, les exercices, les réglages, les replays et les statistiques dans les deux thèmes.
+- [x] Regrouper les commandes de session, d’aperçu 3D, de copie et de mélange au-dessus du chrono. Préserver les raccourcis et les données locales.
+- [x] Générer les trois plans du paysage et animer la brume. Limiter le déplacement à la souris à 4 px horizontalement et 2 px verticalement depuis le centre.
+- [x] Suspendre le décor pendant le chronométrage et respecter la réduction de mouvement. Conserver Soie et Sillage en option.
+
 ### Recette logicielle
 
-66 tests Vitest et 30 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris et le redémarrage hors ligne. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+74 tests Vitest et 34 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 
@@ -61,13 +68,19 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Créer, prévisualiser, modifier et supprimer des [cas et groupes personnels](README.md#cas-et-groupes-personnels). Vérifier les séquences et enchaîner des groupes mixtes dans l’ordre choisi.
 - [x] Inclure les notes de doigté, les cas et les groupes dans les sauvegardes. Conserver les anciens essais et replays après modification ou suppression.
 - [ ] Documenter les doigtés vérifiés des algorithmes du catalogue.
-- [ ] Compléter la croix, X-Cross, F2L, COLL, Winter Variation et ZBLL. Organiser les révisions et suivre la maîtrise.
-- [ ] Reconstruire les phases et identifier les pauses sur une résolution complète. Tester X-Cross et saut PLL.
-- [ ] Coaching ciblé, comparaison des replays, objectifs et programme quotidien.
+- [x] Proposer [72 croix, 72 X-Cross et 164 F2L](README.md#croix-x-cross-et-f2l) avec filtres, objectifs et séquences strictes. Tester les préparations et solutions en simulation.
+- [x] Afficher les réussites et la prochaine révision par variante GAN, avec espacement progressif et reprise immédiate après erreur.
+- [x] Estimer les [étapes CFOP](README.md#découpage-cfop-et-révision) sur les résolutions complètes. Proposer la correction de la couleur, le décompte des pauses à seuil réglable et les durées par étape. Tester X-Cross, sauts, AUF et reconnaissance des 78 OLL et PLL dans les 24 orientations.
+- [x] Lancer un exercice depuis la position réelle d’un passage du replay et proposer le passage répétable le plus long de la résolution lorsque les temps le permettent.
+- [ ] Renforcer la détection des croix transitoires, corriger et enregistrer les frontières, estimer la reconnaissance et comparer à une croix optimale prouvée.
+- [ ] Étendre les F2L aux autres couleurs et aux cas avancés. Ajouter COLL, Winter Variation et ZBLL.
+- [ ] Compléter les modes de reconnaissance, les défis, la maîtrise et les révisions en série.
+- [ ] Coaching sur plusieurs résolutions, comparaison synchronisée des replays, objectifs et programme quotidien.
 
 ## Phase 3 · Couverture et livraison
 
 - [ ] Épreuves et règles WCA, inspection, mélanges et formats officiels.
-- [ ] Import csTimer avec aperçu et annulation, export CSV, sessions avancées et personnalisation.
+- [x] Ajouter les courbes, la médiane, l’écart interquartile, la Mo3 et les Ao50/100/1000 par série. [Exporter toutes les tentatives en CSV](README.md#progression-et-csv).
+- [ ] Import csTimer avec aperçu et annulation, sessions avancées, rappels de sauvegarde et personnalisation.
 - [ ] Panneaux réorganisables, redimensionnables et épinglables avec mémorisation par mode.
 - [ ] Finaliser installation hors ligne et recette de déploiement.

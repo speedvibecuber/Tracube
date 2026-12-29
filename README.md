@@ -1,18 +1,18 @@
 # Tracube
 
-Chronomètre 3×3 et atelier OLL et PLL pour Chrome sur ordinateur. L’application fonctionne en local, sans compte ni télémétrie. Voir [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md) et la [fiche GAN i4](GAN.md).
+Chronomètre 3×3 et atelier CFOP pour Chrome sur ordinateur. L’application fonctionne en local, sans compte ni télémétrie. Voir [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md) et la [fiche GAN i4](GAN.md).
 
 ## Accès public
 
 [Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). [Voir la vidéo Sillage (6 s)](https://speedvibecuber.github.io/Tracube/sillage.html). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
 
-**Soie** est le décor par défaut. Les plis graphite suivent la souris et se recentrent quand elle quitte la fenêtre. Les reflets restent sur les bords, le chrono reste fixe. L’accent cuivre repère les commandes actives. Les icônes de navigation se placent en bas du chrono sur les petits écrans.
+**Brume** est le décor par défaut. Trois plans de crêtes boisées encadrent le chrono. Le brouillard se déplace lentement au repos. Depuis le centre de l’écran, la souris décale le premier plan de 4 px au maximum à l’horizontale et de 2 px à la verticale. Les chiffres restent fixes. La barre au-dessus du mélange donne accès à la session, à la vue 3D, à la copie et au mélange suivant. Sur les petits écrans, la navigation se place au bas du chrono.
 
 Maintenir le chrono ou la touche configurée suspend le mouvement. Au départ, le fond s’assombrit et les commandes s’effacent. Les statistiques et le décor réapparaissent à l’arrêt. Une amélioration du record personnel déclenche une onde lumineuse si les animations sont actives.
 
-Dans **Réglages → Décor**, choisir **Soie** ou **Sillage**. Décocher **Afficher le décor** pour un fond uni. Les animations suivent les préférences de mouvement du système par défaut. Les choix explicites **Activées** et **Désactivées** sont mémorisés. La vidéo Sillage reste accessible depuis les réglages.
+Dans **Réglages → Décor**, choisir **Brume**, **Soie** ou **Sillage**. Décocher **Afficher le décor** pour un fond uni. Les animations suivent les préférences de mouvement du système par défaut. Les choix explicites **Activées** et **Désactivées** sont mémorisés. La vidéo Sillage reste accessible depuis les réglages.
 
-Lors de la mise à jour, Soie remplace Galaxie et le cuivre remplace son bleu glacier par défaut. Tracube conserve le choix de Sillage et les autres couleurs personnalisées. Le bleu glacier reste disponible dans les réglages.
+À la première mise à jour, Brume remplace les anciens décors par défaut Soie et Galaxie. Le jade remplace leurs accents cuivre et bleu glacier par défaut. Tracube conserve le choix de Sillage, les autres couleurs personnalisées et les préférences de mouvement. On peut sélectionner de nouveau Soie, le cuivre ou le bleu glacier dans les réglages.
 
 Ouvrir **Historique** en bas à gauche pour retrouver les essais de la session et accéder à la saisie manuelle. Dès deux résultats valides parmi les 20 derniers temps manuels, une courbe résume la tendance. Le bouton de profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
 
@@ -42,6 +42,38 @@ Pendant l’exécution, le chrono est indicatif. Une fois la cible atteinte, **T
 Sur le chrono, ouvrir **3×3 · Session libre → Mélange intelligent**, puis choisir le GAN ou le simulateur. La cible reste celle du mélange affiché. Le guide fonctionne aussi pour les exercices. Un GAN déjà mélangé peut démarrer dans le repère standard, blanc en haut et vert devant. Pour calibrer les faces, partir du cube résolu.
 
 Le prochain tour apparaît en surbrillance. Une erreur de face ou de sens entraîne une correction immédiate. Après deux erreurs consécutives, le guide s’efface. Il attend 350 ms sans mouvement avec le GAN ou 1,5 seconde en simulation, puis calcule un trajet depuis la position réelle vers la même cible. Le premier calcul peut prendre quelques secondes. Chaque trajet est vérifié sur les 54 facettes. Le calcul est local, fonctionne hors ligne après installation du cache et ne garantit pas la distance minimale.
+
+### Croix, X-Cross et F2L
+
+Dans la [bibliothèque](https://speedvibecuber.github.io/Tracube/#library), choisir une famille, puis un diagramme. **Travailler ce cas** prépare le cube avec le GAN ou le simulateur.
+
+- **Cross** propose 12 exercices par couleur, soit 72 positions. Aligner les quatre arêtes avec les centres.
+- **X-Cross** ajoute une paire précise à la croix. Il y a trois exercices pour chacun des quatre emplacements et des six couleurs, soit 72 positions.
+- **F2L** propose 41 configurations pour chacun des quatre emplacements FR, BR, BL et FL, soit 164 positions. Les lettres indiquent les centres latéraux, par exemple F et R pour l’avant droit. Dans le repère du cube, la croix jaune est en bas, le blanc en haut et le vert devant. Insérer la paire en conservant la croix et les trois autres paires.
+
+Pour la croix et la X-Cross, le filtre 3, 5 ou 7 coups correspond à la longueur de la solution proposée. Un demi-tour compte pour un coup. Aucune optimalité n’est garantie. Le mode objectif accepte tout trajet qui atteint le but. Le mode strict exige la séquence affichée, avec les équivalences des demi-tours.
+
+Les préparations viennent de `src/cfop.ts`. Les identifiants F2L sont propres à Tracube. Avec Node 24, `node scripts/pairs.mjs` régénère les insertions en explorant les positions du coin et de l’arête, à un ajustement U près. Les tests simulent les 308 préparations et leurs solutions dans les deux sens de décomposition des demi-tours.
+
+### Découpage CFOP et révision
+
+Dans **Revoir**, une résolution 3×3 complète avec ses mouvements donne accès à un découpage estimé. La première croix alignée détermine la couleur proposée. En cas de doute, choisir la couleur dans le replay pour recalculer la vue. La correction est temporaire. Une croix qui apparaît brièvement pendant une autre étape peut fausser ce choix.
+
+Les étapes F2L correspondent à la dernière insertion des paires encore en place aux points où la croix est alignée, jusqu’à l’orientation du dernier étage. Une paire déjà présente à la fin de la croix est comptée dans la X-Cross. Les insertions simultanées sont regroupées. Le replay identifie les motifs OLL et PLL du catalogue, les sauts et l’ajustement final. Une méthode différente de CFOP peut conduire à des frontières imprécises.
+
+Cliquer sur une étape pour revoir son début, sa durée, sa part du temps, les coups et les tours par seconde. Le seuil des pauses compte les intervalles entre coups à partir de 500 ms par défaut. Les temps interpolés portent le signe ≈. Le comptage des pauses exige des intervalles mesurés. Un temps global estimé masque les durées des étapes.
+
+**Travailler** prépare la position de départ du passage et demande de retrouver sa position finale. L’essai conserve la séquence dans sa sauvegarde. Le raccourci de fin de résolution propose le passage répétable le plus long de cette résolution, hors DNF et temps estimés ou interpolés. Il faut au moins deux gestes et une cible distincte, atteinte pour la première fois au dernier geste.
+
+Dans la bibliothèque, **À revoir** rassemble les cas arrivés à échéance, séparément par variante. Seuls les essais GAN non assistés avec une durée fiable sont pris en compte. Les réussites successives repoussent la prochaine révision de 1, 3, 7, 14 puis 30 jours. Un DNF ou une erreur de séquence stricte remet le cas à réviser immédiatement.
+
+### Progression et CSV
+
+La page [Progression](https://speedvibecuber.github.io/Tracube/#progress) sépare les séries manuelles et les séries GAN par cas et variante. La courbe présente jusqu’à 20 temps valides. La dispersion est l’écart entre le troisième et le premier quartile, à partir de quatre temps. La médiane et la dispersion excluent les DNF.
+
+La Mo3 conserve les trois essais. Les moyennes d’entraînement Ao5, Ao12, Ao50, Ao100 et Ao1000 écartent 5 % des résultats à chaque extrémité, arrondis au nombre entier supérieur. Tout DNF restant rend la moyenne DNF. Les moyennes longues apparaissent dès que la série le permet.
+
+**CSV** exporte tous les essais avec source, statut, horloge, temps en millisecondes, pénalité, admissibilité aux records, assistance, mélange et coups. Les simulations y figurent aussi. Pour réimporter les données, utiliser la [sauvegarde JSON](#transférer-ses-temps).
 
 ### Bibliothèque OLL et PLL
 
@@ -103,6 +135,10 @@ IndexedDB est isolé par origine. Dans **Réglages → Sauvegarder**, enregistre
 ## Organisation
 
 Le moteur de cube, la machine d’état de l’exercice, le chrono, les adaptateurs, les calculs et Dexie sont dans des modules distincts de `src/`. Le rendu SVG projette les facettes dans l’espace et accepte une rotation à la souris. Les calculs de cette phase utilisent des permutations précalculées. Un Web Worker calcule les trajets en deux phases et réutilise ses tables entre les exercices.
+
+### Rendu de Brume
+
+`src/Mist.tsx` sépare les trois plans du paysage et deux couches de brume. Le navigateur anime la brume par transformation et opacité. La boucle JavaScript de parallaxe se met en veille dès que le déplacement est terminé. Les textures WebP locales ont des versions paysage et portrait et fonctionnent hors ligne. Pour les régénérer depuis la racine du dépôt, lancer `node scripts/landscape.mjs` avec ImageMagick et sa commande `convert`. La compilation ordinaire utilise les textures déjà incluses.
 
 ### Rendu de Soie
 

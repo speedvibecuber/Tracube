@@ -1,4 +1,7 @@
-import { useState, useEffect } from "react";
+import { sameSeries } from "./cfop";
+import { FocusControls, FocusLabel } from "./Focus";
+import { frames } from "./calibration";
+import { useState, useEffect, useMemo } from "react";
 import {
   ArrowRight,
   ChevronLeft,
@@ -10,8 +13,8 @@ import {
   FolderPlus,
   Pencil,
 } from "lucide-react";
-import { apply, faces } from "./cube";
-import { variantKey, twoLook } from "./variants";
+import { apply, faces, fromSensor } from "./cube";
+import { variantKey, twoLook, personalVariant, variantLabel } from "./variants";
 import { VariantPicker } from "./VariantPicker";
 import { CollectionEditor, type Editor } from "./CollectionEditor";
 import { caseName, groupTasks, type StudyGroup } from "./custom";
@@ -19,7 +22,7 @@ import { findCase, type Task, type Personal } from "./catalog";
 import { Cube } from "./Cube";
 import type { Translate } from "./Replay";
 import type { Attempt } from "./training";
-import { eligible, time } from "./analysis";
+import { schedule } from "./analysis";
 import { format } from "./timer";
 
 const colors = [
@@ -37,8 +40,14 @@ const strips = [
   [38, 37, 36],
 ];
 function Diagram({ task }: { task: Task }) {
+  // Look at the cross face, retaining the actual sticker colours.
+  const frame =
+    task.focus && task.family !== "F2L"
+      ? frames.find((f) => f[0] === task.focus?.base)!
+      : faces;
+  const diagram = fromSensor(task.target, frame);
   function tile(index: number, x: number, y: number, w = 10, h = 10) {
-    const color = task.target[index];
+    const color = frame[faces.indexOf(diagram[index])];
     return (
       <rect
         key={index}
@@ -112,10 +121,45 @@ export function Library({
       return [];
     }
   });
+  const [length, setLength] = useState(0);
   const [filter, setFilter] = useState<string>(task.family);
   const [editor, edit] = useState<Editor>();
   const group = groups.find((g) => g.id === filter);
+
+  const training = useMemo(() => {
+    const buckets = new Map<string, Attempt[]>();
+    for (const a of attempts) {
+      if (a.source !== "gan" || a.section || a.caseId === "3×3") continue;
+      const key = (a.caseId ?? "PLL T") + "|" + variantKey(a);
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key)!.push(a);
+    }
+    return new Map([...buckets].map(([key, rows]) => [key, schedule(rows)]));
+  }, [attempts]);
+  const review = training.get(task.id + "|" + variantKey(task));
+  const due = useMemo(() => {
+    const result: { item: Task; due: number }[] = [];
+    for (const item of tasks) {
+      const variants = [item];
+      if (!item.focus && !item.custom) {
+        if (training.has(item.id + "|two-look"))
+          variants.push(twoLook(item.id));
+        for (const p of personal.filter((p) => p.caseId === item.id)) {
+          const alt = personalVariant(p);
+          if (alt) variants.push(alt);
+        }
+      }
+      for (const variant of variants) {
+        const record = training.get(item.id + "|" + variantKey(variant));
+        if (record?.total && record.due <= Date.now())
+          result.push({ item: variant, due: record.due });
+      }
+    }
+    return result.sort((a, b) => a.due - b.due).map((record) => record.item);
+  }, [training, tasks, personal]);
   function filtered(value: string) {
+    if (value === "review") return due;
+
     const collection = groups.find((g) => g.id === value);
     return collection
       ? groupTasks(collection, tasks)
@@ -123,17 +167,33 @@ export function Library({
           value === "stars" ? stars.includes(c.id) : c.family === value,
         );
   }
-  const list = filtered(filter);
-  function choose(item: Task) {
+  const options = filtered(filter);
+  const scoped = !!task.focus && task.family === filter;
+  const byLength = scoped && task.family !== "F2L";
+  const list = scoped
+    ? options.filter(
+        (c) =>
+          sameSeries(c, task) &&
+          (!byLength || !length || c.solution.length === length),
+      )
+    : options;
+  function choose(item: Task, exact = false) {
     select(
-      !item.custom && task.variant === "two-look" ? twoLook(item.id) : item,
+      !exact && !item.focus && !item.custom && task.variant === "two-look"
+        ? twoLook(item.id)
+        : item,
     );
     go(0);
   }
   function browse(value: string) {
+    if (value !== filter) setLength(0);
     setFilter(value);
-    const first = filtered(value)[0];
-    if (first && value !== filter) choose(first);
+    const candidates = filtered(value);
+    const first =
+      (value === "Cross" || value === "X-Cross"
+        ? candidates.find((c) => c.focus?.base === task.focus?.base)
+        : undefined) ?? candidates[0];
+    if (first && value !== filter) choose(first, value === "review");
   }
   function open(editor: Editor) {
     play(false);
@@ -152,17 +212,7 @@ export function Library({
     setStars(next);
     localStorage.setItem("tracube.favorites", JSON.stringify(next));
   };
-  const results = attempts
-    .filter(
-      (a) =>
-        a.source === "gan" &&
-        (a.caseId ?? "PLL T") === task.id &&
-        variantKey(a) === variantKey(task) &&
-        eligible(a),
-    )
-    .map(time)
-    .filter(Number.isFinite)
-    .sort((a, b) => a - b);
+  const results = (review?.times ?? []).slice().sort((a, b) => a - b);
   const mid = Math.floor(results.length / 2);
   const median = results.length
     ? (results[mid] + results[Math.floor((results.length - 1) / 2)]) / 2
@@ -185,27 +235,49 @@ export function Library({
           </button>
         </div>
         <div className="caseFilters">
-          {["PLL", "OLL", "custom", "stars"].map((value) => (
-            <button
-              key={value}
-              aria-pressed={value === filter}
-              onClick={() => browse(value)}
-            >
-              {value === "stars" ? (
-                <>
-                  <Star />
-                  {t("Favoris", "Favorites")}
-                </>
-              ) : value === "custom" ? (
-                t("Mes cas", "My cases")
-              ) : (
-                value
-              )}{" "}
-              <span>{filtered(value).length}</span>
-            </button>
-          ))}
+          {["Cross", "X-Cross", "F2L", "OLL", "PLL", "custom", "stars"].map(
+            (value) => (
+              <button
+                key={value}
+                aria-pressed={value === filter}
+                onClick={() => browse(value)}
+              >
+                {value === "stars" ? (
+                  <>
+                    <Star />
+                    {t("Favoris", "Favorites")}
+                  </>
+                ) : value === "custom" ? (
+                  t("Mes cas", "My cases")
+                ) : (
+                  value
+                )}{" "}
+                {!["Cross", "X-Cross", "F2L"].includes(value) && (
+                  <span>{filtered(value).length}</span>
+                )}
+              </button>
+            ),
+          )}
         </div>
+        {scoped && (
+          <FocusControls
+            task={task}
+            options={options}
+            choose={choose}
+            t={t}
+            length={length}
+            setLength={setLength}
+          />
+        )}
         <div className="groupActions">
+          {due.length > 0 && (
+            <button
+              aria-pressed={filter === "review"}
+              onClick={() => browse("review")}
+            >
+              {t("À revoir", "Review")} · {due.length}
+            </button>
+          )}
           {groups.length > 0 && (
             <select
               aria-label={t("Mes groupes", "My groups")}
@@ -251,13 +323,29 @@ export function Library({
         >
           {list.map((item) => (
             <button
-              aria-label={caseName(item)}
-              key={item.id}
-              aria-pressed={task.id === item.id}
-              onClick={() => choose(item)}
+              aria-label={
+                caseName(item) +
+                (item.variant ? " · " + variantLabel(item, t) : "")
+              }
+              key={item.id + "|" + variantKey(item)}
+              aria-pressed={
+                task.id === item.id &&
+                (filter !== "review" || variantKey(item) === variantKey(task))
+              }
+              onClick={() => choose(item, filter === "review")}
             >
               <Diagram task={item} />
-              <span title={caseName(item)}>{caseName(item)}</span>
+              <span title={caseName(item)}>
+                {scoped
+                  ? item.family === "F2L"
+                    ? item.focus?.slot + " " + item.id.slice(-2)
+                    : (item.focus?.slot ?? "#" + item.id.slice(-2)) +
+                      " · " +
+                      item.solution.length +
+                      t(" c.", " mv.")
+                  : caseName(item) +
+                    (item.variant ? " · " + variantLabel(item, t) : "")}
+              </span>
               {stars.includes(item.id) && <Star />}
             </button>
           ))}
@@ -293,7 +381,9 @@ export function Library({
             <Star fill={favorite ? "currentColor" : "none"} />
           </button>
         </h2>
-        {task.custom ? (
+        {task.focus ? (
+          <FocusLabel task={task} t={t} />
+        ) : task.custom ? (
           <div className="myCase">
             {archived ? (
               <small>
@@ -443,6 +533,18 @@ export function Library({
           GAN · {results.length} {t("temps", "times")} ·{" "}
           {t("Médiane", "Median")} {median === undefined ? "—" : format(median)}
         </small>
+        {review && review.total > 0 && (
+          <small className="reviewNote">
+            {review.passed} / {review.total} {t("réussis", "successful")} ·{" "}
+            {t("Révision", "Review")}{" "}
+            {review.due <= Date.now()
+              ? t("maintenant", "now")
+              : new Date(review.due).toLocaleDateString(t("fr", "en"), {
+                  day: "numeric",
+                  month: "short",
+                })}
+          </small>
+        )}
       </section>
       {editor && (
         <CollectionEditor

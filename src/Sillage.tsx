@@ -60,7 +60,7 @@ export const Waves = memo(function Waves({ paused }: { paused: boolean }) {
     function draw(now: number) {
       if (now - last >= 1000 / 30 - 1) {
         followPointer(p, now - last);
-        waves.style.translate = `${p.x * 2.4}% ${p.y * 2.4}%`;
+        waves.style.translate = `${p.x * 4}px ${p.y * 2}px`;
         elapsed.current = (elapsed.current + (now - last) / 1000) % 36;
         last = now;
         paths.forEach((path, i) =>

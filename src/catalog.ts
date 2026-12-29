@@ -1,3 +1,5 @@
+import { exercises, type Focus } from "./cfop";
+import type { Section } from "./splits";
 import type { CustomCase } from "./custom";
 // Last-layer algorithms from mogbang/tracube (MIT, KHUBE-LICENSE.txt).
 // Regrips, slices and wide turns converted to face turns for the fixed GAN frame.
@@ -5,7 +7,11 @@ import { apply, inverse, simplify, solved } from "./cube";
 export type Personal = { caseId: string; name: string; moves: string[] };
 export type Task = {
   id: string;
-  family: "PLL" | "OLL" | "3×3" | "custom";
+  family:
+    "PLL" | "OLL" | "3×3" | "custom" | "Cross" | "X-Cross" | "F2L" | "phase";
+  section?: Section;
+  finish?: string;
+  focus?: Focus;
   custom?: CustomCase;
   variant?: "two-look" | "personal";
   split?: number;
@@ -116,8 +122,9 @@ export const catalog = Object.entries(algorithms).map(([id, alg]): Task => {
     target: apply(scramble),
   };
 });
+export const allCases = [...catalog, ...exercises];
 export const findCase = (id?: string) =>
-  catalog.find((c) => c.id === id) ?? catalog.find((c) => c.id === defaultId)!;
+  allCases.find((c) => c.id === id) ?? catalog.find((c) => c.id === defaultId)!;
 export function firstLayers(state: string) {
   return [...solved].every(
     (c, i) => i < 9 || (i % 9 < 3 && c !== "D") || state[i] === c,

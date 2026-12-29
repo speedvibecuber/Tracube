@@ -11,21 +11,21 @@ async function wavePosition(p: Page) {
     .evaluate((el) => (el as SVGPathElement).getPointAtLength(0).y);
 }
 
-async function silkFrame(p: Page) {
-  return p.locator(".silk canvas").evaluate((el) => {
-    const canvas = el as HTMLCanvasElement;
-    const pixels = canvas
-      .getContext("2d")!
-      .getImageData(0, Math.floor(canvas.height * 0.68), canvas.width, 1).data;
-    return canvas.style.transform + ":" + pixels.join(",");
-  });
+async function mistFrame(p: Page) {
+  return p
+    .locator(".mist")
+    .evaluate((el) =>
+      [...el.children]
+        .map((element) => getComputedStyle(element).transform)
+        .join(";"),
+    );
 }
-async function expectStillSilk(p: Page) {
-  const pos = await silkFrame(p);
+async function expectStillMist(p: Page) {
+  const pos = await mistFrame(p);
   await p.evaluate(async () => {
     for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
   });
-  expect(await silkFrame(p)).toBe(pos);
+  expect(await mistFrame(p)).toBe(pos);
 }
 
 async function turns(p: Page, seq: string[]) {
@@ -79,7 +79,7 @@ test("PLL T correction, live moves, replay, repeated case and isolation", async 
   await expect(p.getByText(/Prêt ·/)).toBeVisible();
   await turns(p, pll.slice(0, 1));
   await expect(p.locator(".solving")).toBeVisible();
-  await expectStillSilk(p);
+  await expectStillMist(p);
   await turns(p, pll.slice(1));
   await expect(p.getByText("Validé")).toBeVisible();
   await click(p, "Revoir");
@@ -175,7 +175,13 @@ for (const [width, height] of [
           await p.evaluate(() => document.fonts.ready);
           await p.evaluate(async () => {
             await Promise.all(
-              document.getAnimations().map((a) => a.finished.catch(() => {})),
+              document
+                .getAnimations()
+                .filter(
+                  (animation) =>
+                    animation.effect?.getTiming().iterations !== Infinity,
+                )
+                .map((a) => a.finished.catch(() => {})),
             );
           });
           expect(
@@ -191,7 +197,7 @@ for (const [width, height] of [
       await context.setOffline(true);
       await p.reload();
       await expect(p.getByText("Hold", { exact: false }).first()).toBeVisible();
-      await expect(p.locator(".silk canvas")).toBeVisible();
+      await expect(p.locator(".mist .pines")).toBeVisible();
       await p.goto("./#library");
       await expect(p.locator("h1")).toHaveText("Library");
       await p.reload();
@@ -227,12 +233,12 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
   await p.getByTitle("Historique").click();
   await expect(p.locator(".history button").first()).toContainText("Assisté");
 });
-test("Silk default, Sillage preference and real session trend", async ({
+test("Mist default, Sillage preference and real session trend", async ({
   page: p,
 }) => {
   await p.goto("./");
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(p.locator(".silk canvas")).toBeVisible();
+  await expect(p.locator(".mist .pines")).toBeVisible();
   await expect(p.locator(".spark")).toHaveCount(0);
   await click(p, "Réglages");
   await p
@@ -243,7 +249,7 @@ test("Silk default, Sillage preference and real session trend", async ({
   await p.getByLabel("Afficher le décor").uncheck();
   await p.keyboard.press("Escape");
   await p.reload();
-  await expect(p.locator(".waves,.silk")).toHaveCount(0);
+  await expect(p.locator(".waves,.silk,.mist")).toHaveCount(0);
   for (const seconds of ["21.83", "20.50"]) {
     await p.getByTitle("Saisie manuelle").click();
     await p.locator("input[name=seconds]").fill(seconds);
@@ -258,7 +264,7 @@ test("Silk default, Sillage preference and real session trend", async ({
   await expect(p.locator(".history button")).toHaveCount(2);
 });
 
-test("silk tracks the mouse without moving the timer, then recenters on exit", async ({
+test("mist gently tracks the mouse without moving the timer, then recenters on exit", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "no-preference" });
@@ -269,17 +275,20 @@ test("silk tracks the mouse without moving the timer, then recenters on exit", a
   await p.evaluate(() => document.fonts.ready);
   const initial = await timer.boundingBox();
   const offset = () =>
-    p.locator(".silk canvas").evaluate((el) => {
+    p.locator(".mist .pines").evaluate((el) => {
       const { e, f } = new DOMMatrixReadOnly(getComputedStyle(el).transform);
       return { x: e, y: f };
     });
 
   await p.mouse.move(1400, 850);
-  await expect.poll(async () => (await offset()).x).toBeGreaterThan(32);
-  await expect.poll(async () => (await offset()).y).toBeGreaterThan(20);
+  await expect.poll(async () => (await offset()).x).toBeGreaterThan(3);
+  expect((await offset()).x).toBeLessThanOrEqual(4);
+  await expect.poll(async () => (await offset()).y).toBeGreaterThan(1.45);
+  expect((await offset()).y).toBeLessThanOrEqual(2);
   await p.mouse.move(40, 50);
-  await expect.poll(async () => (await offset()).x).toBeLessThan(-32);
-  await expect.poll(async () => (await offset()).y).toBeLessThan(-20);
+  await expect.poll(async () => (await offset()).x).toBeLessThan(-3);
+  expect((await offset()).x).toBeGreaterThanOrEqual(-4);
+  await expect.poll(async () => (await offset()).y).toBeLessThan(-1.45);
   expect(await timer.boundingBox()).toEqual(initial);
   await p.mouse.move(-5, 50);
   await expect.poll(async () => Math.abs((await offset()).x)).toBeLessThan(0.5);
@@ -293,17 +302,17 @@ test("silk tracks the mouse without moving the timer, then recenters on exit", a
   const wavesX = () =>
     p.locator(".waves").evaluate((el) => el.getBoundingClientRect().x);
   await p.mouse.move(1400, 450);
-  await expect.poll(wavesX).toBeGreaterThan(-18);
+  await expect.poll(wavesX).toBeGreaterThan(-40.5);
   await p.mouse.move(40, 450);
-  await expect.poll(wavesX).toBeLessThan(-65);
+  await expect.poll(wavesX).toBeLessThan(-46);
 });
 
-test("Silk flows, pauses during timing and follows motion preferences", async ({
+test("Mist flows, pauses during timing and follows motion preferences", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.goto("./");
-  const position = () => silkFrame(p);
+  const position = () => mistFrame(p);
   const start = await position();
   await expect.poll(position).not.toBe(start);
   await p.keyboard.down("Space");
@@ -313,7 +322,7 @@ test("Silk flows, pauses during timing and follows motion preferences", async ({
   await p.keyboard.up("Space");
   await expect(p.locator(".running")).toBeVisible();
   await p.mouse.move(35, 40);
-  await expectStillSilk(p);
+  await expectStillMist(p);
   expect(await position()).toBe(frozen);
   await p.keyboard.press("Space");
   await expect.poll(position).not.toBe(frozen);
@@ -323,7 +332,7 @@ test("Silk flows, pauses during timing and follows motion preferences", async ({
   await p.emulateMedia({ reducedMotion: "reduce" });
   await expect(p.locator("html")).toHaveAttribute("data-motion", "false");
   await p.mouse.move(900, 600);
-  await expectStillSilk(p);
+  await expectStillMist(p);
   const still = await position();
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(position).not.toBe(still);
@@ -331,9 +340,9 @@ test("Silk flows, pauses during timing and follows motion preferences", async ({
   await p
     .getByRole("combobox", { name: "Animations", exact: true })
     .selectOption("off");
-  await expectStillSilk(p);
+  await expectStillMist(p);
   await p.reload();
-  await expectStillSilk(p);
+  await expectStillMist(p);
 });
 
 test("Sillage video plays and seeks from settings after offline cache installation", async ({
@@ -369,38 +378,38 @@ test("explicit motion overrides system reduction, survives reload and can return
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.goto("./");
-  await expectStillSilk(p);
+  await expectStillMist(p);
   await click(p, "Réglages");
   const animations = p.getByRole("combobox", {
     name: "Animations",
     exact: true,
   });
   await expect(animations).toHaveValue("system");
-  await expectStillSilk(p);
+  await expectStillMist(p);
   await expect(animations.locator("option:checked")).toHaveText(
     "Système · réduites",
   );
   await animations.selectOption("on");
   await p.keyboard.press("Escape");
-  const start = await silkFrame(p);
-  await expect.poll(() => silkFrame(p)).not.toBe(start);
+  const start = await mistFrame(p);
+  await expect.poll(() => mistFrame(p)).not.toBe(start);
   await p.reload();
-  const afterReload = await silkFrame(p);
-  await expect.poll(() => silkFrame(p)).not.toBe(afterReload);
+  const afterReload = await mistFrame(p);
+  await expect.poll(() => mistFrame(p)).not.toBe(afterReload);
   await click(p, "Réglages");
   await expect(animations).toHaveValue("on");
   await animations.selectOption("system");
-  await expectStillSilk(p);
+  await expectStillMist(p);
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await expect(animations.locator("option:checked")).toHaveText(
     "Système · activées",
   );
   await p.keyboard.press("Escape");
-  const resumed = await silkFrame(p);
-  await expect.poll(() => silkFrame(p)).not.toBe(resumed);
+  const resumed = await mistFrame(p);
+  await expect.poll(() => mistFrame(p)).not.toBe(resumed);
 });
 
-test("Silk keeps explicit system and off preferences, and enables legacy true", async ({
+test("Mist keeps explicit system and off preferences, and enables legacy true", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
@@ -420,7 +429,7 @@ test("Silk keeps explicit system and off preferences, and enables legacy true", 
     await expect(p.getByRole("combobox", { name: "Animations" })).toHaveValue(
       expected,
     );
-    if (expected !== "on") await expectStillSilk(p);
+    if (expected !== "on") await expectStillMist(p);
   }
 });
 
@@ -1013,7 +1022,7 @@ test("portrait and landscape keep the timer centred, with pointer controls and f
   await expect(p.getByTitle("Historique")).toContainText("1 temps");
 });
 
-test("old galaxy settings load Silk offline on desktop and mobile, without glass controls", async ({
+test("old galaxy settings load Mist offline on desktop and mobile, without glass controls", async ({
   page: p,
   context,
 }) => {
@@ -1034,19 +1043,14 @@ test("old galaxy settings load Silk offline on desktop and mobile, without glass
     [390, 844],
   ]) {
     await p.setViewportSize({ width, height });
-    await expect(p.locator(".silk canvas")).toBeVisible();
-    // The CSS viewport changes before Chromium delivers the resize event
-    // that updates the canvas bitmap. Compare only frames of the same size.
-    await expect
-      .poll(() =>
-        p
-          .locator(".silk canvas")
-          .evaluate((el: HTMLCanvasElement) => el.width / el.height),
-      )
-      .toBeCloseTo(width / height, 2);
+    await expect(p.locator(".mist .pines")).toBeVisible();
+    await expect(p.locator(".mist .pines")).toHaveCSS(
+      "background-image",
+      width > height ? /pines\.webp/ : /pines-mobile\.webp/,
+    );
     await expect(p.locator("button.mode")).toHaveCSS("box-shadow", "none");
     await expect(p.locator("button.mode")).toHaveCSS("backdrop-filter", "none");
-    await expectStillSilk(p);
+    await expectStillMist(p);
     for (const name of [
       "Chrono",
       "Entraînement",
@@ -1058,7 +1062,7 @@ test("old galaxy settings load Silk offline on desktop and mobile, without glass
   await click(p, "Réglages");
   await expect(
     p.getByRole("combobox", { name: "Décor", exact: true }),
-  ).toHaveValue("silk");
+  ).toHaveValue("mist");
   await p.keyboard.press("Escape");
   await click(p, "Profil local");
   await expect(p.getByLabel("Pseudo")).toHaveValue("Demo");
@@ -1199,4 +1203,173 @@ test("mobile library can reorder, rename and remove a group without losing cases
   await expect(items).toHaveCount(57);
   await click(p, "PLL 21");
   await expect(items).toHaveCount(21);
+});
+
+test("cross colour, X-Cross and F2L slots remain available in strict training", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./#library");
+  await click(p, "Cross");
+  await click(p, "Blanc");
+  await expect(p.locator(".diagramGrid button")).toHaveCount(12);
+  await p.getByLabel("Longueur de la solution").selectOption("5");
+  await expect(p.locator(".diagramGrid button")).toHaveCount(4);
+  await click(p, "Cross U 05");
+  await expect(p.locator(".focusLabel")).toContainText("Blanc");
+  await click(p, "X-Cross");
+  await expect(
+    p.locator(".focusControls button[aria-pressed=true]"),
+  ).toHaveAttribute("aria-label", "Blanc");
+  await click(p, "F2L");
+  await click(p, "FL");
+  await expect(p.locator(".diagramGrid button")).toHaveCount(41);
+  await click(p, "F2L FL 04");
+  await click(p, "Travailler ce cas");
+  await p.getByLabel("Séquence stricte").check();
+  await click(p, "Simulateur");
+  const task = findCase("F2L FL 04");
+  expect(await readGuide(p)).toEqual(task.scramble);
+  await turns(p, [...task.scramble, ...task.solution]);
+  await expect(p.getByText("Validé")).toBeVisible();
+  await p.keyboard.press("Shift+Enter");
+  await expect(p.getByLabel("Exercice")).toHaveValue("F2L FL 05");
+});
+
+test("replay overrides the cross colour, seeks a pair and trains it from the actual position", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./");
+  const seq = ["L", "F", "R", "R", "U", "R'", "U"];
+  const scramble = inverse(seq);
+  const data = {
+    format: "tracube",
+    version: 1,
+    attempts: [
+      {
+        id: "sample",
+        date: 1000,
+        source: "gan",
+        caseId: "3×3",
+        initial: apply(scramble),
+        scramble,
+        ms: 600,
+        clock: "cube",
+        status: "ok",
+        penalty: "ok",
+        moves: seq.map((move, i) => ({
+          move,
+          serial: i,
+          at: i * 100,
+          cubeMs: i * 100,
+          recovered: false,
+        })),
+      },
+    ],
+  };
+  await click(p, "Réglages");
+  await p
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "solve.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(data)),
+    });
+  await expect(p.getByRole("status")).toContainText("importés");
+  await p.keyboard.press("Escape");
+  await p.getByRole("link", { name: "Progression" }).click();
+  await p.locator(".history button").click();
+  await p.getByLabel("Couleur de la croix").selectOption("D");
+  await expect(
+    p.locator(".splits button").filter({ hasText: "PLL" }),
+  ).toContainText("Saut");
+  await p.locator("button.splitRow").filter({ hasText: "F2L FR" }).click();
+  await expect(p.getByLabel("Curseur")).toHaveValue("3");
+  await p.getByLabel("Seuil des pauses").selectOption("300");
+  await expect(p.locator(".pauseThreshold b")).toHaveText("0");
+  await p.locator(".practiceSplit").click();
+  await click(p, "Simulateur");
+  await turns(p, await readGuide(p));
+  await turns(p, seq.slice(3, 6));
+  await expect(p.getByText("Validé")).toBeVisible();
+  await click(p, "Travailler ce cas");
+  await expect(p.getByLabel("Exercice")).toHaveValue(/^phase:/);
+});
+
+test("progress charts manual times and exports CSV without affecting the session", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./");
+  for (const seconds of ["20", "15", "10"]) {
+    await p.getByTitle("Saisie manuelle").click();
+    await p.locator("input[name=seconds]").fill(seconds);
+    await click(p, "Enregistrer");
+  }
+  await p.getByRole("link", { name: "Progression" }).click();
+  await expect(p.locator(".stats")).toContainText("Mo315.00");
+  await expect(p.locator(".miniTrend .spark")).toBeVisible();
+  const download = p.waitForEvent("download");
+  await click(p, "CSV");
+  const stream = await (await download).createReadStream();
+  let csv = "";
+  for await (const chunk of stream) csv += chunk;
+  expect(csv.trim().split("\r\n")).toHaveLength(4);
+  expect(csv).toContain('"entry"');
+  await expect(p.locator(".history button")).toHaveCount(3);
+});
+
+test("the library restores overdue GAN reviews and skips assisted attempts", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./");
+  const attempts = ["PLL T", "OLL 01"].map((id, i) => {
+    const task = findCase(id);
+    const moves = task.solution.map((move, i) => ({
+      move,
+      serial: i,
+      at: i * 100,
+      cubeMs: i * 100,
+      recovered: false,
+    }));
+    return {
+      id: "review" + i,
+      date: 1000,
+      source: "gan",
+      caseId: task.id,
+      initial: task.target,
+      scramble: task.scramble,
+      ms: moves.at(-1)!.at,
+      clock: "cube",
+      status: "ok",
+      assisted: !!i,
+      penalty: "ok",
+      moves,
+    };
+  });
+  await click(p, "Réglages");
+  await p
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "review.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ format: "tracube", version: 1, attempts }),
+      ),
+    });
+  await expect(p.getByRole("status")).toContainText("importés");
+  await p.keyboard.press("Escape");
+  await p.getByRole("link", { name: "Bibliothèque" }).click();
+  await p.reload();
+  await click(p, "À revoir · 1");
+  await expect(p.locator(".diagramGrid button")).toHaveCount(1);
+  await expect(p.locator(".diagramGrid button")).toHaveAttribute(
+    "aria-label",
+    "PLL T",
+  );
+  await expect(p.locator(".reviewNote")).toContainText(
+    "1 / 1 réussis · Révision maintenant",
+  );
 });

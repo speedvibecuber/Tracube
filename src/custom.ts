@@ -9,7 +9,8 @@ export type CustomCase = {
 };
 export type StudyGroup = { id: string; name: string; ids: string[] };
 
-export const caseName = (task: Task) => task.custom?.name ?? task.id;
+export const caseName = (task: Task) =>
+  task.section?.name ?? task.custom?.name ?? task.id;
 export const validName = (name: string) =>
   typeof name === "string" &&
   name.length > 0 &&

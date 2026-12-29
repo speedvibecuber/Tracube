@@ -1,3 +1,4 @@
+import { atFocus } from "./cfop";
 import { timedAttempt, compareClocks, type MeasuredClock } from "./timing";
 import { findCase, oriented, type Task } from "./catalog";
 import { Calibration } from "./calibration";
@@ -32,6 +33,7 @@ export type Attempt = {
   variant?: Task["variant"];
   personal?: Task["personal"];
   custom?: Task["custom"];
+  section?: Task["section"];
   initial: string;
   moves: Move[];
   status: "ok" | "strict" | "lost" | "disconnect" | "cancel";
@@ -273,6 +275,8 @@ export class Drill {
     }
   }
   atGoal(state: string) {
+    if (this.task.finish) return state === this.task.finish;
+    if (this.task.focus) return atFocus(this.task, state);
     return this.task.family === "OLL"
       ? oriented(state)
       : state === solved ||
@@ -351,6 +355,7 @@ export class Drill {
       variant: this.task.variant,
       personal: this.task.personal,
       custom: this.task.custom,
+      section: this.task.section,
       scramble: this.task.scramble,
       initial: this.task.target,
       moves: this.moves.slice(),

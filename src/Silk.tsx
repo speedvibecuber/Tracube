@@ -35,8 +35,8 @@ export const Silk = memo(function Silk({ paused }: { paused: boolean }) {
       const request = (): SilkFrame => ({
         img: available!,
         t: elapsed.current,
-        px: pointer.current.x * 0.28,
-        py: pointer.current.y * 0.28,
+        px: pointer.current.x * 0.012,
+        py: pointer.current.y * 0.012,
       });
       // Display a static frame immediately, even when motion is disabled.
       silk(canvas.width, canvas.height)(request());
@@ -79,7 +79,7 @@ export const Silk = memo(function Silk({ paused }: { paused: boolean }) {
       last = now;
       elapsed.current += dt * 0.00072;
       followPointer(p, dt);
-      canvas.style.transform = `translate3d(${p.x * 2.35}%,${p.y * 2.55}%,0)`;
+      canvas.style.transform = `translate3d(${p.x * 3}px,${p.y * 1.5}px,0)`;
       if (now - painted >= 1000 / 30 - 1) {
         paint.current?.();
         painted = now;

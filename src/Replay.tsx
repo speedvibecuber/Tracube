@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Play, Pause, ChevronLeft, ChevronRight } from "lucide-react";
 import { apply } from "./cube";
+import { SplitPanel } from "./SplitPanel";
+import type { Task } from "./catalog";
 import { Cube } from "./Cube";
 import type { Attempt } from "./training";
 import { format } from "./timer";
@@ -57,7 +59,15 @@ function ClockReport({ attempt, t }: { attempt: Attempt; t: Translate }) {
   );
 }
 
-export function Replay({ attempt, t }: { attempt: Attempt; t: Translate }) {
+export function Replay({
+  attempt,
+  t,
+  run,
+}: {
+  attempt: Attempt;
+  t: Translate;
+  run: (task: Task) => void;
+}) {
   const { moves, initial } = attempt;
   const offsets = useMemo(() => replayTimes(attempt), [attempt]);
   const [pos, seek] = useState(0),
@@ -139,6 +149,9 @@ export function Replay({ attempt, t }: { attempt: Attempt; t: Translate }) {
           ))}
         </select>
       </div>
+      {attempt.caseId === "3×3" && (
+        <SplitPanel attempt={attempt} t={t} seek={go} run={run} />
+      )}
       {attempt.source === "gan" && <ClockReport attempt={attempt} t={t} />}
     </section>
   );

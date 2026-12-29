@@ -1,4 +1,4 @@
-import { catalog, type Personal } from "./catalog";
+import { allCases, type Personal } from "./catalog";
 import { personalVariant } from "./variants";
 import Dexie, { type Table } from "dexie";
 import type { Attempt } from "./training";
@@ -9,6 +9,7 @@ import {
   type CustomCase,
   type StudyGroup,
 } from "./custom";
+import { sectionTask } from "./splits";
 import { validMove, solved } from "./cube";
 export const db = new Dexie("tracube-v1");
 db.version(1).stores({ attempts: "id,date,source" });
@@ -37,6 +38,18 @@ const finite = (n: unknown) =>
   typeof n === "number" && Number.isFinite(n) && n >= 0;
 function valid(a: Attempt) {
   if (!a || typeof a !== "object" || !Array.isArray(a.scramble)) return false;
+  if (a.section !== undefined || String(a.caseId).startsWith("phase:")) {
+    const task = a.section && sectionTask(a.scramble, a.section);
+    if (
+      !task ||
+      task.id !== a.caseId ||
+      task.target !== a.initial ||
+      a.variant ||
+      a.custom ||
+      a.personal
+    )
+      return false;
+  }
   if (a.custom !== undefined || String(a.caseId).startsWith("custom:")) {
     const task = a.custom && customTask(a.custom);
     if (
@@ -114,7 +127,7 @@ export function storeCase(entry: CustomCase) {
 }
 async function knownIds() {
   return new Set([
-    ...catalog.map((t) => t.id),
+    ...allCases.map((t) => t.id),
     ...(await customCases.toCollection().primaryKeys()),
   ]);
 }
