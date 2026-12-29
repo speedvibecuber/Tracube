@@ -6,23 +6,24 @@ Chronomètre 3×3 et atelier CFOP pour Chrome sur ordinateur. L’application fo
 
 [Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). [Voir la vidéo Sillage (6 s)](https://speedvibecuber.github.io/Tracube/sillage.html). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
 
-**Brume** est le décor par défaut. Trois plans de crêtes boisées encadrent le chrono. Le brouillard se déplace lentement au repos. Depuis le centre de l’écran, la souris décale le premier plan de 4 px au maximum à l’horizontale et de 2 px à la verticale. Les chiffres restent fixes. La barre au-dessus du mélange donne accès à la session, à la vue 3D, à la copie et au mélange suivant. Sur les petits écrans, la navigation se place au bas du chrono.
+## Chrono et widgets
 
-Maintenir le chrono ou la touche configurée suspend le mouvement. Au départ, le fond s’assombrit et les commandes s’effacent. Les statistiques et le décor réapparaissent à l’arrêt. Une amélioration du record personnel déclenche une onde lumineuse si les animations sont actives.
+Le chrono s’ouvre sur un fond uni anthracite avec l’accent Miel. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Uni** et **Accent → Miel**.
 
-Dans **Réglages → Décor**, choisir **Brume**, **Soie** ou **Sillage**. Décocher **Afficher le décor** pour un fond uni. Les animations suivent les préférences de mouvement du système par défaut. Les choix explicites **Activées** et **Désactivées** sont mémorisés. La vidéo Sillage reste accessible depuis les réglages.
+- Cliquer sur un coup du mélange pour voir la position correspondante. Cliquer à nouveau ou choisir **Fin** pour revenir au mélange complet. Faire glisser le cube pour le tourner et double-cliquer pour le recentrer. Le modèle **Speed** est sélectionné par défaut. **Widgets → Modèle du cube** permet de revenir au modèle **Classique** sur tous les écrans.
+- Maintenir la touche configurée ou les chiffres, puis relâcher au vert. Pendant la résolution, le chrono se recentre et les commandes s’effacent. Appuyer à nouveau pour arrêter. Un nouveau record déclenche une onde si les animations sont actives.
+- Ouvrir **Widgets** en bas à droite. Les dispositions **Simple** et **Complet** sont indépendantes. La première conserve les moyennes sous le temps. La seconde affiche aussi le cube, les derniers temps, les accès rapides, les statistiques et la tendance. Le septième widget, **Phases GAN**, affiche le découpage du dernier 3×3 connecté exploitable.
+- Cocher les widgets à afficher. Choisir la colonne, utiliser les flèches pour changer l’ordre et le curseur pour modifier la taille de 75 à 125 %. L’épingle bloque les modifications directes. La flèche circulaire réinitialise la disposition active. Ces choix restent dans le navigateur.
+- Sur ordinateur, survoler un widget et faire glisser sa poignée dans la colonne souhaitée. Le centre accueille le cube au-dessus du chrono et les moyennes en dessous. Sur petit écran, retrouver les colonnes latérales dans **Panneaux** à côté de **Widgets**.
+- Ouvrir **Historique** en bas à gauche pour retrouver les essais et la saisie manuelle. Les tableaux du chrono concernent la série manuelle. La courbe apparaît après deux temps valides. Cliquer sur un temps pour consulter ses détails ou sur la courbe pour ouvrir **Progression**.
 
-À la première mise à jour, Brume remplace les anciens décors par défaut Soie et Galaxie. Le jade remplace leurs accents cuivre et bleu glacier par défaut. Tracube conserve le choix de Sillage, les autres couleurs personnalisées et les préférences de mouvement. On peut sélectionner de nouveau Soie, le cuivre ou le bleu glacier dans les réglages.
+Le menu **Session libre** propose un mélange commun à tous les utilisateurs chaque jour UTC et un accès à **Infinite F2L**. Le profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
 
-Ouvrir **Historique** en bas à gauche pour retrouver les essais de la session et accéder à la saisie manuelle. Dès deux résultats valides parmi les 20 derniers temps manuels, une courbe résume la tendance. Le bouton de profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
+### Décors en option
 
-## Trois propositions à essayer
+**Réglages → Décor** permet aussi de sélectionner Brume, Soie, Sillage, Quartz, Lagune ou Braise. Les décors suivent les préférences de mouvement du système par défaut et se mettent en pause pendant une résolution. La vidéo Sillage reste accessible depuis les réglages.
 
-[Quartz](https://speedvibecuber.github.io/Tracube/?style=quartz) · [Lagune](https://speedvibecuber.github.io/Tracube/?style=lagune) · [Braise](https://speedvibecuber.github.io/Tracube/?style=braise) · [Revue des choix graphiques](REVUE-INTERFACE.md)
-
-Ces liens permettent de comparer trois interfaces sans remplacer la préférence enregistrée. **Réglages → Décor** mémorise le choix. Les touches de couleur par défaut s’accordent avec chaque décor. Les couleurs personnalisées et le réglage de mouvement restent prioritaires. Le script local `node scripts/lights.mjs` produit les trois textures avec ImageMagick. Le navigateur anime chaque texture indépendamment du chrono et suspend le mouvement pendant une résolution.
-
-Dans les trois propositions, cliquer sur un coup du mélange pour voir sa position sur le cube. Cliquer à nouveau ou choisir **Fin** pour revenir au mélange complet. Les tableaux latéraux utilisent les temps 3×3 manuels du navigateur. Sur l’écran du chrono, le menu **Session libre** propose un mélange d’entraînement commun à tous les utilisateurs chaque jour UTC.
+Essayer [Uni](https://speedvibecuber.github.io/Tracube/?style=plain), [Brume](https://speedvibecuber.github.io/Tracube/?style=mist), [Quartz](https://speedvibecuber.github.io/Tracube/?style=quartz), [Lagune](https://speedvibecuber.github.io/Tracube/?style=lagune) ou [Braise](https://speedvibecuber.github.io/Tracube/?style=braise) sans changer le décor mémorisé. Le script local `node scripts/lights.mjs` produit les trois dernières textures avec ImageMagick.
 
 ## Démarrer
 

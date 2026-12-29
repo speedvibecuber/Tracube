@@ -1,6 +1,6 @@
 import { Vision } from "./Vision";
 import { ScanEye } from "lucide-react";
-import { Lights, styles, audition, Benches } from "./Studio";
+import { Lights, styles, audition } from "./Studio";
 import { dailyScramble } from "./cube";
 import { CalendarDays } from "lucide-react";
 import { caseLabel, infiniteId, standard, infiniteTask } from "./infinite";
@@ -11,6 +11,7 @@ import { sameSeries } from "./cfop";
 import { FocusLabel } from "./Focus";
 import { createRoot } from "react-dom/client";
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -22,6 +23,8 @@ import {
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   Timer,
+  LayoutDashboard,
+  PanelsTopLeft,
   ChevronRight,
   LibraryBig,
   ChartNoAxesCombined,
@@ -66,7 +69,9 @@ import { customTask, caseName, groupTasks } from "./custom";
 import { Library } from "./Library";
 import { PairingPanel } from "./PairingHelp";
 import { Guide } from "./Guide";
-import { Cube } from "./Cube";
+import { Cube, CubeModel } from "./Cube";
+import { Desk, ModelPicker, WidgetEditor } from "./Desk";
+import { readLayouts, type Layouts, type Widget } from "./layout";
 import { CalibrationGuide } from "./CalibrationGuide";
 import { format } from "./timer";
 import { timedAttempt } from "./timing";
@@ -93,6 +98,7 @@ import "./silk.css";
 import { Mist } from "./Mist";
 import "./mist.css";
 import "./studio.css";
+import "./desk.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -103,8 +109,9 @@ function subscribeMotion(listener: () => void) {
 const defaults = {
   lang: "fr",
   theme: "dark",
-  accent: "#83e6ce",
-  sky: "mist",
+  accent: "#f4c64e",
+  sky: "plain",
+  cubeModel: "speed",
   sceneryVersion: 2,
   infinite: standard,
   nickname: "",
@@ -119,6 +126,8 @@ const base = import.meta.env.BASE_URL;
 const routes = ["timer", "training", "library", "progress"];
 const route = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
 type Modal =
+  | "widgets"
+  | "panels"
   | "vision"
   | "flow"
   | "connect"
@@ -213,11 +222,14 @@ function App() {
           ? "on"
           : defaults.motion;
     const sky =
+      saved.sky === "plain" ||
       styles.includes(saved.sky) ||
       saved.sky === "sillage" ||
       (saved.sceneryVersion === 2 && saved.sky === "silk")
         ? saved.sky
-        : "mist";
+        : saved.sky
+          ? "mist"
+          : defaults.sky;
     const accent =
       !saved.sceneryVersion &&
       ((saved.sky === "galaxy" && saved.accent === "#8ed8ff") ||
@@ -228,9 +240,20 @@ function App() {
   });
   const { lang, theme, accent, delay, key, strict, auf } = prefs;
   const [previewStyle, previewDesign] = useState(
-    styles.includes(audition) ? audition : "",
+    styles.includes(audition) || audition === "mist" || audition === "plain"
+      ? audition
+      : "",
   );
   const sky = previewStyle || prefs.sky;
+  const [layouts, setLayouts] = useState(readLayouts);
+  function saveLayouts(next: Layouts) {
+    setLayouts(next);
+    try {
+      localStorage.setItem("tracube.widgets", JSON.stringify(next));
+    } catch {
+      notify(t("Disposition non enregistrée", "Layout could not be saved"));
+    }
+  }
   const studio = styles.includes(sky);
   const reduced = useSyncExternalStore(
     subscribeMotion,
@@ -494,6 +517,8 @@ function App() {
     );
   }
   const titles = {
+    widgets: "Widgets",
+    panels: t("Panneaux", "Panels"),
     vision: t("Repérage", "Piece tracking"),
     flow: infiniteId,
     connect: t("Connexion au cube", "Cube connection"),
@@ -1064,7 +1089,37 @@ function App() {
     </button>
   );
 
-  return (
+  const items = layouts[layouts.current];
+  const showCube = items.some((w) => w.visible && w.id === "cube");
+  const modelPicker = (
+    <ModelPicker
+      t={t}
+      model={prefs.cubeModel}
+      set={(cubeModel) => change({ cubeModel })}
+    />
+  );
+  const deskProps = {
+    items,
+    update: (next: Widget[]) =>
+      saveLayouts({ ...layouts, [layouts.current]: next }),
+    manual,
+    gan: items.some((w) => w.id === "splits" && w.visible)
+      ? all.find(
+          (a) => a.source === "gan" && a.caseId === freeId && eligible(a),
+        )
+      : undefined,
+    step,
+    reset: () => seekMix(undefined),
+    state: step === undefined ? free.target : apply(mix.slice(0, step)),
+    history: () => open("history"),
+    detail,
+    daily,
+    infinite: chooseInfinite,
+    running,
+    t,
+    means: page === 0 && averages(manual, true),
+  };
+  const app = (
     <div
       className={"app " + (running ? "running" : solving ? "solving" : "")}
       data-page={routes[page]}
@@ -1080,11 +1135,12 @@ function App() {
       }}
     >
       {prefs.waves &&
+        sky !== "plain" &&
         (studio ? (
           <Lights paused={!motion || active || solving || !!modal} />
-        ) : prefs.sky === "sillage" ? (
+        ) : sky === "sillage" ? (
           <Waves paused={!motion || active || solving} />
-        ) : prefs.sky === "silk" ? (
+        ) : sky === "silk" ? (
           <Silk paused={!motion || active || solving || !!modal} />
         ) : (
           <Mist paused={!motion || active || solving || !!modal} />
@@ -1158,7 +1214,7 @@ function App() {
         </div>
       </header>
       {page === 0 && (
-        <main className="home">
+        <main className="home desk">
           <div className="scramble" inert={running}>
             <div className="timerTools">
               {" "}
@@ -1205,24 +1261,26 @@ function App() {
               </div>
             </div>{" "}
             <div className="sequence">
-              {studio ? (
+              {showCube ? (
                 <span className="moveTrack">
                   {mix.map((m, i) => (
-                    <button
-                      key={i}
-                      title={t("Voir le coup ", "View move ") + (i + 1)}
-                      aria-pressed={i + 1 === step}
-                      data-future={step !== undefined && i + 1 > step}
-                      onClick={() =>
-                        seekMix(
-                          step === i + 1 || i + 1 === mix.length
-                            ? undefined
-                            : i + 1,
-                        )
-                      }
-                    >
-                      {m}
-                    </button>
+                    <Fragment key={i}>
+                      {i > 0 && " "}
+                      <button
+                        title={t("Voir le coup ", "View move ") + (i + 1)}
+                        aria-pressed={i + 1 === step}
+                        data-future={step !== undefined && i + 1 > step}
+                        onClick={() =>
+                          seekMix(
+                            step === i + 1 || i + 1 === mix.length
+                              ? undefined
+                              : i + 1,
+                          )
+                        }
+                      >
+                        {m}
+                      </button>
+                    </Fragment>
                   ))}
                 </span>
               ) : (
@@ -1230,62 +1288,45 @@ function App() {
               )}
             </div>
           </div>
-          {studio && (
-            <Benches
-              manual={manual}
-              step={step}
-              reset={() => seekMix(undefined)}
-              state={
-                step === undefined ? free.target : apply(mix.slice(0, step))
-              }
-              history={() => open("history")}
-              detail={detail}
-              daily={daily}
-              infinite={chooseInfinite}
-              running={running}
-              t={t}
-            />
-          )}
-          <section className={"center " + phase}>
-            <div
-              className="digits"
-              data-testid="timer"
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId);
-                timer.press();
-              }}
-              onPointerCancel={timer.reset}
-              onPointerUp={timer.release}
-            >
-              <Clock
-                start={timer.start}
-                value={active ? 0 : last ? time(last) : 0}
-              />
-            </div>
-            <div className="below" inert={running}>
-              {averages(manual, true)}
-              <div className="hint">
-                {phase === "ready" ? (
-                  t("Relâchez pour démarrer", "Release to start")
-                ) : phase === "hold" ? (
-                  t("Maintenez…", "Hold…")
-                ) : (
-                  <>
-                    <span className="desktopHint">
-                      {t("Maintenez", "Hold")} <kbd>{keyLabel}</kbd>{" "}
-                      {t("pour démarrer", "to start")}
-                    </span>
-                    <span className="touchHint">
-                      {t(
-                        "Maintenez le chrono pour démarrer",
-                        "Hold the timer to start",
-                      )}
-                    </span>
-                  </>
-                )}
+          <Desk {...deskProps}>
+            <section className={"center " + phase}>
+              <div
+                className="digits"
+                data-testid="timer"
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  timer.press();
+                }}
+                onPointerCancel={timer.reset}
+                onPointerUp={timer.release}
+              >
+                <Clock
+                  start={timer.start}
+                  value={active ? 0 : last ? time(last) : 0}
+                />
               </div>
-            </div>
-          </section>
+            </section>
+          </Desk>
+          <div className="hint" inert={running}>
+            {phase === "ready" ? (
+              t("Relâchez pour démarrer", "Release to start")
+            ) : phase === "hold" ? (
+              t("Maintenez…", "Hold…")
+            ) : (
+              <>
+                <span className="desktopHint">
+                  {t("Maintenez", "Hold")} <kbd>{keyLabel}</kbd>{" "}
+                  {t("pour démarrer", "to start")}
+                </span>
+                <span className="touchHint">
+                  {t(
+                    "Maintenez le chrono pour démarrer",
+                    "Hold the timer to start",
+                  )}
+                </span>
+              </>
+            )}
+          </div>
         </main>
       )}
       {page === 0 && (
@@ -1301,16 +1342,24 @@ function App() {
             </button>
           </div>
           <div>
-            {recent.length > 1 && (
-              <a
-                className="trace"
-                href="#progress"
-                title={t("Tendance", "Trend")}
-                aria-label={t("Tendance", "Trend")}
+            {items.some((w) => w.lane !== "center" && w.visible) && (
+              <button
+                className="showPanels"
+                title={titles.panels}
+                onClick={() => open("panels")}
               >
-                <Trace times={recent} />
-              </a>
+                <PanelsTopLeft />
+              </button>
             )}
+            <button
+              className="openWidgets"
+              aria-label="Widgets"
+              title="Widgets"
+              onClick={() => open("widgets")}
+            >
+              <LayoutDashboard />
+              <span>Widgets</span>
+            </button>
             <div className="utility">
               <button title={titles.help} onClick={() => open("help")}>
                 <Keyboard />
@@ -1642,13 +1691,21 @@ function App() {
       )}
       {modal && (
         <Dialog
-          drawer={modal === "history"}
+          drawer={
+            modal === "history" || modal === "widgets" || modal === "panels"
+          }
           title={titles[modal]}
           close={() => {
             if (modal === "connect" && device.connecting) device.close();
             open(null);
           }}
         >
+          {modal === "widgets" && (
+            <WidgetEditor layouts={layouts} save={saveLayouts} t={t}>
+              {modelPicker}
+            </WidgetEditor>
+          )}
+          {modal === "panels" && <Desk {...deskProps} compact />}
           {modal === "vision" && <Vision t={t} />}
           {modal === "flow" && flow && (
             <FlowOptions
@@ -1968,6 +2025,7 @@ function App() {
                   value={accent}
                   onChange={(e) => change({ accent: e.target.value })}
                 >
+                  <option value="#f4c64e">{t("Miel", "Honey")}</option>
                   <option value="#83e6ce">{t("Jade", "Jade")}</option>
                   <option value="#ffa775">{t("Cuivre", "Copper")}</option>
                   <option value="#8ed8ff">{t("Glacier", "Ice blue")}</option>
@@ -1983,6 +2041,7 @@ function App() {
                   value={sky}
                   onChange={(e) => change({ sky: e.target.value, waves: true })}
                 >
+                  <option value="plain">{t("Uni", "Solid")}</option>
                   <option value="quartz">01 · Quartz</option>
                   <option value="lagune">02 · Lagune</option>
                   <option value="braise">03 · Braise</option>
@@ -1991,14 +2050,17 @@ function App() {
                   <option value="sillage">Sillage</option>
                 </select>
               </label>
-              <label>
-                {t("Afficher le décor", "Show scenery")}
-                <input
-                  type="checkbox"
-                  checked={prefs.waves}
-                  onChange={(e) => change({ waves: e.target.checked })}
-                />
-              </label>
+              {modelPicker}
+              {sky !== "plain" && (
+                <label>
+                  {t("Afficher le décor", "Show scenery")}
+                  <input
+                    type="checkbox"
+                    checked={prefs.waves}
+                    onChange={(e) => change({ waves: e.target.checked })}
+                  />
+                </label>
+              )}
               <label>
                 Animations
                 <select
@@ -2049,7 +2111,7 @@ function App() {
                   <CircleHelp />
                   {titles.help}
                 </button>
-                {page !== 0 && fullscreenButton}
+                {fullscreenButton}
               </div>
               <div className="choices">
                 <button
@@ -2163,6 +2225,7 @@ function App() {
       )}
     </div>
   );
+  return <CubeModel.Provider value={prefs.cubeModel}>{app}</CubeModel.Provider>;
 }
 createRoot(document.getElementById("root")!).render(<App />);
 if (import.meta.env.PROD && "serviceWorker" in navigator)

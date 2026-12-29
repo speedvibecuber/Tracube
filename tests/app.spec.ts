@@ -88,7 +88,7 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
 test("PLL T correction, live moves, replay, repeated case and isolation", async ({
   page: p,
 }) => {
-  await p.goto("./#training");
+  await p.goto("./?style=mist#training");
   await click(p, "Simulateur");
   await turns(p, ["B"]);
   await expect(p.locator(".alg")).toHaveText("B' " + setup.join(" "));
@@ -139,7 +139,7 @@ test("scramble, camera, library and JSON transfer", async ({ page: p }) => {
   await p.getByTitle("Nouveau mélange").click();
   await expect(seq).not.toHaveText(initial);
   await p.getByTitle("Cube 3D").click();
-  const cube = p.locator(".cube");
+  const cube = p.locator("dialog .cube");
   const rect = await cube.boundingBox();
   const view = await cube.innerHTML();
   await p.mouse.move(rect!.x + 100, rect!.y + 80);
@@ -214,7 +214,7 @@ for (const [width, height] of [
       await context.setOffline(true);
       await p.reload();
       await expect(p.getByText("Hold", { exact: false }).first()).toBeVisible();
-      await expect(p.locator(".mist .pines")).toBeVisible();
+      await expect(p.locator(".benchCube .cube")).toBeVisible();
       await p.goto("./#library");
       await expect(p.locator("h1")).toHaveText("Library");
       await p.reload();
@@ -250,10 +250,10 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
   await p.getByTitle("Historique").click();
   await expect(p.locator(".history button").first()).toContainText("Assisté");
 });
-test("Mist default, Sillage preference and real session trend", async ({
+test("Mist and Sillage preferences and real session trend", async ({
   page: p,
 }) => {
-  await p.goto("./");
+  await p.goto("./?style=mist");
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(p.locator(".mist .pines")).toBeVisible();
   await expect(p.locator(".spark")).toHaveCount(0);
@@ -286,7 +286,7 @@ test("mist gently tracks the mouse without moving the timer, then recenters on e
 }) => {
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.setViewportSize({ width: 1440, height: 900 });
-  await p.goto("./");
+  await p.goto("./?style=mist");
   const timer = p.getByTestId("timer");
   await expect(timer).toBeVisible();
   await p.evaluate(() => document.fonts.ready);
@@ -328,7 +328,7 @@ test("Mist flows, pauses during timing and follows motion preferences", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "no-preference" });
-  await p.goto("./");
+  await p.goto("./?style=mist");
   const position = () => mistFrame(p);
   const start = await position();
   await expect.poll(position).not.toBe(start);
@@ -395,7 +395,7 @@ test("explicit motion overrides system reduction, survives reload and can return
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
-  await p.goto("./");
+  await p.goto("./?style=mist");
   await expectStillMist(p);
   await click(p, "Réglages");
   const animations = p.getByRole("combobox", {
@@ -439,7 +439,10 @@ test("Mist keeps explicit system and off preferences, and enables legacy true", 
   ] as const) {
     await p.evaluate(
       (motion) =>
-        localStorage.setItem("tracube.options", JSON.stringify({ motion })),
+        localStorage.setItem(
+          "tracube.options",
+          JSON.stringify({ motion, sky: "mist" }),
+        ),
       choice,
     );
     await p.reload();
@@ -1019,7 +1022,12 @@ test("portrait and landscape keep the timer centred, with pointer controls and f
   ]) {
     await p.setViewportSize({ width, height });
     const box = await digits.boundingBox();
-    expect(Math.abs(box!.y + box!.height / 2 - height / 2)).toBeLessThan(1);
+    const cube = await p.locator(".benchCube .cube").boundingBox();
+    expect(cube!.y + cube!.height).toBeLessThan(box!.y);
+    expect(box!.y + box!.height).toBeLessThan(height);
+    expect(
+      await p.evaluate(() => document.body.scrollHeight),
+    ).toBeLessThanOrEqual(height + 1);
     expect(Math.abs(box!.x + box!.width / 2 - width / 2)).toBeLessThan(1);
     expect(
       await p.evaluate(() => document.body.scrollWidth),
@@ -1028,13 +1036,15 @@ test("portrait and landscape keep the timer centred, with pointer controls and f
     await p.getByTitle("Historique").click({ trial: true });
   }
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.mouse.move(196, 420);
+  await digits.hover();
   await p.mouse.down();
   await expect(p.locator(".center.ready .digits")).toBeVisible();
   await p.mouse.up();
   await expect(p.locator("nav")).toBeHidden();
   await expect(p.locator(".below")).toBeHidden();
   await expect(digits).not.toHaveText("0.00");
+  const display = await digits.locator("span").boundingBox();
+  expect(Math.abs(display!.y + display!.height / 2 - 422)).toBeLessThan(1);
   await p.mouse.click(196, 420);
   await expect(p.locator("nav")).toBeVisible();
   await expect(p.getByTitle("Historique")).toContainText("1 temps");
@@ -1450,7 +1460,7 @@ test("GAN drives the virtual cube while snapshots and switching keep the physica
   await expect(p.getByTitle("GAN", { exact: true })).toBeVisible();
 });
 
-test("three opt-in designs scrub the same daily scramble and keep Brume as default", async ({
+test("three opt-in backgrounds scrub the same daily scramble and keep solid as default", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
@@ -1473,7 +1483,8 @@ test("three opt-in designs scrub the same daily scramble and keep Brume as defau
   }
   expect(states.size).toBe(1);
   await p.goto("./");
-  await expect(p.locator(".mist")).toBeVisible();
+  await expect(p.locator(".benchCube .cube")).toBeVisible();
+  await expect(p.locator(".mist,.lights")).toHaveCount(0);
 });
 test("piece tracking gives immediate colour feedback and a reversible replay for corners and edges", async ({
   page: p,
@@ -1497,4 +1508,78 @@ test("piece tracking gives immediate colour feedback and a reversible replay for
   }
   await p.keyboard.press("Escape");
   await expect(p.getByLabel("Exercice")).toHaveValue("PLL T");
+});
+
+test("widget layout, model and independent presets survive offline and mobile", async ({
+  page: p,
+  context,
+}) => {
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.goto("./");
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  const cube = p.locator(".benchCube .cube");
+  await expect(cube).toHaveAttribute("data-model", "speed");
+  await expect(cube.locator(":scope > g > path")).toHaveCount(30);
+  const initial = await cube.innerHTML();
+  await p.locator(".moveTrack button").nth(4).click();
+  expect(await cube.innerHTML()).not.toBe(initial);
+  await click(p, "5 / 20 · Fin");
+  await click(p, "Widgets");
+  const editor = p.locator("dialog");
+  await editor.getByLabel("Modèle du cube").selectOption("classic");
+  await editor.getByLabel("Position · Derniers temps").selectOption("right");
+  await editor.getByTitle("Monter · Derniers temps").click();
+  await editor.getByLabel("Taille · Aperçu 3D").press("ArrowLeft");
+  await editor.getByTitle("Épingler · Aperçu 3D").click();
+  await expect(editor.getByLabel("Taille · Aperçu 3D")).toBeDisabled();
+  await editor.getByLabel("Statistiques", { exact: true }).uncheck();
+  await click(p, "Simple");
+  await expect(cube).toHaveCount(0);
+  await p.keyboard.press("Escape");
+  await context.setOffline(true);
+  await p.reload();
+  await expect(cube).toHaveCount(0);
+  await click(p, "Widgets");
+  await click(p, "Complet");
+  await expect(editor.getByLabel("Taille · Aperçu 3D")).toHaveValue("95");
+  await expect(editor.getByLabel("Taille · Aperçu 3D")).toBeDisabled();
+  await p.keyboard.press("Escape");
+  await expect(cube).toHaveAttribute("data-model", "classic");
+  await expect(
+    p.locator("[data-zone=right] [data-widget=recent]"),
+  ).toBeVisible();
+  await expect(p.locator("[data-widget=stats]")).toHaveCount(0);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.getByTitle("Panneaux").click();
+  await expect(editor.getByText("Derniers temps")).toBeVisible();
+  await p.keyboard.press("Escape");
+  await click(p, "Widgets");
+  await editor.getByTitle("Réinitialiser cette disposition").click();
+  await expect(editor.getByLabel("Taille · Aperçu 3D")).toBeEnabled();
+  await expect(editor.getByLabel("Position · Derniers temps")).toHaveValue(
+    "left",
+  );
+});
+test("dragging a widget between rails keeps the timer accessible", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  const widget = p.locator("[data-widget=shortcuts]");
+  await widget.hover();
+  await widget.locator(".handle").dragTo(p.locator("[data-widget=recent]"));
+  await expect(p.locator("[data-zone=left] .widget").first()).toHaveAttribute(
+    "data-widget",
+    "shortcuts",
+  );
+  await p.reload();
+  await expect(p.locator("[data-zone=left] .widget").first()).toHaveAttribute(
+    "data-widget",
+    "shortcuts",
+  );
+  await p.keyboard.down("Space");
+  await expect(p.locator(".ready")).toBeVisible();
+  await p.keyboard.up("Space");
+  await expect(widget).toBeHidden();
+  await p.keyboard.press("Space");
+  await expect(widget).toBeVisible();
 });

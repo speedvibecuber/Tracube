@@ -1,5 +1,75 @@
-import { useId, useState, useRef, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useContext,
+  useId,
+  useState,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { down, faces, normals, right, type Vec } from "./cube";
+
+export const CubeModel = createContext("speed");
+const speedColors = [
+  "#fff",
+  "#ff0505",
+  "#32cd32",
+  "#ff0",
+  "#ffa500",
+  "#2465ff",
+];
+const distance = 14.5;
+
+// The four corners of each sticker are ordered clockwise. Round the two
+// inner corners of an edge piece and all four corners of the centre.
+function contour(
+  col: number,
+  row: number,
+  point: (u: number, v: number) => string,
+) {
+  const shell = col < 0;
+  const half = shell ? 1.5 : 0.447;
+  const x = shell ? 1.5 : col + 0.5;
+  const y = shell ? 1.5 : row + 0.5;
+  const corners = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ];
+  return (
+    corners
+      .map(([sx, sy], i) => {
+        const inner =
+          (col === 1 && (row === 1 || sy === 1 - row)) ||
+          (row === 1 && sx === 1 - col);
+        const r = shell
+          ? 0.048
+          : inner
+            ? row === 1 && col === 1
+              ? half
+              : 0.395
+            : 0.068;
+        const px = x + sx * half,
+          py = y + sy * half;
+        const before = (scale: number) =>
+          i % 2 ? point(px - sx * scale, py) : point(px, py - sy * scale);
+        const after = (scale: number) =>
+          i % 2 ? point(px, py - sy * scale) : point(px - sx * scale, py);
+        const control = 0.44771525 * r;
+        return (
+          (i ? "L" : "M") +
+          before(r) +
+          "C" +
+          before(control) +
+          " " +
+          after(control) +
+          " " +
+          after(r)
+        );
+      })
+      .join("") + "Z"
+  );
+}
 
 const colors = [
   "#ffffff",
@@ -42,9 +112,12 @@ export function Cube({
   origin?: number[];
 }) {
   const id = useId();
-  const [[yaw, pitch], set] = useState(
-    front ? [0, Math.PI / 12] : [-0.68, 0.48],
-  );
+  const speed = useContext(CubeModel) === "speed";
+  // Keep the calibrated GAN projection orthographic, including gyro changes.
+  const perspective = speed && !front;
+  const [[horizontal, vertical], set] = useState([0, 0]);
+  const yaw = horizontal + (front ? 0 : perspective ? 0.615 : -0.68);
+  const pitch = vertical + (front ? Math.PI / 12 : perspective ? 0.305 : 0.48);
   const drag = useRef<number[]>([]);
   const [a, b, c, d] = useSyncExternalStore(gyro.subscribe, gyro.read),
     [i, j, k, l] = origin;
@@ -75,14 +148,43 @@ export function Cube({
   }
   const visibleFaces = normals.map((n, f) => {
     const [nx, ny, nz] = project(n);
-    if (nz < 0.001) return null;
-    const [rx, ry] = project(right[f]),
-      [dx, dy] = project(down[f]);
+    if (nz < (perspective ? 1.5 / distance : 0.001)) return null;
+    const [rx, ry, rz] = project(right[f]),
+      [dx, dy, dz] = project(down[f]);
+    const transform = `matrix(${rx} ${ry} ${dx} ${dy} ${1.5 * nx} ${1.5 * ny}) translate(-1.5 -1.5)`;
+    if (speed) {
+      function point(u: number, v: number) {
+        if (!perspective) return u + " " + v;
+        const h = u - 1.5,
+          k = v - 1.5;
+        const scale = distance / (distance - (1.5 * nz + h * rz + k * dz));
+        return (
+          ((1.5 * nx + h * rx + k * dx) * scale).toFixed(4) +
+          " " +
+          ((1.5 * ny + h * ry + k * dy) * scale).toFixed(4)
+        );
+      }
+      return (
+        <g key={f} transform={perspective ? undefined : transform}>
+          <path
+            d={contour(-1, -1, point)}
+            fill="#060607"
+            stroke="#060607"
+            strokeWidth=".054"
+            strokeLinejoin="round"
+          />
+          {Array.from({ length: 9 }, (_, p) => (
+            <path
+              key={p}
+              d={contour(p % 3, Math.floor(p / 3), point)}
+              fill={speedColors[faces.indexOf(state[9 * f + p])]}
+            />
+          ))}
+        </g>
+      );
+    }
     return (
-      <g
-        key={f}
-        transform={`matrix(${rx} ${ry} ${dx} ${dy} ${1.5 * nx} ${1.5 * ny}) translate(-1.5 -1.5)`}
-      >
+      <g key={f} transform={transform}>
         <rect
           width="3"
           height="3"
@@ -124,13 +226,15 @@ export function Cube({
   });
   return (
     <svg
-      viewBox="-2.5 -2.63 5 5.26"
+      viewBox={perspective ? "-2.45 -2.38 4.9 4.9" : "-2.5 -2.63 5 5.26"}
+      data-model={speed ? "speed" : "classic"}
       className="cube"
       aria-label={label}
       role="img"
+      onDoubleClick={() => set([0, 0])}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = [e.clientX, e.clientY, yaw, pitch];
+        drag.current = [e.clientX, e.clientY, horizontal, vertical];
       }}
       onPointerMove={(e) => {
         if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
@@ -138,13 +242,15 @@ export function Cube({
         set([sy + (e.clientX - x0) / 95, sp + (e.clientY - y0) / 95]);
       }}
     >
-      <defs>
-        <linearGradient id={id} x2="0.35" y2="1">
-          <stop stopColor="white" stopOpacity=".24" />
-          <stop offset=".6" stopColor="white" stopOpacity=".01" />
-          <stop offset="1" stopColor="#371282" stopOpacity=".11" />
-        </linearGradient>
-      </defs>
+      {!speed && (
+        <defs>
+          <linearGradient id={id} x2="0.35" y2="1">
+            <stop stopColor="white" stopOpacity=".24" />
+            <stop offset=".6" stopColor="white" stopOpacity=".01" />
+            <stop offset="1" stopColor="#371282" stopOpacity=".11" />
+          </linearGradient>
+        </defs>
+      )}
       {visibleFaces}
     </svg>
   );

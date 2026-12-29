@@ -1,0 +1,698 @@
+:root {
+  --bg: light-dark(#f5f5f3, #151719);
+  --base: light-dark(#fff, #202225);
+  --ink: light-dark(#242629, #ebecee);
+  --muted: light-dark(#58606b, #969ba3);
+  --pad: clamp(24px, 3.2vw, 84px);
+  --bar: clamp(68px, 9.5svh, 105px);
+  --foot: clamp(56px, 8svh, 92px);
+}
+:root[data-accent="#f4c64e"] {
+  --accent: light-dark(#925b00, #f4c64e);
+}
+:is([data-accent="#f4c64e"], [data-accent="#83e6ce"]) [data-studio] {
+  --accent: var(--studio-accent);
+}
+header {
+  gap: 12px;
+}
+.brand {
+  font-size: clamp(24px, 2vw, 36px);
+  letter-spacing: -0.055em;
+}
+header nav {
+  gap: clamp(14px, 1.7vw, 32px);
+}
+header nav a {
+  font-size: clamp(13px, 0.96vw, 16px);
+  font-weight: 500;
+  gap: 7px;
+}
+.tools .connectTool {
+  border: 0;
+  padding: 8px;
+  gap: 6px;
+}
+.tools .profile {
+  background: none;
+}
+.tools,
+.tools .utility {
+  gap: 6px;
+}
+@media (min-width: 961px) {
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .brand {
+    justify-self: start;
+  }
+}
+@media (min-width: 961px) and (max-width: 1120px) {
+  header nav {
+    gap: 9px;
+  }
+  header nav a {
+    font-size: 12px;
+  }
+  .tools .connectTool span {
+    display: none;
+  }
+}
+footer .openWidgets {
+  gap: 8px;
+}
+.showPanels {
+  display: none;
+}
+.app[data-page="timer"] footer {
+  font-size: 13px;
+  font-weight: 490;
+}
+.desk {
+  --rail: clamp(200px, 16vw, 308px);
+  --air: clamp(14px, 3.8svh, 58px);
+  --cube-size: min(32svh, 23vw, 398px);
+  position: relative;
+  justify-content: center;
+  padding-inline: calc(var(--pad) + var(--rail) + 1.5vw);
+}
+.home.desk .scramble,
+.desk .center,
+.desk .below {
+  position: static;
+  transform: none;
+  width: 100%;
+}
+.home.desk .scramble {
+  gap: clamp(10px, 2.1svh, 32px);
+  margin-bottom: var(--air);
+}
+.desk .timerTools {
+  background: var(--shade);
+  padding: 3px 6px;
+  border-radius: 9px;
+}
+.desk .timerTools .mode {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 485;
+}
+.desk .timerTools .mode:hover {
+  color: var(--ink);
+}
+.desk .timerTools .mode svg:first-child {
+  color: var(--accent);
+}
+.desk .timerTools .mode i {
+  margin: 0 2px;
+}
+.desk .timerTools :is(.mode, .utility button, .linkedAction) {
+  height: 33px;
+  padding: 7px 10px;
+}
+.desk .timerTools .utility svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.desk .sequence {
+  min-height: 0;
+  width: 100%;
+}
+.desk .sequence span {
+  color: var(--ink);
+  font: 450 clamp(17px, 1.43vw, 29px)/1.58 Mono;
+  letter-spacing: -0.03em;
+  word-spacing: 0;
+  text-wrap: balance;
+}
+.desk .sequence button {
+  padding: 0 0.06em;
+  border-radius: 3px;
+  font: inherit;
+  line-height: 1.35;
+}
+.moveTrack button[data-future="true"] {
+  opacity: 0.48;
+}
+.moveTrack button[aria-pressed="true"],
+.moveTrack button:hover {
+  color: var(--accent);
+  background: var(--tint);
+}
+.deskCore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.above:not(:empty) {
+  margin-bottom: clamp(10px, 2svh, 32px);
+}
+.desk .below:not(:empty) {
+  margin-top: clamp(14px, 3svh, 42px);
+}
+.desk .benchCube {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.desk .benchCube .cube {
+  height: calc(var(--cube-size) * var(--scale));
+  width: auto;
+  max-width: 100%;
+}
+.cube[data-model="speed"] {
+  filter: none;
+  overflow: visible;
+}
+.backToMix {
+  position: absolute;
+  top: calc(100% - 5px);
+  color: var(--accent);
+  font: 500 12px Mono;
+  padding: 0 6px;
+  z-index: 1;
+}
+.home.desk .digits {
+  text-shadow: none;
+  width: 100%;
+}
+.home.desk .idle .digits,
+.home.desk .run .digits {
+  color: var(--ink);
+}
+.home.desk .digits span {
+  font: 470 min(12svh, 9.3vw, calc(79vw / var(--places, 4)))/1.06 Mono;
+  font-feature-settings: "zero" 1;
+  letter-spacing: -0.065em;
+}
+.deskCore:has(.above:empty) .digits span {
+  font-size: min(19svh, 13vw, calc(78vw / var(--places, 4)));
+}
+.deskCore:has(.above:empty) {
+  padding: 6svh 0;
+}
+.app.running .desk .center {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+}
+.app.running .desk .run .digits {
+  height: 100%;
+}
+.app.running .desk .run .digits span {
+  font-size: min(21svh, 16vw, calc(139vw / var(--places, 4)));
+}
+.desk .hint {
+  color: var(--muted);
+  margin-top: var(--air);
+  font-size: 13px;
+  font-weight: 430;
+  height: 28px;
+}
+.desk:has(.ready) .hint {
+  color: light-dark(#00744f, #5debb0);
+}
+.desk kbd {
+  background: var(--shade);
+  padding: 3px 9px;
+  border-radius: 5px;
+  border: 0;
+  color: var(--accent);
+  font-size: 12px;
+}
+.widget .means {
+  gap: 1.8em;
+  font: 450 1em Mono;
+  color: var(--muted);
+}
+.widget .means > div,
+.widget .means > div + div {
+  border: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+}
+.widget .means b {
+  font-weight: 510;
+  font-size: 1.1em;
+}
+.widget .means svg {
+  display: none;
+}
+.widget .means .bestLabel {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+.widget .means > div:last-child b {
+  color: var(--accent);
+}
+.desk aside,
+.compactWidgets {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(22px, 4.7svh, 74px);
+}
+.desk aside {
+  position: absolute;
+  top: 3svh;
+  bottom: 2svh;
+  width: calc(var(--rail) + 42px);
+  padding: 0 21px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+.desk aside[data-zone="left"] {
+  left: calc(var(--pad) - 21px);
+}
+.desk aside[data-zone="right"] {
+  right: calc(var(--pad) - 21px);
+}
+.widget {
+  position: relative;
+  min-width: 0;
+  color: var(--muted);
+  font-size: calc(clamp(13px, 1vw, 17px) * var(--scale));
+}
+.desk aside .means,
+.compactWidgets .means {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1em;
+}
+:is(.compactWidgets, aside) .means > div {
+  justify-content: space-between;
+}
+.widget .handle {
+  display: flex;
+  position: absolute;
+  right: 100%;
+  top: 3px;
+  cursor: grab;
+  opacity: 0;
+  color: var(--muted);
+  padding-block: 3px;
+}
+.widget:hover .handle {
+  opacity: 1;
+}
+.desk [data-accept="true"] {
+  outline: 1px dashed var(--dim);
+  outline-offset: -1px;
+  border-radius: 10px;
+}
+.desk [data-accept="true"]:hover {
+  outline-color: var(--accent);
+}
+.desk [data-accept="true"] .widget:hover {
+  box-shadow: 0 -1px var(--accent);
+}
+.widget .lucide {
+  width: 1.25em;
+  height: 1.25em;
+}
+.panelTitle,
+.quickPlay button {
+  font-size: 1em;
+  font-weight: 490;
+  padding: 0.53em 0;
+  gap: 0.7em;
+  color: var(--ink);
+  justify-content: flex-start;
+  width: 100%;
+}
+.panelTitle svg:first-child {
+  color: var(--muted);
+}
+.panelTitle svg:last-child {
+  width: 1em;
+  color: var(--muted);
+  margin-left: auto;
+}
+.panelTitle:hover,
+.quickPlay button:hover {
+  color: var(--accent);
+}
+.quickPlay {
+  display: grid;
+  gap: 0.45em;
+}
+.quickPlay button svg {
+  color: var(--accent);
+  width: 1.36em;
+  height: 1.36em;
+}
+.quickPlay button + button svg {
+  color: light-dark(#207f80, #7ecec5);
+}
+.widget small {
+  display: block;
+  text-align: center;
+  padding: 1.45em 0;
+  font-weight: 440;
+  font-size: 0.94em;
+}
+.recentRow,
+.widget table,
+.splitRow {
+  font: 440 0.97em Mono;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  letter-spacing: -0.03em;
+}
+.recentRow {
+  display: grid;
+  grid-template-columns: 1fr 2fr 2fr;
+  text-align: right;
+  gap: 4px;
+  padding: 0.62em 0;
+}
+.recentRow span:first-child {
+  text-align: left;
+}
+div.recentRow {
+  margin-top: 0.65em;
+  border-bottom: 1px solid var(--dim);
+}
+button.recentRow span:nth-child(2) {
+  color: var(--ink);
+}
+button.recentRow:hover span {
+  color: var(--accent);
+}
+.widget table {
+  border-collapse: collapse;
+  text-align: right;
+}
+.widget :is(td, th) {
+  font-weight: inherit;
+  padding: 0.68em 0;
+}
+.widget thead {
+  border-bottom: 1px solid var(--dim);
+}
+.widget th:first-child {
+  text-align: left;
+}
+.widget td {
+  color: var(--ink);
+}
+.widget td:last-child {
+  color: var(--accent);
+}
+.widget .trace {
+  display: block;
+  width: 100%;
+  padding: 0;
+  color: var(--accent);
+}
+.widget .spark {
+  width: 100%;
+  height: calc(54px * var(--scale));
+}
+.splitRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.42em 0;
+}
+[data-page="timer"] .record span {
+  top: calc(100svh - var(--foot) - 3.8svh);
+}
+/* The drawer keeps the centre visible while adjusting a layout. */
+.drawer:has(.widgetEditor) {
+  margin-left: auto;
+  margin-right: 14px;
+}
+.drawer:has(.widgetEditor)::backdrop {
+  background: #0003;
+}
+.drawer:has(.widgetEditor) .dialogBody {
+  padding: 20px;
+  gap: 14px;
+}
+.widgetEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 18px;
+  font-size: 14px;
+}
+.widgetEditor .presets,
+.widgetEditor label,
+.widgetChoice > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.widgetEditor > label {
+  justify-content: space-between;
+}
+.widgetChoice {
+  border-top: 1px solid var(--dim);
+  padding-top: 8px;
+}
+.widgetChoice label {
+  flex: 1;
+  cursor: pointer;
+  min-height: 32px;
+}
+.widgetEditor button {
+  padding: 7px;
+  color: var(--muted);
+}
+.widgetEditor .lucide {
+  width: 17px;
+  height: 17px;
+}
+.widgetChoice label svg {
+  color: var(--muted);
+}
+.presets button:not(:last-child) {
+  flex: 1;
+}
+.widgetEditor button:is(:hover, [aria-pressed="true"]) {
+  color: var(--accent);
+  background: var(--tint);
+}
+.widgetEditor select {
+  padding: 6px;
+  font-size: 13px;
+  width: auto;
+  background: var(--shade);
+  border: 0;
+}
+.widgetEditor input[type="range"] {
+  flex: 1;
+  min-width: 36px;
+  width: 50px;
+  padding: 0;
+  cursor: ew-resize;
+}
+.widgetEditor output {
+  text-align: right;
+  width: 4ch;
+  font: 450 12px Mono;
+  color: var(--muted);
+}
+.widgetEditor input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.compactWidgets {
+  padding: 15px 0;
+}
+.compactWidgets .cube,
+.desk aside .cube {
+  max-height: calc(180px * var(--scale));
+}
+@media (max-width: 960px) {
+  :root {
+    --pad: 4vw;
+    --bar: clamp(54px, 9svh, 78px);
+    --foot: var(--bar);
+  }
+  .desk {
+    padding-inline: var(--pad);
+    --cube-size: min(31svh, 56vw);
+    --air: 3.8svh;
+  }
+  .desk aside,
+  .openWidgets span {
+    display: none;
+  }
+  .showPanels {
+    display: inline-flex;
+  }
+  .desk .sequence span {
+    font-size: clamp(15px, 4.35vw, 21px);
+  }
+  .home.desk .digits span,
+  .deskCore:has(.above:empty) .digits span {
+    font-size: min(12svh, 20vw, calc(135vw / var(--places, 4)));
+  }
+  .desk .widget .means {
+    font-size: min(1em, 3.8vw);
+    gap: 1.6em;
+  }
+  footer > div {
+    gap: 0;
+  }
+  .desk .widget .means > div {
+    flex-direction: column;
+    gap: 0.22em;
+  }
+}
+@media (max-width: 640px) {
+  .app[data-page="timer"] header {
+    align-items: center;
+    padding-top: 0;
+  }
+  .app[data-page="timer"] .tools .connectTool span,
+  [data-page="timer"] footer .utility {
+    display: none;
+  }
+  .app[data-page="timer"] .tools .connectTool {
+    gap: 0;
+  }
+  .app[data-page="timer"] nav a {
+    padding: 8px;
+  }
+  .desk .hint {
+    font-size: 12px;
+  }
+  .desk .timerTools {
+    gap: 1px;
+  }
+  .desk .timerTools :is(.mode, .utility button, .linkedAction) {
+    padding-inline: 7px;
+  }
+  .desk .timerTools .mode {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .widgetChoice > div {
+    gap: 4px;
+  }
+  .drawer:has(.widgetEditor) .dialogBody {
+    padding: 15px;
+  }
+  .widgetEditor button {
+    padding: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .app[data-page="timer"] nav a {
+    padding: 6px;
+  }
+  [data-page="timer"] footer button {
+    padding: 6px;
+  }
+  .desk .timerTools .mode svg:first-child {
+    display: none;
+  }
+  .widgetEditor .widgetChoice button {
+    padding: 3px;
+  }
+}
+@media (max-height: 700px) {
+  .desk {
+    --cube-size: min(26svh, 54vw);
+    --air: 2.4svh;
+  }
+  .home.desk .scramble {
+    gap: 1.6svh;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  :root {
+    --bar: 46px;
+    --foot: 46px;
+  }
+  .app[data-page="timer"] .tools {
+    grid-column: 3;
+  }
+  .desk {
+    --cube-size: 24svh;
+    --air: 1.6svh;
+  }
+  .desk .timerTools {
+    height: 30px;
+  }
+  .desk .timerTools :is(.mode, .utility button, .linkedAction) {
+    height: 28px;
+  }
+  .desk .sequence {
+    min-height: 0;
+  }
+  .desk .sequence span {
+    font-size: min(1.75vw, 14px);
+  }
+  .desk .hint {
+    display: none;
+  }
+  .desk .below:not(:empty),
+  .above:not(:empty) {
+    margin-block: 1svh;
+  }
+  .desk .widget .means > div {
+    flex-direction: row;
+  }
+  .desk .widget .means {
+    font-size: 12px;
+  }
+  .deskCore:has(.above:empty) {
+    padding: 0;
+  }
+  .app[data-page="timer"] nav a {
+    padding: 6px;
+  }
+}
+.widgetChoice label {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.widgetChoice:has(:checked) label {
+  color: var(--ink);
+}
+.widgetChoice button:disabled {
+  opacity: 0.25;
+}
+.widgetEditor input:disabled {
+  cursor: default;
+}
+.drawer:has(.widgetEditor) .dialogBody {
+  height: auto;
+}
+.drawer:has(.widgetEditor) .dialogBody > .row {
+  position: sticky;
+  top: -20px;
+  background: var(--base);
+  z-index: 1;
+  padding-block: 6px;
+}
+@media (max-width: 960px) {
+  .app[data-page="timer"] .toast {
+    bottom: calc(var(--foot) + 2px);
+    font-size: 12px;
+    white-space: nowrap;
+    max-width: 96vw;
+  }
+}
+@media (max-width: 640px) {
+  .drawer:has(.widgetEditor) .dialogBody > .row {
+    top: -15px;
+  }
+  .widget .means b {
+    font-size: 1.04em;
+  }
+  .desk .widget .means {
+    gap: min(1.6em, 4vw);
+  }
+}

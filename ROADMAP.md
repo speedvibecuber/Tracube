@@ -54,16 +54,17 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Générer les trois plans du paysage et animer la brume. Limiter le déplacement à la souris à 4 px horizontalement et 2 px verticalement depuis le centre.
 - [x] Suspendre le décor pendant le chronométrage et respecter la réduction de mouvement. Conserver Soie et Sillage en option.
 
-## Propositions graphiques · En attente du choix
+## Interface · Chrono et widgets
 
-- [x] Proposer [Quartz, Lagune et Braise](REVUE-INTERFACE.md) sur le chrono et les autres écrans, conserver Brume par défaut. Adapter les commandes et tableaux aux dimensions disponibles.
+- [x] Proposer [Quartz, Lagune et Braise](REVUE-INTERFACE.md) puis conserver leurs décors en option. Adapter les commandes et tableaux aux dimensions disponibles.
 - [x] Donner un rôle au cube du chrono avec la lecture du mélange coup par coup. Limiter la parallaxe à 3 px horizontalement et 1,5 px verticalement.
 - [x] Ajouter un mélange d’entraînement quotidien déterministe et comparer les moyennes actuelles aux records de la série manuelle.
-- [ ] Après validation, retenir une direction graphique définitive.
+- [x] Adopter le fond uni anthracite, l’accent Miel, le cube au-dessus du chrono et les colonnes latérales. Conserver les préférences existantes.
+- [x] Rendre le modèle Speed interactif dans le chrono, la bibliothèque, les exercices et les replays. Conserver le modèle Classique et l’angle de calibrage du GAN.
 
 ### Recette logicielle
 
-84 tests Vitest et 38 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+87 tests Vitest et 40 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 
@@ -92,5 +93,6 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [ ] Épreuves et règles WCA, inspection, mélanges et formats officiels.
 - [x] Ajouter les courbes, la médiane, l’écart interquartile, la Mo3 et les Ao50/100/1000 par série. [Exporter toutes les tentatives en CSV](README.md#progression-et-csv).
 - [ ] Import csTimer avec aperçu et annulation, sessions avancées, rappels de sauvegarde et personnalisation.
-- [ ] Panneaux réorganisables, redimensionnables et épinglables avec mémorisation par mode.
+- [x] [Sept widgets du chrono](README.md#chrono-et-widgets) réorganisables, redimensionnables et épinglables, avec mémorisation séparée des dispositions Simple et Complet et accès tactile aux panneaux.
+- [ ] Étendre ces réglages aux écrans des exercices connectés avec mémorisation par type d’entraînement.
 - [ ] Finaliser installation hors ligne et recette de déploiement.
