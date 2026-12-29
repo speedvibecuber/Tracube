@@ -1,3 +1,5 @@
+import { PuzzleView } from "./Session";
+import { localCube, type EventID } from "./events";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowDown,
@@ -102,6 +104,7 @@ export function WidgetEditor({
     left: t("Gauche", "Left"),
     center: t("Centre", "Centre"),
     right: t("Droite", "Right"),
+    bottom: t("Sous le chrono", "Below timer"),
   };
   const update = (next: Widget[]) => save({ ...layouts, [mode]: next });
   return (
@@ -182,7 +185,7 @@ export function WidgetEditor({
                       </option>
                     ))}
                 </select>
-                {lane !== "center" && (
+                {lane !== "center" && lane !== "bottom" && (
                   <>
                     <button
                       disabled={pinned || index <= 0}
@@ -227,6 +230,8 @@ export function WidgetEditor({
 type Props = {
   items: Widget[];
   update: (items: Widget[]) => void;
+  event: EventID;
+  mix: string[];
   manual: Attempt[];
   gan?: Attempt;
   state: string;
@@ -245,6 +250,8 @@ type Props = {
 export function Desk({
   items,
   update,
+  event,
+  mix,
   manual,
   gan,
   state,
@@ -286,7 +293,16 @@ export function Desk({
       case "cube":
         return (
           <div className={"benchCube " + (id === "net" ? "netPreview" : "")}>
-            {id === "net" ? (
+            {!localCube(event) ? (
+              mix.length > 0 && (
+                <PuzzleView
+                  event={event}
+                  net={id === "net"}
+                  alg={mix.slice(0, step).join(" ")}
+                  t={t}
+                />
+              )
+            ) : id === "net" ? (
               <CubeNet
                 state={state}
                 label={t("Mélange à plat", "Scramble net")}
@@ -299,7 +315,7 @@ export function Desk({
             )}
             {step !== undefined && primary?.id === id && (
               <button className="backToMix" onClick={reset}>
-                {step} / 20 · {t("Fin", "End")}
+                {step} / {mix.length} · {t("Fin", "End")}
               </button>
             )}
           </div>
@@ -500,13 +516,23 @@ export function Desk({
       <aside inert={running} {...laneEvents("left")}>
         {panels("left").map(widget)}
       </aside>
-      <div className="deskCore" {...laneEvents("center")}>
-        <div className="above" inert={running}>
-          {center.filter((w) => preview(w.id)).map(widget)}
+      <div className="deskCore">
+        <div className="midSlot" {...laneEvents("center")}>
+          <div className="above" inert={running}>
+            {center.filter((w) => preview(w.id)).map(widget)}
+          </div>
+          {children}
+          <div className="below" inert={running}>
+            {center.filter((w) => w.id === "means").map(widget)}
+          </div>
         </div>
-        {children}
-        <div className="below" inert={running}>
-          {center.filter((w) => w.id === "means").map(widget)}
+        <div className="bottomSlot" inert={running} {...laneEvents("bottom")}>
+          {panels("bottom").map(widget)}
+          {drag &&
+            canPlace(drag.id, "bottom", items) &&
+            !panels("bottom").length && (
+              <small>{t("Sous le chrono", "Below timer")}</small>
+            )}
         </div>
       </div>
       <aside inert={running} {...laneEvents("right")}>
@@ -525,17 +551,19 @@ export function Desk({
         >
           <span>
             {labels[drag.id]} ·{" "}
-            {target.lane === "center"
-              ? drag.id === "means"
-                ? t("Sous le chrono", "Below timer")
-                : center.some((w) => preview(w.id) && w.id !== drag.id)
-                  ? t("Échanger les aperçus", "Swap previews")
-                  : t("Au-dessus du chrono", "Above timer")
-              : (target.lane === "left"
-                  ? t("Gauche", "Left")
-                  : t("Droite", "Right")) +
-                " " +
-                target.position}
+            {target.lane === "bottom"
+              ? t("Sous le chrono", "Below timer")
+              : target.lane === "center"
+                ? drag.id === "means"
+                  ? t("Moyennes", "Averages")
+                  : center.some((w) => preview(w.id) && w.id !== drag.id)
+                    ? t("Échanger les aperçus", "Swap previews")
+                    : t("Au-dessus du chrono", "Above timer")
+                : (target.lane === "left"
+                    ? t("Gauche", "Left")
+                    : t("Droite", "Right")) +
+                  " " +
+                  target.position}
           </span>
         </div>
       )}

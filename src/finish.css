@@ -39,9 +39,6 @@
 .app .brand .mark {
   transition: rotate 0.35s var(--ease);
 }
-.app .desk .hint[data-hidden="true"] {
-  visibility: hidden;
-}
 .app .desk .timerTools {
   background: transparent;
 }
@@ -504,7 +501,7 @@
     translate: 0 0;
   }
 }
-[data-motion="true"] .app .desk :is(aside, .above, .below, .hint) {
+[data-motion="true"] .app .desk :is(aside, .above, .below, .bottomSlot) {
   transition:
     opacity 0.26s var(--ease),
     visibility 0.26s;

@@ -60,7 +60,7 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
   await p.keyboard.press("Space");
   await expect(clock).toHaveText("0.00");
   await p.keyboard.down("Space");
-  await expect(p.getByText("Relâchez pour démarrer")).toBeVisible();
+  await expect(p.locator(".center.ready .digits")).toBeVisible();
   await p.keyboard.up("Space");
   await expect(p.locator("header")).toHaveAttribute("inert", "");
   await expect(clock).not.toHaveText("0.00");
@@ -139,8 +139,8 @@ test("scramble, camera, library and JSON transfer", async ({ page: p }) => {
     initial = await seq.innerText();
   await p.getByTitle("Nouveau mélange").click();
   await expect(seq).not.toHaveText(initial);
-  await p.getByTitle("Cube 3D").click();
-  const cube = p.locator("dialog .cube");
+  await expect(p.getByTitle("Cube 3D")).toHaveCount(0);
+  const cube = p.locator(".benchCube .cube");
   const rect = await cube.boundingBox();
   const view = await cube.innerHTML();
   await p.mouse.move(rect!.x + 100, rect!.y + 80);
@@ -148,8 +148,8 @@ test("scramble, camera, library and JSON transfer", async ({ page: p }) => {
   await p.mouse.move(rect!.x + 160, rect!.y + 40);
   await p.mouse.up();
   await expect.poll(() => cube.innerHTML()).not.toBe(view);
-  await p.getByTitle("Recentrer").click();
-  await p.keyboard.press("Escape");
+  await cube.dblclick();
+  await expect.poll(() => cube.innerHTML()).toBe(view);
   await p.getByRole("link", { name: "Bibliothèque" }).click();
   await p.locator(".alg button").last().click();
   await expect(p.locator(".chosen")).toHaveText("F'");
@@ -187,9 +187,13 @@ for (const [width, height] of [
           await p.keyboard.press("Escape");
           await expect(p.locator("html")).toHaveAttribute("lang", lang);
           await expect(p.locator("html")).toHaveAttribute("data-theme", theme);
-          await expect(p.locator(".hint")).toContainText(
-            lang === "fr" ? "Espace" : "Space",
-          );
+          await expect(p.locator(".hint")).toHaveCount(0);
+          await expect(
+            p.getByRole("link", {
+              name: lang === "fr" ? "Chrono" : "Timer",
+              exact: true,
+            }),
+          ).toBeVisible();
           await p.evaluate(() => document.fonts.ready);
           await p.evaluate(async () => {
             await Promise.all(
@@ -214,7 +218,7 @@ for (const [width, height] of [
         }
       await context.setOffline(true);
       await p.reload();
-      await expect(p.getByText("Hold", { exact: false }).first()).toBeVisible();
+      await expect(p.locator("html")).toHaveAttribute("lang", "en");
       await expect(p.locator(".benchCube .cube")).toBeVisible();
       await p.goto("./#library");
       await expect(p.locator("h1")).toHaveText("Library");
@@ -235,8 +239,7 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
   await p.keyboard.press("KeyT");
   await expect(p.locator("header")).toHaveAttribute("inert", "");
   await p.keyboard.press("Escape");
-  await click(p, "3×3 Session libre");
-  await click(p, "PLL T · Entraînement");
+  await p.getByRole("link", { name: "Entraînement" }).click();
   await p.getByLabel("Séquence stricte").check();
   await click(p, "Simulateur");
   await turns(p, [...setup, setup[0]]);
@@ -364,7 +367,7 @@ test("Mist flows, pauses during timing and follows motion preferences", async ({
   await expectStillMist(p);
 });
 
-test("Sillage video plays and seeks from settings after offline cache installation", async ({
+test("legacy video stays accessible by direct URL only", async ({
   page: p,
 }) => {
   await p.goto("./");
@@ -372,9 +375,11 @@ test("Sillage video plays and seeks from settings after offline cache installati
   await click(p, "Réglages");
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.getByRole("combobox", { name: "Animations" }).selectOption("on");
-  const popup = p.waitForEvent("popup");
-  await p.getByRole("link", { name: /Voir la vidéo Sillage/ }).click();
-  const preview = await popup;
+  await expect(
+    p.getByRole("link", { name: /Voir la vidéo Sillage/ }),
+  ).toHaveCount(0);
+  const preview = await p.context().newPage();
+  await preview.goto("./sillage.html#play");
   const video = preview.locator("video");
   await expect(video).toBeVisible();
   await expect
@@ -597,6 +602,7 @@ test("GAN i4 fixture handles gyro, burst snapshots, replay and reconnect", async
     p.getByRole("button", { name: "Connecter un GAN" }),
   ).toBeVisible();
   await p.getByRole("link", { name: "Progression" }).click();
+  await p.getByLabel("Série").selectOption({ index: 1 });
   await expect(p.locator("article").last().locator(".count")).toHaveText("1");
   await p.getByRole("link", { name: "Entraînement" }).click();
   const mixed = apply(["B", "L", "F2", "D"]);
@@ -646,10 +652,8 @@ test("smart scramble uses the displayed 3×3 mix and offers another one", async 
   page: p,
 }) => {
   await p.goto("./");
-  const mix = (await p.locator(".sequence span").innerText())
-    .trim()
-    .split(/\s+/);
-  await click(p, "3×3 Session libre");
+  const mix = await p.locator(".moveTrack button").allTextContents();
+  await click(p, "3×3");
   await click(p, "Mélange intelligent");
   await click(p, "Simulateur");
   expect(await readGuide(p)).toEqual(mix);
@@ -867,6 +871,7 @@ test("GAN i4 times fast algorithms on the hardware clock and corrects late times
   await expect(p.locator(".readout")).toHaveText("≈ 0.91");
   await expect(p.locator(".guide")).toContainText("Temps estimé");
   await p.getByRole("link", { name: "Progression" }).click();
+  await p.getByLabel("Série").selectOption({ index: 1 });
   await expect(p.locator("article").last().locator(".count")).toHaveText("1");
   await p.getByRole("link", { name: "Entraînement" }).click();
   const delayed = { ...burst[last], serial: 2 * (setup.length + pll.length) };
@@ -874,8 +879,10 @@ test("GAN i4 times fast algorithms on the hardware clock and corrects late times
   await expect(p.locator(".readout")).toHaveText("0.91");
   await expect(p.getByTitle("Historique")).toContainText("2 temps");
   await p.getByRole("link", { name: "Progression" }).click();
+  await p.getByLabel("Série").selectOption({ index: 1 });
   await expect(p.locator("article").last().locator(".count")).toHaveText("2");
   await p.reload();
+  await p.getByLabel("Série").selectOption({ index: 1 });
   await expect(p.locator(".history b")).toHaveText(["0.91", "0.91"]);
 });
 
@@ -906,8 +913,10 @@ test("GAN silent finish uses a single early snapshot and remains correctable", a
   await expect(p.locator(".guided")).toHaveText(guide);
   await expect(p.getByTitle("Historique")).toContainText("1 temps");
   await p.getByRole("link", { name: "Progression" }).click();
+  await p.getByLabel("Série").selectOption({ index: 1 });
   await expect(p.locator(".history b")).toHaveText(["1.33"]);
   await p.reload();
+  await p.getByLabel("Série").selectOption({ index: 1 });
   await expect(p.locator(".history b")).toHaveText(["1.33"]);
 });
 
@@ -964,10 +973,15 @@ test("personal GAN variant stays separate and replayable after deletion", async 
   await send([...setup, ...inverse(pll)]);
   await expect(p.getByText("Validé")).toBeVisible();
   await p.getByRole("link", { name: "Progression" }).click();
-  const series = p.locator("article");
-  await expect(series.locator(".count")).toHaveText(["1", "1"]);
-  await expect(series.locator("h3")).toHaveText([/GAN/, /GAN/]);
-  await expect(series.filter({ hasText: "Inverse" })).toHaveCount(1);
+  await expect(p.getByLabel("Série").locator("option")).toHaveCount(3);
+  for (const index of [1, 2]) {
+    await p.getByLabel("Série").selectOption({ index });
+    await expect(p.locator("article .count")).toHaveText("1");
+    await expect(p.locator("article h3")).toContainText("GAN");
+  }
+  await expect(
+    p.getByLabel("Série").locator("option").filter({ hasText: "Inverse" }),
+  ).toHaveCount(1);
   expect(await p.evaluate(() => Reflect.get(window, "selections"))).toBe(1);
   await p.goto("./#library");
   await p.reload();
@@ -976,6 +990,7 @@ test("personal GAN variant stays separate and replayable after deletion", async 
   await click(p, "Supprimer");
   await expect(p.getByLabel("Mes variantes")).toHaveCount(0);
   await p.getByRole("link", { name: "Progression" }).click();
+  await p.getByLabel("Série").selectOption({ index: 1 });
   await p
     .locator("article")
     .filter({ hasText: "Inverse" })
@@ -1190,6 +1205,7 @@ test("custom GAN case keeps its recorded solution after an edit and removal", as
   await click(p, "Supprimer");
   await expect(p.locator("dialog[open]")).toHaveCount(0);
   await p.getByRole("link", { name: "Progression" }).click();
+  await p.getByLabel("Série").selectOption({ index: 1 });
   await p
     .locator("article")
     .filter({ hasText: "Mon déclencheur" })
@@ -1339,7 +1355,7 @@ test("progress charts manual times and exports CSV without affecting the session
   }
   await p.getByRole("link", { name: "Progression" }).click();
   await expect(p.locator(".stats")).toContainText("Mo315.00");
-  await expect(p.locator(".miniTrend .spark")).toBeVisible();
+  await expect(p.locator(".curve svg")).toBeVisible();
   const download = p.waitForEvent("download");
   await click(p, "CSV");
   const stream = await (await download).createReadStream();
@@ -1472,7 +1488,7 @@ test("three opt-in backgrounds scrub the same daily scramble and keep the defaul
   for (const style of ["quartz", "lagune", "braise"]) {
     await p.setViewportSize({ width: 1440, height: 900 });
     await p.goto("./?style=" + style);
-    await click(p, "3×3 Session libre");
+    await click(p, "3×3");
     await click(p, "Mélange du jour");
     const track = p.locator(".moveTrack button");
     await expect(track).toHaveCount(20);
@@ -1670,7 +1686,7 @@ test("appearance changes persist offline and keep local media separate from solv
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.goto("./");
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await expect(p.locator(".relief")).toHaveAttribute("data-paused", "true");
+  await expect(p.locator(".app")).toHaveAttribute("data-sky", "plain");
   await expect(p.locator(".mark")).toHaveCSS(
     "background-image",
     /mascotte.svg/,
@@ -1679,7 +1695,7 @@ test("appearance changes persist offline and keep local media separate from solv
   await p.getByLabel("Police du site").selectOption("space");
   await p.getByLabel("Police du chrono").selectOption("inter");
   await p.getByLabel("Couleur personnalisée").fill("#f2ad7c");
-  await p.getByLabel("Aide au démarrage").uncheck();
+  await expect(p.getByLabel("Aide au démarrage")).toHaveCount(0);
   await p
     .getByRole("combobox", { name: "Décor", exact: true })
     .selectOption("personal");
@@ -1721,4 +1737,143 @@ test("appearance changes persist offline and keep local media separate from solv
   await expect(video).toHaveJSProperty("paused", true);
   await p.keyboard.press("Space");
   await expect(video).toHaveJSProperty("paused", false);
+});
+
+test("event selector, independent history and interactive averages survive reload", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  const entry = async (value: string) => {
+    await p.getByTitle("Saisie manuelle").click();
+    await p.locator("input[name=seconds]").fill(value);
+    await click(p, "Enregistrer");
+    await expect(p.locator("dialog[open]")).toHaveCount(0);
+  };
+  await entry("9");
+  await click(p, "3×3");
+  await expect(p.locator(".eventGrid button")).toHaveCount(17);
+  await click(p, "3×3 OH");
+  await expect(p.getByTitle("Historique")).toContainText("0 temps");
+  for (const s of ["23", "21", "25", "19", "17"]) await entry(s);
+  await p.reload();
+  await expect(p.locator(".mode")).toHaveText("3×3 OH");
+  await expect(p.getByTitle("Historique")).toContainText("5 temps");
+  await p.getByRole("link", { name: "Progression" }).click();
+  await expect(p.locator(".history button")).toHaveCount(5);
+  await click(p, "Ao5");
+  await expect(p.locator(".reading b")).toHaveText("21.00");
+  await click(p, "3×3 OH");
+  await click(p, "3×3");
+  await expect(p.locator(".history b")).toHaveText(["9.00"]);
+  await click(p, "3×3");
+  await click(p, "2×2");
+  await expect(p.locator(".firstSolve")).toContainText("2×2");
+  await p.getByRole("link", { name: "Chrono", exact: true }).click();
+  await expect(p.locator(".moveTrack button").first()).toBeVisible({
+    timeout: 20000,
+  });
+  await expect(p.locator("twisty-player")).toBeVisible({ timeout: 15000 });
+});
+test("move groups edit, override an overlap, persist and leave the raw moves intact", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  const original = await p.locator(".moveTrack button").allTextContents();
+  await click(p, "3×3");
+  await click(p, "Groupes de mouvements");
+  const test = p.getByLabel("Tester un mélange");
+  await test.fill("R U R' U'");
+  await expect(p.locator("output mark")).toHaveAttribute("title", "Sexy move");
+  await p.getByLabel("Nom du groupe").fill("Insertion");
+  await p.getByLabel("Mouvements", { exact: true }).fill("U R'");
+  await click(p, "Ajouter");
+  await expect(p.getByTitle("Monter · Insertion")).toBeVisible();
+  for (let n = 0; n < 6; n++) {
+    await p.getByTitle("Monter · Insertion").click();
+    await expect(p.locator(".triggerRow").nth(5 - n)).toContainText(
+      "Insertion",
+    );
+  }
+  await expect(p.locator("output")).toHaveText("R (U R') U'");
+  await p.keyboard.press("Escape");
+  expect(await p.locator(".moveTrack button").allTextContents()).toEqual(
+    original,
+  );
+  await p.reload();
+  await click(p, "Réglages");
+  await click(p, "Groupes de mouvements");
+  await expect(p.locator(".triggerRow").first()).toContainText("Insertion");
+  await p.getByTitle("Supprimer · Insertion").click();
+  await expect(p.locator(".triggerRow").first()).toContainText("Sexy move");
+});
+test("bottom slot is an independent drop target and hides during timing", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  const item = p.locator("[data-widget=net]");
+  await item.hover();
+  await item.locator(".handle").hover();
+  await p.mouse.down();
+  const target = p.locator(".bottomSlot");
+  await expect(target).toContainText("Sous le chrono");
+  const box = await target.boundingBox();
+  await p.mouse.move(box!.x + box!.width / 2, box!.y + 10, { steps: 4 });
+  await expect(p.locator(".placeMarker")).toContainText("Sous le chrono");
+  await p.mouse.up();
+  await target.locator(".fold").click();
+  await expect(target.locator(".cubeNet")).toBeVisible();
+  await p.reload();
+  await expect(target.locator(".cubeNet")).toBeVisible();
+  expect((await target.boundingBox())!.y).toBeGreaterThan(
+    (await p.locator(".digits").boundingBox())!.y,
+  );
+  await p.keyboard.down("Space");
+  await expect(p.locator(".ready")).toBeVisible();
+  await p.keyboard.up("Space");
+  await expect(target).toBeHidden();
+  await p.keyboard.press("Escape");
+});
+test("prediction, replay, transition and blind training keep practice outside timed solves", async ({
+  page: p,
+}) => {
+  await p.goto("./#training");
+  await click(p, "Prédiction · PLL");
+  await expect(p.locator(".answers button")).toHaveCount(4);
+  await p.keyboard.press("Digit1");
+  await expect(p.locator(".review")).toBeVisible();
+  await p.getByLabel("Relecture").fill("0");
+  await click(p, "Suivant");
+  await expect(p.locator(".review")).toHaveCount(0);
+  await p.keyboard.press("Escape");
+  await click(p, "Transitions · F2L → OLL");
+  await p.getByLabel("Votre solution").fill("G");
+  await click(p, "Vérifier");
+  await expect(p.locator(".answerForm small")).toContainText("invalide");
+  await click(p, "Voir la réponse");
+  await expect(p.locator(".practiceReplay")).toBeVisible();
+  await p.keyboard.press("Escape");
+  await click(p, "À l’aveugle · Coins");
+  await expect(p.locator(".answers button")).toHaveCount(24);
+  await p.keyboard.press("KeyA");
+  await expect(p.locator(".review")).toBeVisible();
+  await p.reload();
+  await click(p, "Bilan");
+  await expect(p.locator(".archive")).toContainText("Prédiction · PLL");
+  await p.getByRole("link", { name: "Progression" }).click();
+  await expect(p.locator(".firstSolve")).toBeVisible();
+});
+test("switching to prediction suspends the GAN and resumes with one pairing", async ({
+  page: p,
+}) => {
+  const send = await pairedCube(p);
+  await expect(p.locator(".guided")).toBeVisible();
+  await click(p, "Exercices");
+  await click(p, "Prédiction · OLL");
+  await expect(p.locator(".answers button")).toHaveCount(4);
+  await p.keyboard.press("Escape");
+  await click(p, "Reprendre · PLL T");
+  await expect(p.locator(".guided")).toBeVisible();
+  await send([...setup, ...pll]);
+  await expect(p.getByText("Validé")).toBeVisible();
+  expect(await p.evaluate(() => Reflect.get(window, "selections"))).toBe(1);
 });

@@ -1,14 +1,14 @@
 # Tracube
 
-Chronomètre 3×3 et atelier CFOP pour Chrome sur ordinateur. L’application fonctionne en local, sans compte ni télémétrie. Voir [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md) et la [fiche GAN i4](GAN.md).
+Chronomètre multi-épreuve et atelier CFOP pour Chrome sur ordinateur. L’application fonctionne en local, sans compte ni télémétrie. Voir [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md) et la [fiche GAN i4](GAN.md).
 
 ## Accès public
 
-[Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). [Voir la vidéo Sillage (6 s)](https://speedvibecuber.github.io/Tracube/sillage.html). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
+[Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
 
 ## Chrono et widgets
 
-Le chrono s’ouvre sur le fond anthracite **Relief** avec l’accent Miel. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Relief** et **Accent → Miel**.
+Le chrono s’ouvre sur un fond anthracite **Uni** avec l’accent Miel. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Uni** et **Accent → Miel**.
 
 - Cliquer sur un coup du mélange pour voir la position correspondante. Cliquer à nouveau ou choisir **Fin** pour revenir au mélange complet. Faire glisser le cube pour le tourner et double-cliquer pour le recentrer. Le modèle **Speed** est sélectionné par défaut. **Widgets → Modèle du cube** permet de revenir au modèle **Classique** sur tous les écrans.
 - Maintenir la touche configurée ou les chiffres, puis relâcher au vert. Pendant la résolution, le chrono se recentre et les commandes s’effacent. Appuyer à nouveau pour arrêter. Un nouveau record déclenche une onde si les animations sont actives.
@@ -16,18 +16,18 @@ Le chrono s’ouvre sur le fond anthracite **Relief** avec l’accent Miel. Les 
 - Réduire un widget avec **−** au survol ou dans **Widgets**. Cliquer sur son nom pour le développer. Sa place et sa taille sont conservées. Décocher un widget le masque entièrement.
 - Le patron **Aperçu 2D** affiche les six faces du mélange. Il évolue coup par coup avec le cube 3D. Placer un aperçu au centre échange les deux vues si l’autre y est déjà. Détacher d’abord une vue épinglée pour la déplacer.
 - Cocher les widgets à afficher. Choisir la colonne, utiliser les flèches pour changer l’ordre et le curseur pour modifier la taille de 75 à 125 %. L’épingle bloque les modifications directes. La flèche circulaire réinitialise la disposition active. Ces choix restent dans le navigateur.
-- Sur ordinateur, survoler un widget et faire glisser sa poignée dans la colonne souhaitée. Le trait d’accent indique le point de dépôt, avec la colonne et le rang. Relâcher pour valider ou appuyer sur Échap pour annuler. Le centre accueille le cube au-dessus du chrono et les moyennes en dessous. Sur petit écran, retrouver les colonnes latérales dans **Panneaux** à côté de **Widgets**.
+- Sur ordinateur, survoler un widget et faire glisser sa poignée dans la colonne souhaitée. Le trait d’accent indique le point de dépôt, avec la colonne et le rang. Relâcher pour valider ou appuyer sur Échap pour annuler. **Sous le chrono** accueille un widget supplémentaire sous les moyennes. Déposer un autre widget échange les places si possible, sinon le widget remplacé rejoint la droite. Une épingle protège cet emplacement. Sur petit écran, retrouver les colonnes latérales dans **Panneaux** à côté de **Widgets**.
 - Ouvrir **Historique** en bas à gauche pour retrouver les essais et la saisie manuelle. Les tableaux du chrono concernent la série manuelle. La courbe apparaît après deux temps valides. Cliquer sur un temps pour consulter ses détails ou sur la courbe pour ouvrir **Progression**.
 
-Le menu **Session libre** propose un mélange commun à tous les utilisateurs chaque jour UTC et un accès à **Infinite F2L**. Le profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
+Le sélecteur d’épreuve au-dessus du mélange propose aussi le mélange du jour en 3×3, commun à tous les utilisateurs chaque jour UTC. **Infinite F2L** est accessible dans **Entraînement**. Le profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
 
 ### Personnalisation
 
-Le tiroir **Réglages** permet de choisir indépendamment la police du site et celle du chrono, parmi Inter, Space Grotesk et JetBrains Mono. Le disque à côté de la liste des accents ouvre le sélecteur de couleur. Tracube adapte la luminosité des couleurs personnalisées pour conserver un contraste lisible. L’aide au démarrage peut être masquée.
+Le tiroir **Réglages** permet de choisir indépendamment la police du site et celle du chrono, parmi Inter, Space Grotesk et JetBrains Mono. Le disque à côté de la liste des accents ouvre le sélecteur de couleur. Tracube adapte la luminosité des couleurs personnalisées pour conserver un contraste lisible.
 
 Dans **Décor → Fichier local**, choisir une image fixe (JPG, PNG, WebP ou AVIF) ou une vidéo (MP4 ou WebM compatible avec le navigateur). Le fichier reste en local dans IndexedDB et ne figure pas dans l’export JSON. Le bouton de corbeille du tiroir retire le fichier. Les vidéos sont muettes. Le réglage **Intensité** module la visibilité du fond.
 
-**Réglages → Décor** permet aussi de sélectionner Brume, Soie, Sillage, Quartz, Lagune ou Braise. Les décors suivent les préférences de mouvement du système par défaut et se mettent en pause pendant une résolution. La vidéo Sillage reste accessible depuis les réglages.
+**Réglages → Décor** permet aussi de sélectionner Relief, Brume, Soie, Sillage, Quartz, Lagune ou Braise. Les décors suivent les préférences de mouvement du système par défaut et se mettent en pause pendant une résolution. La vidéo Sillage reste accessible depuis les réglages.
 
 Essayer [Relief](https://speedvibecuber.github.io/Tracube/?style=relief), [Uni](https://speedvibecuber.github.io/Tracube/?style=plain), [Brume](https://speedvibecuber.github.io/Tracube/?style=mist), [Quartz](https://speedvibecuber.github.io/Tracube/?style=quartz), [Lagune](https://speedvibecuber.github.io/Tracube/?style=lagune) ou [Braise](https://speedvibecuber.github.io/Tracube/?style=braise) sans changer le décor mémorisé. Le script local `node scripts/lights.mjs` produit les trois dernières textures avec ImageMagick.
 
@@ -44,7 +44,25 @@ Avec Node.js 24 et npm, exécuter `npm ci`, puis `npm run dev`. Ouvrir l’URL a
 - **Bibliothèque** — Choisir une des 21 PLL ou 57 OLL, examiner la solution pas à pas ou en lecture automatique à 0,5×, 1× ou 2× et lancer « Travailler ce cas ». L’étoile enregistre le cas dans les favoris du navigateur.
 - **Progression** — Les temps manuels et les exercices GAN sont séparés. Les simulations, les tentatives interrompues, les séquences refusées, les durées non vérifiables et les essais assistés restent hors des statistiques réelles. Un DNF compte dans la fenêtre. La meilleure et la pire valeur sont retirées des moyennes d’entraînement Ao5 et Ao12.
 
-Les mélanges du chrono comportent 20 mouvements aléatoires sans répétition d’axe consécutive. Ils sont réservés à l’entraînement. Les mélanges officiels relèvent de la phase 3.
+### Épreuves et groupes de mouvements
+
+Choisir l’épreuve dans le chrono ou dans Progression. Le choix reste le même sur les deux pages et après rechargement. Les anciens temps sans épreuve restent en 3×3. La connexion et les exercices GAN concernent le cube physique 3×3.
+
+Les 17 épreuves suivent [l’article 9 du règlement WCA](https://www.worldcubeassociation.org/regulations/#9b) du 1er avril 2026, consulté le 30 décembre 2026. Pour le 3×3 et le 3×3 OH, le générateur local garde 20 tours sans répétition d’axe consécutive. Les autres épreuves utilisent [cubing.js 0.66.1](https://js.cubing.net/cubing/scramble/) dans un worker local. Le premier 4×4 peut demander quelques secondes. L’affichage Clock est plat. Les icônes proviennent des 17 ressources vectorielles de Cubic Timer converties en SVG, avec [crédits et source](public/events/NOTICE.txt) et [licence GPL](public/events/LICENSE.txt).
+
+En FMC, indiquer le nombre de coups après l’arrêt. En Multi-Blind, rouvrir le sélecteur pour ajuster le nombre de cubes, parcourir les mélanges numérotés et saisir le nombre de réussites. La courbe de points indique réussites moins échecs. Les durées et moyennes restent des mesures d’entraînement. La validation réglementaire des solutions, les classements, pénalités spécifiques et limites de compétition ne sont pas implémentés.
+
+**Réglages → Groupes de mouvements** permet de nommer une séquence de 2 à 64 coups, de l’activer et de la déplacer avec les flèches. Chaque règle réserve toutes ses occurrences libres de gauche à droite avant de passer à la règle suivante. Tester la priorité dans le champ du bas. Les parenthèses et le nom au survol ne modifient ni les coups copiés ni les états du cube. La sauvegarde JSON inclut ces règles. L’import reprend leur ordre puis ajoute les règles locales restantes.
+
+### Entraînement sans connexion
+
+Les [familles d’exercices publiques de xcross.gg](https://xcross.gg/practice) ont servi de référence. Les positions et les contrôles sont générés par Tracube.
+
+- **Prédiction** présente une position et une séquence. Anticiper la PLL après l’OLL, l’OLL après l’insertion, la permutation des coins (CP) ou le nombre d’arêtes orientées (EO). Répondre à la souris ou avec les touches 1 à 4. Le curseur permet de rejouer la séquence après la réponse.
+- **Rappel** propose reconnaissance PLL et OLL, F2L, OLL et PLL y compris en deux temps, 2×2 EG, COLL, Winter Variation, ZBLS et ZBLL. Entrer une solution en tours de face U R F D L B. Plusieurs solutions sont possibles. Les familles avancées utilisent des compositions de cas vérifiées sur le simulateur. Les solutions proposées peuvent comporter plusieurs étapes et ne constituent pas une bibliothèque exhaustive d’algorithmes optimisés.
+- **Transitions** vérifie la position intermédiaire puis l’objectif final. **Planification** propose croix, X-Cross, XX-Cross et inspection avec masquage de la position au bout de 15 secondes. La croix cible est jaune. **À l’aveugle** fait travailler la première cible Speffz du tampon UF ou UBL.
+- Choisir une série libre, cinq essais ou un défi de 1, 3 ou 5 minutes. Échap revient au choix. **Bilan** regroupe les résultats des 3 000 dernières réponses dans ce navigateur, séparés des temps du chrono et de la sauvegarde des résolutions. Les durées de rappel comprennent la saisie.
+- **Avec un cube** conserve le sélecteur de cas, le simulateur et le GAN. Depuis une session GAN, **Exercices** suspend le suivi tout en conservant la connexion. Les exercices sur écran sont locaux, sans compte ni classement multijoueur.
 
 ### Temps du cube
 
@@ -54,7 +72,7 @@ Pendant l’exécution, le chrono est indicatif. Une fois la cible atteinte, **T
 
 ### Mélange intelligent
 
-Sur le chrono, ouvrir **3×3 · Session libre → Mélange intelligent**, puis choisir le GAN ou le simulateur. La cible reste celle du mélange affiché. Le guide fonctionne aussi pour les exercices. Un GAN déjà mélangé peut démarrer dans le repère standard, blanc en haut et vert devant. Pour calibrer les faces, partir du cube résolu.
+Sur le chrono, ouvrir **3×3 → Mélange intelligent**, puis choisir le GAN ou le simulateur. La cible reste celle du mélange affiché. Le guide fonctionne aussi pour les exercices. Un GAN déjà mélangé peut démarrer dans le repère standard, blanc en haut et vert devant. Pour calibrer les faces, partir du cube résolu.
 
 Le prochain tour apparaît en surbrillance. Une erreur de face ou de sens entraîne une correction immédiate. Après deux erreurs consécutives, le guide s’efface. Il attend 350 ms sans mouvement avec le GAN ou 1,5 seconde en simulation, puis calcule un trajet depuis la position réelle vers la même cible. Le premier calcul peut prendre quelques secondes. Chaque trajet est vérifié sur les 54 facettes. Le calcul est local, fonctionne hors ligne après installation du cache et ne garantit pas la distance minimale.
 
@@ -102,11 +120,11 @@ Dans la bibliothèque, **À revoir** rassemble les cas arrivés à échéance, s
 
 ### Progression et CSV
 
-La page [Progression](https://speedvibecuber.github.io/Tracube/#progress) sépare les séries manuelles et les séries GAN par cas et variante. La courbe présente jusqu’à 20 temps valides. La dispersion est l’écart entre le troisième et le premier quartile, à partir de quatre temps. La médiane et la dispersion excluent les DNF.
+La page [Progression](https://speedvibecuber.github.io/Tracube/#progress) sépare les séries manuelles et les séries GAN par cas et variante. Le graphique montre uniquement l’épreuve de la session. Choisir la série manuelle ou une série GAN en 3×3. Afficher le temps, Mo3, Ao5, Ao12 ou Ao100 sur 20, 50, 100 essais ou sur la série entière. Survoler un point ou naviguer avec les flèches, puis ouvrir le détail par clic ou Entrée. La dispersion est l’écart entre le troisième et le premier quartile, à partir de quatre temps. La médiane et la dispersion excluent les DNF.
 
 La Mo3 conserve les trois essais. Les moyennes d’entraînement Ao5, Ao12, Ao50, Ao100 et Ao1000 écartent 5 % des résultats à chaque extrémité, arrondis au nombre entier supérieur. Tout DNF restant rend la moyenne DNF. Les moyennes longues apparaissent dès que la série le permet.
 
-**CSV** exporte tous les essais avec source, statut, horloge, temps en millisecondes, pénalité, admissibilité aux records, assistance, mélange et coups. Les simulations y figurent aussi. Pour réimporter les données, utiliser la [sauvegarde JSON](#transférer-ses-temps).
+**CSV** en haut de Progression exporte la série affichée de l’épreuve. **Réglages → Tous les essais · CSV** exporte tous les essais avec source, statut, horloge, temps en millisecondes, pénalité, admissibilité aux records, assistance, mélange et coups. Les simulations y figurent aussi. Pour réimporter les données, utiliser la [sauvegarde JSON](#transférer-ses-temps).
 
 ### Bibliothèque OLL et PLL
 

@@ -1,13 +1,17 @@
+import { Sequence } from "./Triggers";
+import type { Trigger } from "./triggers";
 import type { Drill } from "./training";
 import type { Translate } from "./Replay";
 import { RotateCcw } from "lucide-react";
 
 export function Guide({
   drill: d,
+  rules,
   t,
   retry,
 }: {
   drill: Drill;
+  rules: Trigger[];
   t: Translate;
   retry: () => void;
 }) {
@@ -41,7 +45,12 @@ export function Guide({
         className={"alg guided" + (d.feedback ? " correction" : "")}
         key={moves.join(" ")}
       >
-        <strong>{moves[0]}</strong> {moves.slice(1).join(" ")}
+        <Sequence
+          moves={moves}
+          rules={rules}
+          guide
+          render={(m, i) => (i === 0 ? <strong>{m}</strong> : m)}
+        />
       </div>
       {d.feedback && (
         <small className="correctionText" role="status">

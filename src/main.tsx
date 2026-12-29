@@ -1,3 +1,19 @@
+import { ExportCsv } from "./Stats";
+import { Academy } from "./Academy";
+import { Progress } from "./Progress";
+import { useSession, EventIcon, EventMenu } from "./Session";
+import {
+  eventNames,
+  eventOf,
+  isEvent,
+  manualFor,
+  localCube,
+  type EventID,
+} from "./events";
+import { triggers } from "./storage";
+import { initialTriggers } from "./triggers";
+import { Sequence, TriggerEditor } from "./Triggers";
+import { Parentheses } from "lucide-react";
 import { Vision } from "./Vision";
 import { ScanEye } from "lucide-react";
 import { Lights, styles, audition } from "./Studio";
@@ -6,12 +22,11 @@ import { CalendarDays } from "lucide-react";
 import { caseLabel, infiniteId, standard, infiniteTask } from "./infinite";
 import { FlowOptions, InfinitePanel, FlowReview } from "./InfinitePanel";
 import { Infinity as Loop } from "lucide-react";
-import { Stats, ExportCsv } from "./Stats";
+
 import { sameSeries } from "./cfop";
 import { FocusLabel } from "./Focus";
 import { createRoot } from "react-dom/client";
 import {
-  Fragment,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -33,7 +48,6 @@ import {
   UserRound,
   Trophy,
   Box,
-  View,
   ChevronDown,
   Shuffle,
   Copy,
@@ -51,7 +65,6 @@ import {
   Repeat2,
   Download,
   Upload,
-  MousePointer2,
   CircleHelp,
 } from "lucide-react";
 import { apply, faces, scramble, solved } from "./cube";
@@ -106,6 +119,7 @@ import "./desk.css";
 import { LocalPicker, LocalBackdrop, Relief } from "./Backdrop";
 import { accentPair, fonts, palettes } from "./appearance";
 import "./finish.css";
+import "./session.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -117,11 +131,13 @@ const defaults = {
   lang: "fr",
   theme: "dark",
   accent: "#f4c64e",
-  sky: "relief",
+  sky: "plain",
+  event: "333" as EventID,
+  multiCount: 3,
   uiFont: "inter",
   clockFont: "mono",
   intensity: 80,
-  hints: true,
+
   cubeModel: "speed",
   sceneryVersion: 2,
   infinite: standard,
@@ -143,7 +159,7 @@ type Modal =
   | "flow"
   | "connect"
   | "settings"
-  | "cube"
+  | "triggers"
   | "history"
   | "entry"
   | "detail"
@@ -247,7 +263,21 @@ function App() {
         (saved.sky === "silk" && saved.accent === "#ffa775"))
         ? defaults.accent
         : (saved.accent ?? defaults.accent);
-    return { ...defaults, ...saved, sky, accent, motion, sceneryVersion: 2 };
+    return {
+      ...defaults,
+      ...saved,
+      event: isEvent(saved.event) ? saved.event : "333",
+      multiCount:
+        Number.isInteger(saved.multiCount) &&
+        saved.multiCount >= 2 &&
+        saved.multiCount <= 100
+          ? saved.multiCount
+          : 3,
+      sky,
+      accent,
+      motion,
+      sceneryVersion: 2,
+    };
   });
   const { lang, theme, accent, delay, key, strict, auf } = prefs;
   const [previewStyle, previewDesign] = useState(
@@ -288,8 +318,22 @@ function App() {
   const [modal, open] = useState<Modal>(null),
     [selected, select] = useState<Attempt>();
   const [step, seekMix] = useState<number>();
-  const [mix, shuffle] = useState(() => scramble()),
-    [last, show] = useState<Attempt>();
+  const { event } = prefs;
+  const session = useSession(event, prefs.multiCount);
+  const { mix, shuffle, gan } = session;
+  const rules = useLiveQuery(() => triggers.get("order")) ?? initialTriggers;
+  const [last, show] = useState<Attempt>();
+  const [pending, holdScore] = useState<number>();
+  const scored = event === "333fm" || event === "333mbf";
+  function changeEvent(id: EventID) {
+    if (id !== event) {
+      change({ event: id });
+      show(undefined);
+      seekMix(undefined);
+    }
+    open(null);
+  }
+
   const [copied, copy] = useState(false),
     [camera, reset] = useState(0);
   const [notice, notify] = useState(""),
@@ -360,18 +404,20 @@ function App() {
   const libraryTask = study.custom
     ? (tasks.find((item) => item.id === study.id) ?? study)
     : study;
-  const free = useMemo(() => freeTask(mix), [mix]);
+  const free = useMemo(() => freeTask(gan), [gan]);
   const choice = page === 0 || selection.id === freeId ? free : selection;
   const stored = useLiveQuery(() =>
     attempts.orderBy("date").reverse().toArray(),
   );
   const all = useMemo(() => stored?.map(timedAttempt) ?? [], [stored]);
+  const eventRows = useMemo(
+    () => all.filter((a) => eventOf(a) === event),
+    [all, event],
+  );
   const { manual, series } = useMemo(() => {
-    const manual = all.filter(
-      (a) => a.source === "entry" || a.source === "keyboard",
-    );
+    const manual = eventRows.filter((a) => manualFor(a, event));
     const groups = new Map<string, Attempt[]>();
-    for (const a of all) {
+    for (const a of eventRows) {
       if (a.source !== "gan" || !eligible(a)) continue;
       const id = (a.caseId ?? defaultId) + "|" + variantKey(a);
       if (!groups.has(id)) groups.set(id, []);
@@ -381,7 +427,8 @@ function App() {
     const series = [
       {
         key: "manual",
-        label: "3×3 · " + (lang === "fr" ? "Manuel" : "Manual"),
+        label:
+          eventNames[event] + " · " + (lang === "fr" ? "Manuel" : "Manual"),
         list: manual,
       },
       ...Array.from(groups, ([key, list]) => {
@@ -389,14 +436,14 @@ function App() {
         const id =
           a?.section?.name ?? a?.custom?.name ?? a?.caseId ?? defaultId;
         return {
-          key,
+          key: a.caseId === freeId ? "free" : key,
           label: id + (a?.variant ? " · " + variantLabel(a, t) : "") + " · GAN",
           list,
         };
       }),
     ];
     return { manual, series };
-  }, [all, lang]);
+  }, [eventRows, event, lang]);
   const [submitted, setSubmitted] = useState<string>();
   const [savingEntry, setSavingEntry] = useState(false);
   async function save(a: Attempt) {
@@ -410,7 +457,17 @@ function App() {
       return false;
     }
   }
-  async function manualSave(ms: number, source: "entry" | "keyboard") {
+  async function manualSave(
+    ms: number,
+    source: "entry" | "keyboard",
+    score?: number,
+  ) {
+    if (!mix.length) return;
+    if (scored && score === undefined) {
+      holdScore(ms);
+      open("entry");
+      return;
+    }
     const a: Attempt = {
       id: crypto.randomUUID(),
       date: Date.now(),
@@ -418,14 +475,17 @@ function App() {
       ms,
       penalty: "ok",
       moves: [],
-      initial: apply(mix),
+      event,
+      score,
+      multi: event === "333mbf" ? session.batch : undefined,
+      initial: localCube(event) ? apply(mix) : solved,
       scramble: mix,
       status: "ok",
       clock: "manual",
     };
     // The live clock stops immediately. For typed entries, confirmation
     // must mean the write has finished, even if the user reloads right away.
-    if (source === "keyboard") {
+    if (source === "keyboard" && !scored) {
       show(a);
       void save(a);
     } else {
@@ -436,9 +496,14 @@ function App() {
       show(a);
       open((current) => (current === "entry" ? null : current));
     }
-    shuffle(scramble());
+    holdScore(undefined);
+    session.generate();
   }
-  const trained = page === 1;
+  const [browse, setBrowse] = useState(false);
+  const trained = page === 1 && !browse;
+  useEffect(() => {
+    if (page !== 1) setBrowse(false);
+  }, [page]);
   const device = useDrill(
     save,
     trained,
@@ -462,8 +527,11 @@ function App() {
     },
   );
   const { d, info, message } = device;
-  const timer = useTimer(!!modal || page !== 0, delay, key, (ms) =>
-    manualSave(ms, "keyboard"),
+  const timer = useTimer(
+    !mix.length || !!modal || page !== 0,
+    delay,
+    key,
+    (ms) => manualSave(ms, "keyboard"),
   );
   const { phase } = timer;
   const running = phase === "run",
@@ -538,11 +606,13 @@ function App() {
     history: t("Historique", "History"),
     entry: t("Saisie manuelle", "Manual entry"),
     detail: t("Détails", "Details"),
-    mode: t("Mode de pratique", "Practice mode"),
+    mode: t("Épreuve", "Event"),
+    triggers: t("Groupes de mouvements", "Move groups"),
     help: t("Raccourcis", "Shortcuts"),
     profile: t("Profil local", "Local profile"),
   };
   function go(n: number) {
+    setBrowse(false);
     open(null);
     location.hash = routes[n];
     navigate(n);
@@ -556,6 +626,11 @@ function App() {
   }, [flow, flowPaused]);
   function chooseInfinite() {
     changeCase(infiniteTask(prefs.infinite));
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".trainingStart")
+        ?.scrollIntoView({ block: "start" }),
+    );
     go(1);
   }
   const visionButton = (
@@ -580,10 +655,11 @@ function App() {
   }
   function smartScramble() {
     if (!d?.synced) return open("connect");
-    changeCase(freeTask(mix));
+    changeCase(freeTask(gan));
     go(1);
   }
   function changeCase(item: Task, group?: string) {
+    setBrowse(false);
     setPauseFlow(false);
     chooseGroup(group);
     setSelection(item);
@@ -624,7 +700,7 @@ function App() {
             e.target.value === infiniteId
               ? infiniteTask(prefs.infinite)
               : e.target.value === freeId
-                ? freeTask(mix)
+                ? freeTask(gan)
                 : inMode(tasks.find((c) => c.id === e.target.value) ?? task),
             activeGroup?.ids.includes(e.target.value)
               ? activeGroup.id
@@ -787,17 +863,24 @@ function App() {
     );
   }, [trained, manual, all, d?.source, task]);
   function resultTime(a: Attempt) {
+    const score =
+      a.score === undefined
+        ? ""
+        : a.multi
+          ? a.score + "/" + a.multi.length + " · "
+          : a.score + t(" coups · ", " moves · ");
     return a.clock === "unavailable" && a.penalty !== "DNF"
       ? "—"
-      : (a.clock === "estimated" && a.penalty !== "DNF" ? "≈ " : "") +
+      : score +
+          (a.clock === "estimated" && a.penalty !== "DNF" ? "≈ " : "") +
           format(time(a));
   }
-  function history(list: Attempt[]) {
+  function history(list: Attempt[], total = list.length) {
     return list.length ? (
       <div className="history">
         {list.map((a, i) => (
           <button key={a.id} onClick={() => detail(a)}>
-            <span>#{list.length - i}</span>
+            <span>#{total - i}</span>
             <b>
               {resultTime(a)}
               {a.penalty === "+2" ? " +" : ""}
@@ -846,7 +929,7 @@ function App() {
   useEffect(() => {
     if (!submitted) return;
     const a = all.find((row) => row.id === submitted);
-    if (!a || !eligible(a)) return;
+    if (!a || !eligible(a) || a.score !== undefined) return;
     const previous = all.filter(
       (b) =>
         b.id !== a.id &&
@@ -856,7 +939,7 @@ function App() {
           ? b.source === "gan" &&
             (a.caseId ?? defaultId) === (b.caseId ?? defaultId) &&
             variantKey(a) === variantKey(b)
-          : b.source === "entry" || b.source === "keyboard"),
+          : manualFor(b, eventOf(a))),
     );
     const pb = previous.reduce((v, b) => Math.min(v, time(b)), Infinity);
     if (isFinite(pb) && Math.floor(time(a) / 10) < Math.floor(pb / 10))
@@ -1101,6 +1184,12 @@ function App() {
     </button>
   );
 
+  const browseButton = d?.source === "gan" && d.synced && !solving && (
+    <button onClick={() => setBrowse(true)}>
+      <Target />
+      {t("Exercices", "Exercises")}
+    </button>
+  );
   const items = layouts[layouts.current];
   const showCube = items.some(
     (w) => w.visible && !w.minimized && isPreview(w.id),
@@ -1119,15 +1208,21 @@ function App() {
     items,
     update: (next: Widget[]) =>
       saveLayouts({ ...layouts, [layouts.current]: next }),
+    event,
+    mix,
     manual,
-    gan: items.some((w) => w.id === "splits" && w.visible)
-      ? all.find(
-          (a) => a.source === "gan" && a.caseId === freeId && eligible(a),
-        )
-      : undefined,
+    gan:
+      event === "333" && items.some((w) => w.id === "splits" && w.visible)
+        ? all.find(
+            (a) => a.source === "gan" && a.caseId === freeId && eligible(a),
+          )
+        : undefined,
     step,
     reset: () => seekMix(undefined),
-    state: step === undefined ? free.target : apply(mix.slice(0, step)),
+    state:
+      !localCube(event) || step === undefined
+        ? free.target
+        : apply(mix.slice(0, step)),
     history: () => open("history"),
     detail,
 
@@ -1187,7 +1282,6 @@ function App() {
       <header inert={topHidden}>
         <a className="brand" href="#timer" aria-label="Tracube">
           <Mark />
-          tracube
         </a>
         <nav aria-label={t("Navigation principale", "Main navigation")}>
           {[Timer, Target, LibraryBig, ChartNoAxesCombined].map((Icon, n) => (
@@ -1199,7 +1293,6 @@ function App() {
               href={"#" + routes[n]}
             >
               <Icon />
-              <span>{labels[n]}</span>
             </a>
           ))}
         </nav>
@@ -1215,7 +1308,6 @@ function App() {
               onClick={() => open("connect")}
             >
               <Bluetooth />
-              <span>{connectionLabel}</span>
             </button>
             <button
               aria-label={titles.settings}
@@ -1244,13 +1336,16 @@ function App() {
           <div className="scramble" inert={running}>
             <div className="timerTools">
               {" "}
-              <button className="mode" onClick={() => open("mode")}>
-                <Box />
-                <strong>3×3</strong> <i />
-                {t("Session libre", "Free session")}
+              <button
+                className="mode"
+                title={titles.mode}
+                onClick={() => open("mode")}
+              >
+                <EventIcon id={event} />
+                <strong>{eventNames[event]}</strong>
                 <ChevronDown />
               </button>
-              {d?.source === "gan" && d.synced && (
+              {event === "333" && d?.source === "gan" && d.synced && (
                 <button
                   className="linkedAction"
                   title={t("Mélange intelligent", "Smart scramble")}
@@ -1261,10 +1356,21 @@ function App() {
                 </button>
               )}
               <div className="utility">
-                <button title={titles.cube} onClick={() => open("cube")}>
-                  <View />
-                </button>
+                {event === "333mbf" && session.batch.length > 0 && (
+                  <select
+                    aria-label={t("Cube à mélanger", "Cube to scramble")}
+                    value={session.index}
+                    onChange={(e) => session.focus(Number(e.target.value))}
+                  >
+                    {session.batch.map((_, i) => (
+                      <option key={i} value={i}>
+                        {i + 1} / {session.batch.length}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <button
+                  disabled={!mix.length}
                   title={t("Copier", "Copy")}
                   onClick={async () => {
                     try {
@@ -1280,37 +1386,52 @@ function App() {
                 </button>
                 <button
                   title={t("Nouveau mélange", "New scramble")}
-                  onClick={() => shuffle(scramble())}
+                  onClick={session.generate}
                 >
                   <Shuffle />
                 </button>
               </div>
             </div>{" "}
-            <div className="sequence">
-              {showCube ? (
+            <div
+              className="sequence"
+              data-long={mix.length > 38 || event === "sq1"}
+              data-event={event}
+            >
+              {mix.length ? (
                 <span className="moveTrack">
-                  {mix.map((m, i) => (
-                    <Fragment key={i}>
-                      {i > 0 && " "}
-                      <button
-                        title={t("Voir le coup ", "View move ") + (i + 1)}
-                        aria-pressed={i + 1 === step}
-                        data-future={step !== undefined && i + 1 > step}
-                        onClick={() =>
-                          seekMix(
-                            step === i + 1 || i + 1 === mix.length
-                              ? undefined
-                              : i + 1,
+                  <Sequence
+                    moves={mix}
+                    rules={rules}
+                    render={
+                      showCube
+                        ? (m, i) => (
+                            <button
+                              title={t("Voir le coup ", "View move ") + (i + 1)}
+                              aria-pressed={i + 1 === step}
+                              data-future={step !== undefined && i + 1 > step}
+                              onClick={() =>
+                                seekMix(
+                                  step === i + 1 || i + 1 === mix.length
+                                    ? undefined
+                                    : i + 1,
+                                )
+                              }
+                            >
+                              {m}
+                            </button>
                           )
-                        }
-                      >
-                        {m}
-                      </button>
-                    </Fragment>
-                  ))}
+                        : undefined
+                    }
+                  />
                 </span>
+              ) : session.error ? (
+                <button onClick={session.generate}>
+                  {t("Réessayer le mélange", "Retry scramble")}
+                </button>
               ) : (
-                <span>{mix.join(" ")}</span>
+                <small role="status">
+                  {t("Préparation du mélange…", "Generating scramble…")}
+                </small>
               )}
             </div>
           </div>
@@ -1333,30 +1454,6 @@ function App() {
               </div>
             </section>
           </Desk>
-          <div
-            className="hint"
-            data-hidden={!prefs.hints && phase === "idle"}
-            inert={running}
-          >
-            {phase === "ready" ? (
-              t("Relâchez pour démarrer", "Release to start")
-            ) : phase === "hold" ? (
-              t("Maintenez…", "Hold…")
-            ) : (
-              <>
-                <span className="desktopHint">
-                  {t("Maintenez", "Hold")} <kbd>{keyLabel}</kbd>{" "}
-                  {t("pour démarrer", "to start")}
-                </span>
-                <span className="touchHint">
-                  {t(
-                    "Maintenez le chrono pour démarrer",
-                    "Hold the timer to start",
-                  )}
-                </span>
-              </>
-            )}
-          </div>
         </main>
       )}
       {page === 0 && (
@@ -1364,6 +1461,7 @@ function App() {
           <div>
             {historyButton}
             <button
+              disabled={!mix.length}
               className="addTime"
               title={titles.entry}
               onClick={() => open("entry")}
@@ -1399,24 +1497,21 @@ function App() {
           </div>
         </footer>
       )}
-      {trained && (!d || !d.synced) && (
-        <main className="sub trainingStart">
-          <h1>{labels[1]}</h1>
-          {groupIndicator}
-          {!d && !device.connecting && (
+      {page === 1 && (browse || !d || !d.synced) && (
+        <Academy
+          t={t}
+          tools={
             <>
-              {picker()}
-              <div className="trainingExtras">
-                {!task.flow && (
-                  <button className="infiniteLink" onClick={chooseInfinite}>
-                    <Loop />
-                    Infinite F2L
-                  </button>
-                )}
-                {visionButton}
-              </div>
+              <button onClick={chooseInfinite}>
+                <Loop />
+                Infinite F2L
+              </button>
+              {visionButton}
             </>
-          )}
+          }
+        >
+          {groupIndicator}
+          {(!d || browse) && !device.connecting && <>{picker()}</>}
           {task.flow && (
             <small className="flowIntro">
               {t(
@@ -1430,7 +1525,14 @@ function App() {
             {!device.help && !task.flow && (
               <Cube state={task.target} label={caseName(task)} />
             )}
-            {connection}
+            {browse && d?.synced ? (
+              <button className="primary" onClick={() => setBrowse(false)}>
+                <Bluetooth />
+                {t("Reprendre", "Resume")} · {caseName(task)}
+              </button>
+            ) : (
+              connection
+            )}
             {d && (
               <button onClick={device.close}>
                 {reading
@@ -1439,7 +1541,7 @@ function App() {
               </button>
             )}
           </article>
-        </main>
+        </Academy>
       )}
       {trained && d?.synced && flow && (
         <InfinitePanel
@@ -1452,7 +1554,12 @@ function App() {
           cube={cube()}
           recenter={recenter}
           settings={() => open("flow")}
-          history={historyButton}
+          history={
+            <div>
+              {historyButton}
+              {browseButton}
+            </div>
+          }
           again={repeat}
           paused={flowPaused}
           toggle={() => setPauseFlow((v) => !v)}
@@ -1493,7 +1600,9 @@ function App() {
               )}
               {!d.calibration &&
                 (d.readyAt === undefined || showHint) &&
-                !d.result && <Guide drill={d} t={t} retry={device.retry} />}
+                !d.result && (
+                  <Guide rules={rules} drill={d} t={t} retry={device.retry} />
+                )}
             </div>
             <div className="live">
               <div className="stage">
@@ -1651,7 +1760,10 @@ function App() {
             </div>
           </main>
           <footer>
-            <div>{!solving && historyButton}</div>
+            <div>
+              {!solving && historyButton}
+              {browseButton}
+            </div>
             <div>
               {!d.result &&
                 !d.calibration &&
@@ -1693,53 +1805,23 @@ function App() {
         />
       )}
       {page === 3 && (
-        <main className="sub progress">
-          <div className="row">
-            <h1>{labels[3]}</h1>
-            <ExportCsv all={all} t={t} />
-          </div>
-          {!series.some((s) => s.list.length) && (
-            <div className="firstSolve">
-              <h2>{t("Votre première série", "Your first session")}</h2>
-              <p>
-                {t(
-                  "Les temps manuels et les résolutions GAN sont suivis séparément.",
-                  "Manual times and GAN solves are tracked separately.",
-                )}
-              </p>
-              <a href="#timer">
-                <Timer />
-                {t("Ouvrir le chrono", "Open timer")}
-              </a>
-            </div>
-          )}
-          {series
-            .filter((s) => s.list.length)
-            .map(({ key, label, list }) => (
-              <article key={key}>
-                <div className="row">
-                  <h3>
-                    {label}
-                    <span className="count">{list.length}</span>
-                  </h3>
-                  {averages(list)}
-                </div>
-                <Stats list={list} t={t} />
-                {history(list)}
-              </article>
-            ))}
-          <button className="border" onClick={() => open("history")}>
-            {t(
-              "Tous les essais, simulations incluses",
-              "All attempts including simulations",
-            )}
-          </button>
-        </main>
+        <Progress
+          key={event}
+          event={event}
+          t={t}
+          series={series}
+          detail={detail}
+          history={history}
+          averages={averages}
+          openHistory={() => open("history")}
+          change={() => open("mode")}
+        />
       )}
       {modal && (
         <Dialog
           drawer={
             modal === "settings" ||
+            modal === "triggers" ||
             modal === "history" ||
             modal === "widgets" ||
             modal === "panels"
@@ -1747,6 +1829,7 @@ function App() {
           title={titles[modal]}
           close={() => {
             if (modal === "connect" && device.connecting) device.close();
+            holdScore(undefined);
             open(null);
           }}
         >
@@ -1767,88 +1850,104 @@ function App() {
               }}
             />
           )}
-          {modal === "mode" && (
-            <div className="stack">
-              <button className="chosen" onClick={() => open(null)}>
-                <Timer />
-                3×3 · {labels[0]}
-              </button>
-              <button onClick={daily}>
-                <CalendarDays />
-                {t("Mélange du jour", "Daily scramble")}
-              </button>
-              <button onClick={chooseInfinite}>
-                <Loop />
-                Infinite F2L
-              </button>
-              {visionButton}
-              <button onClick={smartScramble}>
-                <Bluetooth />
-                {t("Mélange intelligent", "Smart scramble")}
-              </button>
-              <button
-                onClick={() => {
-                  changeCase(study);
-                  go(1);
-                }}
-              >
-                <Target />
-                {caseName(study)} · {labels[1]}
-              </button>
-              <button onClick={() => open("entry")}>
-                <Keyboard />
-                {titles.entry}
-              </button>
-            </div>
+          {modal === "triggers" && (
+            <TriggerEditor
+              t={t}
+              items={rules}
+              mix={mix}
+              save={(next) =>
+                void triggers
+                  .put(next, "order")
+                  .catch(() =>
+                    notify(t("Enregistrement impossible", "Could not save")),
+                  )
+              }
+            />
           )}
-          {modal === "cube" && (
-            <div className="large">
-              {step === undefined ? (
-                cube()
-              ) : (
-                <Cube
-                  key={camera}
-                  state={apply(mix.slice(0, step))}
-                  label={titles.cube}
-                />
+          {modal === "mode" && (
+            <>
+              <EventMenu
+                choose={changeEvent}
+                id={event}
+                t={t}
+                count={prefs.multiCount}
+                resize={(multiCount) => change({ multiCount })}
+              />
+              {page === 0 && (
+                <div className="eventTools">
+                  {event === "333" && (
+                    <>
+                      <button onClick={daily}>
+                        <CalendarDays />
+                        {t("Mélange du jour", "Daily scramble")}
+                      </button>
+                      <button onClick={smartScramble}>
+                        <Bluetooth />
+                        {t("Mélange intelligent", "Smart scramble")}
+                      </button>
+                    </>
+                  )}
+                  <button onClick={() => open("triggers")}>
+                    <Parentheses />
+                    {titles.triggers}
+                  </button>
+                </div>
               )}
-              {recenter}
-              <small>
-                <MousePointer2 />
-                {t(
-                  "Faites glisser le cube pour le tourner.",
-                  "Drag to rotate the cube.",
-                )}
-              </small>
-            </div>
+            </>
           )}
           {modal === "entry" && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 const ms =
+                  pending ??
                   Number(
                     String(
                       new FormData(e.currentTarget).get("seconds"),
                     ).replace(",", "."),
                   ) * 1000;
                 if (!savingEntry && ms > 0 && ms < 86400000) {
-                  void manualSave(Math.round(ms), "entry");
+                  void manualSave(
+                    Math.round(ms),
+                    pending !== undefined ? "keyboard" : "entry",
+                    scored
+                      ? Number(new FormData(e.currentTarget).get("score"))
+                      : undefined,
+                  );
                 }
               }}
             >
               <label>
                 {t("Temps en secondes", "Time in seconds")}
                 <input
-                  autoFocus
+                  autoFocus={pending === undefined}
+                  defaultValue={pending === undefined ? "" : pending / 1000}
+                  readOnly={pending !== undefined}
                   required
                   name="seconds"
                   inputMode="decimal"
-                  pattern="[0-9]{1,4}([.,][0-9]{1,3})?"
+                  pattern="[0-9]{1,5}([.,][0-9]{1,3})?"
                   placeholder="21.45"
                 />
               </label>
-              <button className="primary" disabled={savingEntry}>
+              {scored && (
+                <label>
+                  {event === "333fm"
+                    ? t("Nombre de mouvements", "Move count")
+                    : t("Cubes résolus", "Solved cubes") +
+                      " / " +
+                      prefs.multiCount}
+                  <input
+                    name="score"
+                    autoFocus={pending !== undefined}
+                    type="number"
+                    min={event === "333fm" ? 1 : 0}
+                    max={event === "333fm" ? 999 : prefs.multiCount}
+                    required
+                  />
+                </label>
+              )}
+              <button className="primary" disabled={savingEntry || !mix.length}>
                 {t("Enregistrer", "Save")}
               </button>
               {notice && <small role="alert">{notice}</small>}
@@ -1872,7 +1971,9 @@ function App() {
                 />
               </label>
               <div className="row">
-                <small>{t("Temps manuels", "Manual times")}</small>
+                <small>
+                  {eventNames[event]} · {t("Temps manuels", "Manual times")}
+                </small>
                 <b>{manual.length}</b>
               </div>
               <div className="row">
@@ -1899,10 +2000,12 @@ function App() {
             <>
               <small>
                 {page === 3
-                  ? t("Tous les essais", "All attempts")
+                  ? eventNames[event] +
+                    " · " +
+                    t("Tous les essais", "All attempts")
                   : trained
                     ? caseName(task)
-                    : t("3×3 · Session libre", "3×3 · Free session")}
+                    : eventNames[event]}
               </small>
               {page === 0 && recent.length > 1 && (
                 <button onClick={() => go(3)}>
@@ -1913,10 +2016,14 @@ function App() {
               {trained && flow && rows.length ? (
                 <FlowReview rows={rows} t={t} detail={detail} />
               ) : (
-                history(page === 3 ? all : rows)
+                history(page === 3 ? eventRows : rows)
               )}
               {page === 0 && (
-                <button className="border" onClick={() => open("entry")}>
+                <button
+                  disabled={!mix.length}
+                  className="border"
+                  onClick={() => open("entry")}
+                >
                   <Plus />
                   {titles.entry}
                 </button>
@@ -1964,6 +2071,7 @@ function App() {
               <div className="row">
                 <h2>{resultTime(selected)}</h2>
                 <span>
+                  {!selected.caseId && eventNames[eventOf(selected)] + " · "}
                   {selected.caseId &&
                     (selected.section?.name ??
                       selected.custom?.name ??
@@ -1978,7 +2086,19 @@ function App() {
                   {selected.moves.map((m) => m.move).join(" ")}
                 </p>
               ) : (
-                <p className="alg">{selected.scramble.join(" ")}</p>
+                <>
+                  {selected.multi ? (
+                    selected.multi.map((m, i) => (
+                      <p key={i} className="alg">
+                        {i + 1}. {m.join(" ")}
+                      </p>
+                    ))
+                  ) : (
+                    <p className="alg">
+                      <Sequence moves={selected.scramble} rules={rules} />
+                    </p>
+                  )}
+                </>
               )}
               {selected.moves.length > 0 && (
                 <>
@@ -2173,24 +2293,12 @@ function App() {
                   <option value="off">{t("Désactivées", "Off")}</option>
                 </select>
               </label>
-              <a
-                href={base + "sillage.html" + (motion ? "#play" : "#pause")}
-                target="_blank"
-                rel="noopener"
-              >
-                <Play />
-                {t("Voir la vidéo Sillage", "Watch the Sillage video")} · 6 s
-              </a>
               <h3>{t("Chrono", "Timer")}</h3>
               {modelPicker}
-              <label>
-                {t("Aide au démarrage", "Start hint")}
-                <input
-                  type="checkbox"
-                  checked={prefs.hints}
-                  onChange={(e) => change({ hints: e.target.checked })}
-                />
-              </label>
+              <button onClick={() => open("triggers")}>
+                <Parentheses />
+                {titles.triggers}
+              </button>
               <label>
                 {t("Maintien", "Hold")} · {delay} ms
                 <input
@@ -2221,6 +2329,7 @@ function App() {
                 {fullscreenButton}
               </div>
               <h3>{t("Données", "Data")}</h3>
+              <ExportCsv all={all} t={t} full />
               <div className="choices">
                 <button
                   className="border"
@@ -2228,7 +2337,7 @@ function App() {
                   onClick={() => {
                     const url = URL.createObjectURL(
                       new Blob(
-                        [backup(stored ?? [], personal, cases, groups)],
+                        [backup(stored ?? [], personal, cases, groups, rules)],
                         {
                           type: "application/json",
                         },

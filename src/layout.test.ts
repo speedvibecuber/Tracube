@@ -62,3 +62,14 @@ it("restores a minimized widget in its lane and migrates an older layout", () =>
     minimized: true,
   });
 });
+it("accepts any single widget below the timer and respects pins across swaps", () => {
+  const items = move(layout("full"), "recent", "bottom");
+  expect(layout("full", items)).toEqual(items);
+  const next = move(items, "cube", "bottom");
+  expect(next.find((w) => w.id === "recent")?.lane).toBe("right");
+  expect(next.filter((w) => w.lane === "bottom").map((w) => w.id)).toEqual([
+    "cube",
+  ]);
+  next.find((w) => w.id === "cube")!.pinned = true;
+  expect(move(next, "net", "bottom")).toBe(next);
+});

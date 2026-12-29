@@ -1,0 +1,486 @@
+/* One icon per destination. Keep the navigation targets generous. */
+.app header nav {
+  gap: clamp(5px, 1.15vw, 24px);
+}
+.app header nav a,
+.app header .tools button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 8px;
+}
+.app header nav a svg.lucide,
+.app header .tools svg.lucide {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+}
+.app header .brand .mark {
+  width: 39px;
+  height: 39px;
+}
+.app header .brand {
+  padding: 0;
+}
+.app .desk .timerTools {
+  background: none;
+  gap: 7px;
+}
+.app .desk .timerTools .mode {
+  padding-inline: 7px;
+  gap: 9px;
+}
+.app .timerTools .mode strong {
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.app .timerTools .mode img {
+  width: 21px;
+  height: 21px;
+}
+.app .timerTools .utility {
+  border-left: 1px solid var(--line);
+  padding-left: 6px;
+}
+.app .timerTools select {
+  padding: 3px;
+  background: transparent;
+  font: 12px var(--numbers);
+}
+.app .desk .sequence[data-long="true"] {
+  max-height: min(28svh, 225px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+.app .desk .sequence[data-long="true"] .moveTrack {
+  font-size: clamp(13px, 1.1vw, 18px);
+  line-height: 1.6;
+  text-wrap: pretty;
+  display: block;
+}
+.app .desk .sequence button {
+  white-space: nowrap;
+}
+.app .desk .sequence mark,
+.app .alg mark,
+.app .triggerEditor mark {
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+}
+.app mark[data-guide="true"]::before {
+  content: "(";
+}
+.app mark[data-guide="true"]::after {
+  content: ")";
+}
+.app .desk .sequence mark button {
+  color: inherit;
+}
+.app .desk .sequence mark button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.desk .midSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+}
+.bottomSlot {
+  width: min(300px, 85%);
+  flex: none;
+  position: relative;
+}
+.bottomSlot:not(:empty) {
+  margin-top: clamp(10px, 2.8svh, 36px);
+  max-height: 17svh;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-inline: 22px;
+}
+.bottomSlot:has(> small) {
+  min-height: 52px;
+  display: grid;
+  place-items: center;
+}
+.desk .bottomSlot .benchCube .cube,
+.desk .bottomSlot .cubeNet {
+  height: calc(13svh * var(--scale));
+  width: auto;
+  max-width: 100%;
+}
+.bottomSlot .trace {
+  display: block;
+  width: 100%;
+}
+.bottomSlot .trace svg {
+  height: calc(7svh * var(--scale));
+}
+.bottomSlot .widget[data-widget="means"] {
+  width: fit-content;
+  margin-inline: auto;
+}
+.bottomSlot:has(.means) {
+  width: 95%;
+}
+.bottomSlot .widget[data-mini="true"] {
+  display: grid;
+  place-items: center;
+}
+.bottomSlot .widget[data-mini="true"] .handle {
+  right: 100%;
+}
+.desk .placeMarker[data-lane="bottom"] {
+  background: var(--tint);
+  border: 1px solid var(--accent);
+}
+.desk .placeMarker[data-lane="bottom"]::before,
+.desk .placeMarker[data-lane="bottom"]::after {
+  display: none;
+}
+.home.desk:has(.bottomSlot:not(:empty)),
+.home.desk:has(.sequence[data-long="true"]) {
+  --cube-size: min(23svh, 36vw);
+  --air: 2svh;
+}
+.home.desk:has(.bottomSlot:not(:empty)) .above:not(:empty) {
+  margin-bottom: 1svh;
+}
+.home.desk:has(.bottomSlot:not(:empty)) .below:not(:empty) {
+  margin-top: 1.6svh;
+}
+.home.desk:has(.bottomSlot:not(:empty)) .deskCore {
+  padding-block: 0;
+}
+.puzzleView {
+  width: calc(155px * var(--scale));
+  height: calc(155px * var(--scale));
+  max-width: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  grid-template-rows: minmax(0, 1fr);
+}
+.above .puzzleView {
+  width: min(calc(var(--cube-size) * 1.48 * var(--scale)), 78vw);
+  height: calc(var(--cube-size) * var(--scale));
+}
+.bottomSlot .puzzleView {
+  height: calc(13svh * var(--scale));
+}
+.puzzleView twisty-player {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+dialog:has(.eventGrid) {
+  width: min(575px, 94vw);
+}
+.eventGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.eventGrid button,
+.eventTools button {
+  font-size: 14px;
+  justify-content: flex-start;
+  gap: 10px;
+  font-weight: 450;
+  padding: 11px 9px;
+  border-radius: 8px;
+}
+.eventGrid button[aria-pressed="true"] {
+  background: var(--quiet);
+  color: var(--accent);
+}
+.eventGrid button:hover {
+  background: var(--quiet);
+}
+.eventTools {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.eventTools button {
+  font-size: 12px;
+  gap: 7px;
+}
+.eventIcon {
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.triggerEditor,
+.triggerEditor label {
+  display: grid;
+  gap: 16px;
+}
+.triggerEditor label {
+  gap: 7px;
+}
+.triggerEditor form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+}
+.triggerEditor input:not([type="checkbox"]) {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+}
+.triggerEditor form input:first-child,
+.triggerEditor small {
+  grid-column: 1/-1;
+}
+.triggerRow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.triggerRow button {
+  padding: 9px 5px;
+}
+.triggerRow button:first-of-type {
+  min-width: 0;
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  padding-left: 9px;
+  color: var(--ink);
+}
+.triggerRow small {
+  display: block;
+  font: 12px/1.6 var(--numbers);
+  margin-top: 4px;
+}
+.triggerRow button:first-of-type svg {
+  flex: none;
+  opacity: 0.4;
+  width: 14px;
+}
+.triggerEditor output {
+  font: 15px/1.8 var(--numbers);
+  overflow-wrap: anywhere;
+}
+.app .sub.progress {
+  width: min(1100px, 90vw);
+  margin: 2svh auto 60px;
+  align-items: stretch;
+  text-align: left;
+  gap: 16px;
+  justify-content: flex-start;
+}
+.app .progress article {
+  border: 0;
+  padding: 0;
+  display: block;
+}
+.seriesHead,
+.plotTools,
+.plotTools > div,
+.plot .reading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.seriesHead {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.seriesHead button {
+  padding: 5px 0;
+  font-size: 17px;
+  color: var(--ink);
+}
+.seriesHead select,
+.plot select {
+  max-width: 100%;
+  font-size: 13px;
+  border: 0;
+  background: var(--quiet);
+}
+.app .progress h3 {
+  font-size: 16px;
+  color: var(--muted);
+  font-weight: 480;
+}
+.app .progress .row {
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.app .progress .stats {
+  display: flex;
+  gap: clamp(20px, 4vw, 70px);
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin: 22px 0;
+  padding: 20px 0;
+  border-block: 1px solid var(--line);
+}
+.app .progress .stats > div {
+  display: grid;
+  gap: 4px;
+}
+.app .progress .stats b {
+  font: 480 21px var(--numbers);
+}
+.app .progress .history {
+  max-height: none;
+  overflow: visible;
+}
+.plot {
+  margin: 24px 0;
+}
+.plotTools {
+  justify-content: space-between;
+}
+.plotTools button {
+  font: 500 14px var(--numbers);
+  padding: 6px 6px 6px 0;
+}
+.plotTools button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.plot .reading {
+  margin: 10px 0 15px;
+  padding-inline: 0;
+  font: 14px var(--numbers);
+}
+.plot .reading b {
+  font: 520 18px var(--numbers);
+  color: var(--ink);
+}
+.plot .reading time {
+  font: 12px var(--ui);
+}
+.curve {
+  position: relative;
+  margin: 15px 25px 55px 72px;
+  height: clamp(215px, 36svh, 425px);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.curve svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  overflow: visible;
+}
+.curve .axis {
+  position: absolute;
+  height: 1px;
+  background: var(--line);
+  width: 100%;
+}
+.curve small {
+  position: absolute;
+  font: 12px var(--numbers);
+  white-space: nowrap;
+}
+.curve .axis small {
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+}
+.curve .tick {
+  top: calc(100% + 12px);
+  transform: translateX(-50%);
+}
+.curve i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translate(-50%, -50%);
+}
+.curve .cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--dim);
+}
+.curve .cursor i {
+  width: 11px;
+  height: 11px;
+  outline: 4px solid var(--tint);
+}
+@media (max-width: 620px) {
+  .eventGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eventGrid button {
+    padding: 8px 4px;
+    font-size: 13px;
+  }
+  .eventIcon {
+    width: 23px;
+    height: 23px;
+  }
+  .app .desk .sequence[data-long="true"] {
+    max-height: 22svh;
+  }
+  .app .desk .sequence[data-long="true"] .moveTrack {
+    font-size: 13px;
+  }
+  .app .progress .means {
+    font-size: 14px;
+  }
+  .curve {
+    margin-left: 60px;
+    margin-right: 15px;
+  }
+  .curve small {
+    font-size: 10px;
+  }
+  .app .progress .stats {
+    gap: 19px;
+  }
+  .app .progress .stats b {
+    font-size: 16px;
+  }
+  .app header .brand .mark {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-height: 500px) {
+  .bottomSlot:not(:empty) {
+    max-height: 12svh;
+  }
+  .home.desk:has(.bottomSlot:not(:empty)),
+  .home.desk:has(.sequence[data-long="true"]) {
+    --cube-size: 16svh;
+    --air: 1svh;
+  }
+  .app .desk .sequence[data-long="true"] {
+    max-height: 16svh;
+  }
+}
+.app .triggerEditor label {
+  justify-content: stretch;
+  grid-template-columns: 1fr;
+}
+.app .triggerEditor label input {
+  width: 100%;
+  max-width: 100%;
+}
+.app .triggerEditor output {
+  max-height: 120px;
+  overflow: auto;
+}
+.app .triggerEditor form button {
+  white-space: nowrap;
+}
+.app .triggerEditor .triggerRow span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

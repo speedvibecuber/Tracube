@@ -33,6 +33,15 @@ function locate(
     const rect = zone.getBoundingClientRect();
     if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom)
       continue;
+    if (lane === "bottom")
+      return {
+        lane,
+        position: 1,
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+      };
     if (lane === "center") {
       const slot = zone
         .querySelector(id === "means" ? ".below" : ".above")!

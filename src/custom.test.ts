@@ -149,3 +149,29 @@ it("round-trips custom cases and groups atomically and rejects conflicts", async
     expect(await customCases.get(extra.id)).toBeUndefined();
   }
 });
+it("round-trips event notation and trigger priority without duplicating times", async () => {
+  const { triggers } = await import("./storage");
+  const { initialTriggers } = await import("./triggers");
+  const ordered = initialTriggers.slice().reverse();
+  const a = {
+    id: "sq",
+    event: "sq1" as const,
+    source: "keyboard" as const,
+    date: 1,
+    ms: 20000,
+    initial: solved,
+    moves: [],
+    clock: "manual" as const,
+    status: "ok" as const,
+    penalty: "ok" as const,
+    scramble: ["(0, -3)", "/", "(6, 0)"],
+  };
+  const data = backup([a], [], [], [], ordered);
+  expect(await restore(data)).toBe(1);
+  expect(await restore(data)).toBe(0);
+  expect(await attempts.get(a.id)).toEqual(a);
+  expect(await triggers.get("order")).toEqual(ordered);
+  await expect(restore(data.replace('"sq1"', '"333"'))).rejects.toThrow();
+  await expect(restore(data.replace('"sq1"', '"unknown"'))).rejects.toThrow();
+  await triggers.clear();
+});

@@ -3,13 +3,25 @@ import type { Attempt } from "./training";
 import { average, csv, time } from "./analysis";
 import { format } from "./timer";
 import type { Translate } from "./Replay";
-import { Trace } from "./Sillage";
-export function ExportCsv({ all, t }: { all: Attempt[]; t: Translate }) {
+
+export function ExportCsv({
+  all,
+  t,
+  full,
+}: {
+  all: Attempt[];
+  t: Translate;
+  full?: boolean;
+}) {
   return (
     <button
       className="exportCsv"
       disabled={!all.length}
-      title={t("Exporter tous les essais", "Export all attempts")}
+      title={
+        full
+          ? t("Exporter tous les essais", "Export all attempts")
+          : t("Exporter cette série", "Export this series")
+      }
       onClick={() => {
         const url = URL.createObjectURL(
           new Blob([csv(all)], { type: "text/csv;charset=utf-8" }),
@@ -22,7 +34,8 @@ export function ExportCsv({ all, t }: { all: Attempt[]; t: Translate }) {
         setTimeout(() => URL.revokeObjectURL(url), 2000);
       }}
     >
-      <Download /> CSV
+      <Download />{" "}
+      {full ? t("Tous les essais · CSV", "All attempts · CSV") : "CSV"}
     </button>
   );
 }
@@ -37,14 +50,6 @@ export function Stats({ list, t }: { list: Attempt[]; t: Translate }) {
   };
   return (
     <div className="stats">
-      {times.length > 1 && (
-        <div
-          className="miniTrend"
-          title={t("20 derniers temps valides", "Last 20 valid times")}
-        >
-          <Trace times={times} />
-        </div>
-      )}
       <div>
         <small>{t("Meilleur", "Best")}</small>
         <b>{format(sorted[0])}</b>

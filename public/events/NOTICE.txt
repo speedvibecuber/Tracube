@@ -1,0 +1,8 @@
+Cubic Timer · event icons
+Copyright (C) 2016 Ariovaldo Neto
+Copyright (C) 2023 hatoya
+https://github.com/hato-ya/CubicTimer/tree/cfdf5f2b1d7a3a10c319fcd216abffc9291a82b5/app/src/main/res/drawable
+
+Tracube converted the 17 Android vector drawables to editable SVG on 2026-12-30.
+Each SVG contains the original file name. These standalone images are distributed
+as source under the GNU GPL version 3 or later (LICENSE.txt), without warranty.

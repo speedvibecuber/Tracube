@@ -1,0 +1,561 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  ArrowRight,
+  Check,
+  X,
+  Eye,
+  ArrowLeft,
+  Timer,
+  History,
+} from "lucide-react";
+import { Cube, CubeNet } from "./Cube";
+import { PuzzleView } from "./Session";
+import { Diagram } from "./Library";
+import type { Translate } from "./Replay";
+import {
+  groups,
+  sections,
+  labels,
+  question,
+  checkAnswer,
+  type Workout,
+} from "./workouts";
+import { apply, inverse } from "./cube";
+import { format } from "./timer";
+import "./academy.css";
+
+const symbols = [
+  "111111111",
+  "010111010",
+  "101010101",
+  "010101010",
+  "111111111",
+  "010111010",
+  "000001001",
+  "010111010",
+  "111111111",
+  "010101010",
+  "101010101",
+  "101000101",
+  "111010101",
+  "100110101",
+  "010111011",
+  "111111111",
+  "000011011",
+  "010111010",
+  "110011001",
+  "010111010",
+  "010111011",
+  "010111111",
+  "101000101",
+  "010101010",
+];
+function Glyph({ mode }: { mode: Workout }) {
+  const pattern = symbols[groups.flat().indexOf(mode)];
+  return (
+    <svg viewBox="0 0 28 28" className="glyph" aria-hidden>
+      {[...pattern].map((bit, i) => (
+        <rect
+          key={i}
+          x={(i % 3) * 10}
+          y={Math.floor(i / 3) * 10}
+          width={8}
+          height={8}
+          rx={1.7}
+          fill="currentColor"
+          opacity={bit === "1" ? 1 : 0.16}
+        />
+      ))}
+    </svg>
+  );
+}
+type Result = { mode: Workout; ok: boolean; ms: number; date: number };
+function results(): Result[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem("tracube.workouts") ?? "[]");
+    return Array.isArray(saved)
+      ? saved.filter(
+          (r) =>
+            r &&
+            groups.flat().includes(r.mode) &&
+            Number.isFinite(r.ms) &&
+            Number.isFinite(r.date),
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+function Practice({
+  mode,
+  t,
+  close,
+}: {
+  mode: Workout;
+  t: Translate;
+  close: () => void;
+}) {
+  const [q, set] = useState(() => question(mode, t));
+  const [raw, type] = useState("");
+  const [error, warn] = useState(false);
+  const [answer, show] = useState<{ ok: boolean; value: string; ms: number }>();
+  const [step, seek] = useState<number>();
+  const [start, begin] = useState(() => performance.now());
+  const [now, tick] = useState(start);
+  const [stats, update] = useState<Result[]>([]);
+  const [limit, goal] = useState(0);
+  const [beginning, reset] = useState(start);
+  const [archive, read] = useState(results);
+  const input = useRef<HTMLInputElement>(null);
+  const section = groups.findIndex((ids) => ids.some((x) => x === mode));
+  const remaining =
+    limit >= 60 ? Math.max(0, beginning + limit * 1000 - now) : Infinity;
+  const finished = remaining === 0 || (limit === 5 && stats.length >= 5);
+  const inspecting = mode === "inspection";
+  const hidden = inspecting && now - start >= 15000 && !answer;
+  const solutions = answer ? (step ?? q.solution.length) : 0;
+  const position = apply(q.solution.slice(0, solutions), q.initial);
+  const wins = stats.filter((r) => r.ok);
+  const same = archive.filter((r) => r.mode === mode);
+  const best = same.reduce((a, b) => (b.ok ? Math.min(a, b.ms) : a), Infinity);
+  function next() {
+    const item = question(mode, t);
+    set(item);
+    show(undefined);
+    seek(undefined);
+    type("");
+    warn(false);
+    const time = performance.now();
+    begin(time);
+    tick(time);
+  }
+  function restart(n: number) {
+    update([]);
+    goal(n);
+    reset(performance.now());
+    next();
+  }
+  function respond(value: string, ok: boolean) {
+    if (answer || finished) return;
+    const time = performance.now();
+    if (limit >= 60 && time - beginning >= limit * 1000) {
+      tick(time);
+      return;
+    }
+    const ms = Math.round(time - start);
+    const result = { mode, ok, ms, date: Date.now() };
+    show({ ok, value, ms });
+    update([...stats, result]);
+    warn(false);
+    const updated = [result, ...archive].slice(0, 3000);
+    read(updated);
+    try {
+      localStorage.setItem("tracube.workouts", JSON.stringify(updated));
+    } catch {
+      /* Session still works without local storage. */
+    }
+  }
+  useEffect(() => {
+    if (finished || (!inspecting && limit < 60)) return;
+    const id = setInterval(() => tick(performance.now()), 200);
+    return () => clearInterval(id);
+  }, [finished, inspecting, limit]);
+  useEffect(() => {
+    if (!answer && mode !== "inspection")
+      input.current?.focus({ preventScroll: true });
+  }, [q, answer, mode]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.repeat ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (e.key === "Escape") {
+        close();
+        return;
+      }
+      if ((e.target as Element)?.closest("input,select,button:focus-visible"))
+        return;
+      if (answer && !finished && (e.key === "Enter" || e.code === "Space")) {
+        e.preventDefault();
+        next();
+      } else if (!answer && q.options) {
+        const value =
+          q.options.length === 24
+            ? e.key.toUpperCase()
+            : q.options[Number(e.key) - 1];
+        if (q.options.includes(value)) {
+          e.preventDefault();
+          respond(value, value === q.answer);
+        }
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+  const category = sections(t)[section];
+  const title = labels(t)[mode];
+  return (
+    <main className="sub practice">
+      <div className="practiceTop">
+        <button onClick={close}>
+          <ArrowLeft />
+          {t("Entraînement", "Training")}
+        </button>
+        <select
+          aria-label={t("Défi", "Challenge")}
+          value={limit}
+          onChange={(e) => restart(+e.target.value)}
+        >
+          <option value={0}>{t("Libre", "Free")}</option>
+          <option value={5}>{t("5 essais", "5 attempts")}</option>
+          {[60, 180, 300].map((n) => (
+            <option key={n} value={n}>
+              {n / 60} min
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="practiceTitle">
+        <Glyph mode={mode} />
+        <h1>
+          {category} · {title}
+        </h1>
+      </div>
+      <div className="practiceStats">
+        <span>
+          {wins.length} / {stats.length} {t("réussis", "correct")}
+        </span>
+        {limit >= 60 && (
+          <span>
+            <Timer />
+            {Math.ceil(remaining / 1000)} s
+          </span>
+        )}
+        {inspecting && !answer && (
+          <span>
+            {t("Inspection", "Inspection")}{" "}
+            {Math.max(0, 15 - Math.floor((now - start) / 1000))} s
+          </span>
+        )}
+        {isFinite(best) && (
+          <span>
+            {t("Record", "Best")} {format(best)}
+          </span>
+        )}
+      </div>
+      {finished && (
+        <div className="summary">
+          <h2>{t("Défi terminé", "Challenge finished")}</h2>
+          <p>
+            {wins.length} / {stats.length}
+            {wins.length
+              ? " · " +
+                t("Moyenne", "Mean") +
+                " " +
+                format(wins.reduce((s, r) => s + r.ms, 0) / wins.length)
+              : ""}
+          </p>
+          <button onClick={() => restart(limit)}>
+            <RotateCcw />
+            {t("Recommencer", "Restart")}
+          </button>
+        </div>
+      )}
+      {(!finished || answer) && (
+        <>
+          <div className="stageView">
+            {hidden ? (
+              <Eye />
+            ) : mode === "eg" ? (
+              <PuzzleView
+                t={t}
+                event="222"
+                net={false}
+                alg={inverse(q.solution)
+                  .concat(q.solution.slice(0, solutions))
+                  .join(" ")}
+              />
+            ) : (
+              <>
+                <Cube
+                  key={q.initial}
+                  state={position}
+                  label={t("Position à étudier", "Study position")}
+                />
+                <CubeNet state={position} label={t("Six faces", "Six faces")} />
+              </>
+            )}
+          </div>
+          <p className="question">{q.prompt}</p>
+          {q.answer && q.solution.length > 0 && (
+            <div className="setupAlg">
+              {q.solution.map((m, i) => (
+                <span key={i} data-done={i < solutions}>
+                  {m}
+                </span>
+              ))}
+            </div>
+          )}
+          {!q.answer && q.name && <strong className="caseId">{q.name}</strong>}
+          {q.options ? (
+            <div
+              className={
+                "answers" +
+                (q.models
+                  ? " diagrams"
+                  : q.options.length === 24
+                    ? " letters"
+                    : "")
+              }
+            >
+              {q.options.map((value, i) => (
+                <button
+                  key={value}
+                  disabled={!!answer || finished}
+                  data-hit={
+                    answer &&
+                    (value === q.answer
+                      ? "yes"
+                      : answer.value === value
+                        ? "no"
+                        : "")
+                  }
+                  onClick={() => respond(value, value === q.answer)}
+                >
+                  {q.models && <Diagram task={q.models[i]} />}
+                  <span>
+                    {q.options!.length !== 24 && <kbd>{i + 1}</kbd>}
+                    {value}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            !answer && (
+              <form
+                className="answerForm"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const result = checkAnswer(q, raw);
+                  if (!result) {
+                    warn(true);
+                    return;
+                  }
+                  respond(raw, result.ok);
+                }}
+              >
+                <input
+                  aria-label={t("Votre solution", "Your solution")}
+                  ref={input}
+                  value={raw}
+                  maxLength={520}
+                  placeholder="R U R' U' …"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  onChange={(e) => type(e.target.value.toUpperCase())}
+                />
+                <button className="primary" disabled={!raw.trim()}>
+                  {t("Vérifier", "Check")}
+                </button>
+                <small>
+                  {error
+                    ? t(
+                        "Notation invalide. Utilisez U R F D L B avec 2 ou '.",
+                        "Invalid notation. Use U R F D L B with 2 or '.",
+                      )
+                    : t(
+                        "Tours de face · U R F D L B",
+                        "Face turns · U R F D L B",
+                      )}
+                </small>
+              </form>
+            )
+          )}
+          {!answer && !finished && (
+            <button onClick={() => respond("", false)}>
+              <Eye />
+              {t("Voir la réponse", "Reveal answer")}
+            </button>
+          )}
+          {answer && (
+            <>
+              <div className="review" role="status" data-correct={answer.ok}>
+                {answer.ok ? <Check /> : <X />}
+                {answer.ok
+                  ? t("Correct", "Correct")
+                  : (q.answer ??
+                    t("Solution possible", "Example solution"))}{" "}
+                · {format(answer.ms)} s
+              </div>
+              {!q.answer && (
+                <div className="setupAlg">
+                  {q.solution.map((m, i) => (
+                    <span data-done={i < solutions} key={i}>
+                      {i > 0 && q.split === i ? "· " : ""}
+                      {m}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {q.solution.length > 0 && (
+                <div className="practiceReplay">
+                  <button
+                    aria-label={t("Coup précédent", "Previous move")}
+                    disabled={solutions === 0}
+                    onClick={() => seek(solutions - 1)}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <input
+                    aria-label={t("Relecture", "Replay")}
+                    type="range"
+                    min={0}
+                    max={q.solution.length}
+                    value={solutions}
+                    onChange={(e) => seek(+e.target.value)}
+                  />
+                  <button
+                    aria-label={t("Coup suivant", "Next move")}
+                    disabled={solutions === q.solution.length}
+                    onClick={() => seek(solutions + 1)}
+                  >
+                    <ChevronRight />
+                  </button>
+                </div>
+              )}
+              {!finished && (
+                <button className="nextExercise" onClick={next}>
+                  {t("Suivant", "Next")}
+                  <ArrowRight />
+                </button>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </main>
+  );
+}
+export function Academy({
+  t,
+  children,
+  tools,
+}: {
+  t: Translate;
+  children: ReactNode;
+  tools: ReactNode;
+}) {
+  const [mode, pick] = useState<Workout>();
+  const [archive, open] = useState(false);
+  if (mode)
+    return (
+      <Practice key={mode} mode={mode} t={t} close={() => pick(undefined)} />
+    );
+  const names = labels(t);
+  const sectionsText = sections(t);
+  const past = results();
+  return (
+    <main className="sub academy">
+      <div className="practiceTop">
+        <h1>{t("Entraînement", "Training")}</h1>
+        {!archive && (
+          <button
+            className="jumpCube"
+            onClick={() =>
+              document
+                .querySelector(".trainingStart")
+                ?.scrollIntoView({ block: "start" })
+            }
+          >
+            {t("Avec un cube", "With a cube")}
+          </button>
+        )}
+        <button aria-pressed={archive} onClick={() => open(!archive)}>
+          <History />
+          {t("Bilan", "Results")}
+        </button>
+      </div>
+      {archive ? (
+        <section className="archive">
+          {!past.length ? (
+            <p>
+              {t(
+                "Le bilan se remplit à la première réponse.",
+                "Results appear after your first answer.",
+              )}
+            </p>
+          ) : (
+            groups.map((set, i) =>
+              set.map((name) => {
+                const rows = past.filter((r) => r.mode === name);
+                if (!rows.length) return null;
+                const wins = rows
+                  .filter((r) => r.ok)
+                  .sort((a, b) => a.ms - b.ms);
+                return (
+                  <button key={name} onClick={() => pick(name)}>
+                    <Glyph mode={name} />
+                    <span>
+                      {sectionsText[i]} · {names[name]}
+                    </span>
+                    <b>
+                      {wins.length} / {rows.length}
+                    </b>
+                    <span>
+                      {wins.length
+                        ? t("Record ", "Best ") + format(wins[0].ms)
+                        : "—"}
+                    </span>
+                  </button>
+                );
+              }),
+            )
+          )}
+          <button onClick={() => open(false)}>
+            <ArrowLeft />
+            {t("Exercices", "Exercises")}
+          </button>
+        </section>
+      ) : (
+        <div className="academySplit">
+          <div className="lessons">
+            {groups.map((set, i) => (
+              <section key={i}>
+                <h2>{sectionsText[i]}</h2>
+                <div>
+                  {set.map((id) => (
+                    <button
+                      key={id}
+                      aria-label={sectionsText[i] + " · " + names[id]}
+                      onClick={() => pick(id)}
+                    >
+                      <Glyph mode={id} />
+                      {names[id]}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+            <section>
+              <h2>{t("Autres exercices", "Other exercises")}</h2>
+              <div>{tools}</div>
+            </section>
+          </div>
+          <section className="trainingStart">
+            <h2>{t("Avec un cube", "With a cube")}</h2>
+            {children}
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}

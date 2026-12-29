@@ -1,6 +1,6 @@
 export type Panel =
   "cube" | "means" | "recent" | "net" | "stats" | "trend" | "splits";
-export type Lane = "left" | "center" | "right";
+export type Lane = "left" | "center" | "right" | "bottom";
 export type Widget = {
   id: Panel;
   lane: Lane;
@@ -26,6 +26,8 @@ export function preview(id: Panel) {
 }
 export function canPlace(id: Panel, lane: Lane, items: Widget[] = []) {
   return (
+    (lane === "bottom" &&
+      !items.some((w) => w.lane === "bottom" && w.id !== id && w.pinned)) ||
     lane === "left" ||
     lane === "right" ||
     (lane === "center" &&
@@ -68,6 +70,8 @@ export function layout(mode: Preset, saved?: Widget[]): Widget[] {
     .sort((a, b) => index(a.id) - index(b.id));
   const centered = result.filter((w) => preview(w.id) && w.lane === "center");
   if (centered.length > 1) centered[1].lane = "right";
+  for (const w of result.filter((w) => w.lane === "bottom").slice(1))
+    w.lane = "right";
   return result;
 }
 
@@ -91,6 +95,21 @@ export function move(items: Widget[], id: Panel, lane: Lane, before?: Panel) {
   const item = items.find((w) => w.id === id);
   if (!item || item.pinned || !canPlace(id, lane, items) || before === id)
     return items;
+  if (lane === "bottom") {
+    const other = items.find((w) => w.id !== id && w.lane === "bottom");
+    if (other) {
+      const fallback = canPlace(other.id, item.lane, items)
+        ? item.lane
+        : "right";
+      return items.map((w) =>
+        w === item
+          ? { ...other, lane: fallback }
+          : w === other
+            ? { ...item, lane }
+            : w,
+      );
+    }
+  }
   if (lane === "center" && preview(id)) {
     const other = items.find(
       (w) => w.id !== id && preview(w.id) && w.lane === "center",

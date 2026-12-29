@@ -39,7 +39,7 @@ const strips = [
   [18, 19, 20],
   [38, 37, 36],
 ];
-function Diagram({ task }: { task: Task }) {
+export function Diagram({ task }: { task: Task }) {
   // Look at the cross face, retaining the actual sticker colours.
   const frame =
     task.focus && task.family !== "F2L"

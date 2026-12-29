@@ -1,0 +1,353 @@
+.app .sub.academy,
+.app .sub.practice {
+  width: min(1080px, 91vw);
+  margin: clamp(8px, 2.4svh, 32px) auto 52px;
+  text-align: left;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.practiceTop,
+.practiceStats,
+.practiceTitle,
+.stageView,
+.answers,
+.answers span,
+.setupAlg,
+.practiceReplay,
+.review,
+.practiceStats span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.practiceTop {
+  justify-content: space-between;
+  width: 100%;
+}
+.practiceTop button {
+  padding-inline: 0;
+}
+.academySplit {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 4.2vw;
+}
+.lessons section {
+  border-top: 1px solid var(--line);
+  padding: 16px 0 11px;
+}
+.app .academy h2 {
+  color: var(--muted);
+  font: 500 14px var(--ui);
+  letter-spacing: 0;
+  margin: 0 0 10px;
+}
+.lessons section > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+.lessons button {
+  font: 500 15px var(--ui);
+  color: var(--ink);
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+}
+.lessons button:hover,
+.lessons button:focus-visible,
+.archive button:hover {
+  background: var(--quiet);
+  color: var(--accent);
+}
+.lessons button svg {
+  color: var(--muted);
+}
+.glyph {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.app .lessons section:first-child button {
+  flex: 1;
+  background: var(--quiet);
+  justify-content: flex-start;
+  padding: 15px;
+  gap: 14px;
+}
+.app .lessons section:first-child button:hover {
+  background: var(--tint);
+}
+.app .lessons section:first-child .glyph,
+.app .lessons button:hover svg,
+.practiceTitle .glyph {
+  color: var(--accent);
+}
+.academy .trainingStart {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 16px 0 20px 3.2vw;
+  gap: 14px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.academy .trainingStart h2 {
+  margin-bottom: 0;
+}
+.academy .trainingStart .start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 17px;
+}
+.app .academy .trainingStart .casePicker {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+  text-align-last: center;
+  background: var(--quiet);
+  border: 0;
+}
+.academy .trainingStart .cube {
+  height: clamp(138px, 22svh, 228px);
+}
+.academy .start p,
+.academy .start small {
+  font-size: 13px;
+  max-width: 36ch;
+  line-height: 1.5;
+}
+.academy .start .options,
+.academy .start .choices {
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.academy .start .options label {
+  font-size: 13px;
+}
+.academy .start .choices button {
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.academy .archive button {
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 16px;
+  justify-content: flex-start;
+  font-weight: 450;
+  text-align: left;
+}
+.archive button b {
+  margin-left: auto;
+  color: var(--ink);
+  min-width: 74px;
+}
+.app .sub.practice {
+  align-items: center;
+  text-align: center;
+  gap: 15px;
+  margin-top: 0;
+}
+.practiceTitle h1 {
+  font-size: clamp(22px, 2.1vw, 32px);
+}
+.practiceTitle .glyph {
+  width: 25px;
+  height: 25px;
+}
+.practiceStats {
+  gap: 20px;
+  font: 13px var(--numbers);
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.stageView {
+  height: clamp(144px, 26svh, 290px);
+  gap: min(6vw, 80px);
+  margin: 10px auto;
+}
+.stageView .cube,
+.stageView .puzzleView {
+  width: min(35vw, 25svh);
+  height: 100%;
+}
+.stageView .cubeNet {
+  height: 94%;
+  width: min(43vw, 32svh);
+}
+.stageView .puzzleView {
+  width: min(70vw, 38svh);
+}
+.stageView > svg.lucide {
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+}
+.app .question {
+  font-size: clamp(15px, 1.3vw, 19px);
+  color: var(--ink);
+}
+.setupAlg {
+  font: clamp(15px, 1.2vw, 19px)/1.5 var(--numbers);
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  max-width: 780px;
+}
+.setupAlg [data-done="true"],
+.practice .nextExercise,
+.practice .caseId,
+.review[data-correct="true"] {
+  color: var(--accent);
+}
+.practice .caseId {
+  font: 500 15px var(--numbers);
+}
+.practice .answers {
+  flex-wrap: wrap;
+}
+.answers.letters {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+.practice .answers button {
+  display: flex;
+  flex-direction: column;
+  background: var(--quiet);
+  color: var(--ink);
+  min-width: 40px;
+  padding: 14px;
+  opacity: 1;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.answers.diagrams button {
+  width: min(19vw, 122px);
+}
+.answers.diagrams svg {
+  width: min(12vw, 66px);
+}
+.answers span {
+  gap: 7px;
+  white-space: nowrap;
+}
+.answers button kbd {
+  font: 12px var(--numbers);
+  background: transparent;
+  color: var(--muted);
+  padding: 0;
+}
+.practice .answers button:not(:disabled):hover,
+.practice .answers button[data-hit="yes"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.practice .answers button[data-hit="no"],
+.review {
+  color: light-dark(#a32339, #ff8a8a);
+}
+.practice .answers button[data-hit="no"] {
+  border-color: currentColor;
+}
+.answerForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+  min-width: 0;
+  width: min(520px, 100%);
+}
+.answerForm input {
+  min-width: 0;
+  width: 100%;
+  font: 16px var(--numbers);
+  padding: 10px;
+}
+.answerForm small {
+  grid-column: 1/-1;
+  font-size: 12px;
+}
+.practiceReplay input {
+  width: min(310px, 55vw);
+}
+.practice .summary {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px;
+}
+@media (max-width: 800px) {
+  .academySplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .academy .trainingStart {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .app .lessons section:first-child button {
+    padding: 11px 6px;
+    gap: 6px;
+    justify-content: center;
+  }
+  .lessons button {
+    font-size: 14px;
+    padding: 9px 7px;
+  }
+  .practice .answers {
+    gap: 6px;
+  }
+  .answers button kbd {
+    display: none;
+  }
+  .practice .answers button {
+    font-size: 13px;
+    padding: 12px 5px;
+  }
+  .answers.letters {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .practice .answers.diagrams button {
+    width: 21vw;
+    font-size: 12px;
+  }
+  .practice .practiceStats {
+    gap: 10px;
+  }
+  .practice .stageView {
+    height: min(22svh, 38vw);
+  }
+  .academy .archive button {
+    font-size: 12px;
+    padding: 12px 0;
+  }
+  .archive button b {
+    min-width: 42px;
+  }
+}
+.jumpCube {
+  display: none;
+}
+@media (max-width: 800px) {
+  .academy .practiceTop {
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    justify-content: flex-start;
+  }
+  .academy .practiceTop h1 {
+    width: 100%;
+  }
+  .academy .jumpCube {
+    display: inline-flex;
+  }
+  .app .academy .practiceTop button {
+    font-size: 14px;
+  }
+  .trainingStart {
+    scroll-margin: 20px;
+  }
+}

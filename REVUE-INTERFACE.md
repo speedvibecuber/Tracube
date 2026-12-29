@@ -1,6 +1,21 @@
 # Tracube · Revue d’usage
 
-## Le regard de Noé sur la nouvelle version
+## Épreuves et entraînement
+
+Noé est un personnage fictif. Il utilise un clavier sur ordinateur et passe parfois du 3×3 au 3×3 OH sur téléphone. Il associe les textes génériques et les commandes redondantes à des interfaces générées automatiquement. Cette revue simule ses réactions, sans prétendre identifier l’origine du code.
+
+| Gêne | Observation simulée | Correction |
+| --- | --- | --- |
+| 5/5 | « Si mon 3×3 à une main change ma moyenne 3×3, je ne peux plus me fier à ma progression. » | Une épreuve commune au chrono et au graphique, des séries distinctes et un historique filtré. |
+| 5/5 | « J’ai déjà le cube sous les yeux. Pourquoi une autre icône ouvre-t-elle le même aperçu ? » | Le cube se tourne directement dans le widget. Le bouton de prévisualisation a disparu. |
+| 4/5 | « Chaque ouverture me rappelle comment démarrer. » | La consigne permanente a disparu. Les raccourcis restent dans l’aide et la couleur signale le départ. |
+| 4/5 | « Je veux une courbe que je puisse lire et explorer. » | Les axes portent les temps et numéros. Le pointeur ou les flèches sélectionnent une tentative. Le clic ouvre son détail. |
+| 4/5 | « Je ne veux pas déconnecter mon GAN pour faire cinq prédictions. » | Le bouton Exercices suspend la séance et permet de la reprendre. Le bilan reste indépendant du chrono. |
+| 4/5 | « Où va la courbe si je la lâche sous les moyennes ? » | Un emplacement de dépôt dédié s’affiche. Le menu Widgets offre la même position au clavier et sur téléphone. |
+| 3/5 | « Une vidéo de présentation dans les réglages ressemble à une démo oubliée. » | Le lien Sillage a disparu du tiroir. Les décorations restent facultatives, le fond initial est uni. |
+| 3/5 | « Les outils sur téléphone me font défiler toute la liste pour retrouver mon cube. » | Le raccourci Avec un cube mène directement au sélecteur de cas. |
+
+## Version précédente · Personnalisation
 
 Noé est un utilisateur fictif qui alterne le chrono clavier et le GAN i4. Il connaît les raccourcis et se méfie des interfaces qu’il croit générées par IA. Les notes ci-dessous simulent son parcours. Elles mesurent la gêne pressentie sur cinq et ne permettent pas de déterminer qui a conçu le site.
 

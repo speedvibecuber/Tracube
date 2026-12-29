@@ -19,7 +19,7 @@ const name=prefix+'${version}'
 // Revalidate the pages and icon that keep the same name across releases.
 const files=${JSON.stringify(["./", ...precache])}
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(
- files.map(file=>file==='./'||file.endsWith('.html')||file.endsWith('.svg')?new Request(file,{cache:'reload'}):file)
+ files.map(file=>file==='./'||file.startsWith('event-worker/')||file.endsWith('.html')||file.endsWith('.svg')?new Request(file,{cache:'reload'}):file)
 ))))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==name).map(k=>caches.delete(k))))))
 self.addEventListener('fetch',e=>{

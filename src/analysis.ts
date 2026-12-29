@@ -1,3 +1,4 @@
+import { eventOf, eventNames } from "./events";
 import { measureGan } from "./timing";
 export { compareClocks } from "./timing";
 import type { Attempt } from "./training";
@@ -60,7 +61,10 @@ export function csv(rows: Attempt[]) {
       a.source,
       a.flow
         ? "Infinite F2L " + a.flow.slots.join("+")
-        : (a.section?.name ?? a.custom?.name ?? a.caseId ?? "3×3"),
+        : (a.section?.name ??
+          a.custom?.name ??
+          a.caseId ??
+          eventNames[eventOf(a)]),
       a.personal?.name ?? a.variant ?? "",
       a.status,
       a.clock,
@@ -69,14 +73,17 @@ export function csv(rows: Attempt[]) {
       a.penalty === "DNF" ? "DNF" : a.clock === "unavailable" ? "" : time(a),
       Number(eligible(a)),
       Number(!!a.assisted),
-      a.scramble.join(" "),
+      a.multi?.map((s) => s.join(" ")).join(" | ") ?? a.scramble.join(" "),
       a.moves.map((m) => m.move).join(" "),
+      eventOf(a),
+      a.score ?? "",
+      a.multi?.length ?? "",
     ]
       .map(quote)
       .join(","),
   );
   return (
-    "\uFEFFdate_utc,source,case,variant,status,clock,raw_ms,penalty,result_ms,eligible,assisted,scramble,moves\r\n" +
+    "\uFEFFdate_utc,source,case,variant,status,clock,raw_ms,penalty,result_ms,eligible,assisted,scramble,moves,event,score,cubes\r\n" +
     records.join("\r\n") +
     "\r\n"
   );

@@ -24,6 +24,9 @@ export type Move = {
   recovered: boolean;
 };
 export type Attempt = {
+  event?: import("./events").EventID;
+  multi?: string[][];
+  score?: number;
   id: string;
   date: number;
   source: Source;

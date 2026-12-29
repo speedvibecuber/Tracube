@@ -1,3 +1,5 @@
+import { validTriggers, type Trigger } from "./triggers";
+import { eventOf, isEvent, validScramble } from "./events";
 import { validFlow, infiniteId } from "./infinite";
 import { extract } from "./cubies";
 import { allCases, type Personal } from "./catalog";
@@ -17,6 +19,8 @@ export const db = new Dexie("tracube-v1");
 db.version(1).stores({ attempts: "id,date,source" });
 db.version(2).stores({ variants: "[caseId+name]" });
 db.version(3).stores({ customCases: "id", studyGroups: "id" });
+db.version(4).stores({ triggers: "" });
+export const triggers: Table<Trigger[], string> = db.table("triggers");
 export const customCases: Table<CustomCase, string> = db.table("customCases");
 export const studyGroups: Table<StudyGroup, string> = db.table("studyGroups");
 export const variants: Table<Personal, [string, string]> = db.table("variants");
@@ -26,6 +30,7 @@ export function backup(
   personal: Personal[] = [],
   cases: CustomCase[] = [],
   groups: StudyGroup[] = [],
+  triggerRules?: Trigger[],
 ) {
   return JSON.stringify({
     format: "tracube",
@@ -34,6 +39,7 @@ export function backup(
     variants: personal,
     cases,
     groups,
+    triggerRules,
   });
 }
 const finite = (n: unknown) =>
@@ -93,7 +99,21 @@ function valid(a: Attempt) {
     ["gan", "sim", "entry", "keyboard"].includes(a.source) &&
     typeof a.initial === "string" &&
     a.initial.split("").sort().join("") === solved.split("").sort().join("") &&
-    a.scramble.every((m) => typeof m === "string" && validMove(m)) &&
+    (a.event === undefined ||
+      (isEvent(a.event) && ["keyboard", "entry"].includes(a.source))) &&
+    validScramble(eventOf(a), a.scramble) &&
+    (a.multi === undefined ||
+      (a.event === "333mbf" &&
+        Array.isArray(a.multi) &&
+        a.multi.length >= 2 &&
+        a.multi.length <= 100 &&
+        a.multi.every((m) => validScramble("333mbf", m)))) &&
+    (a.score === undefined ||
+      (Number.isInteger(a.score) &&
+        a.score >= 0 &&
+        (a.event === "333mbf"
+          ? a.score <= (a.multi?.length ?? 0)
+          : a.event === "333fm" && a.score <= 999))) &&
     Array.isArray(a.moves) &&
     a.moves.every(
       (m) => typeof m.move === "string" && validMove(m.move) && finite(m.at),
@@ -164,6 +184,8 @@ export async function restore(data: string) {
     payload?.format !== "tracube" ||
     payload.version !== 1 ||
     !Array.isArray(payload.attempts) ||
+    (payload.triggerRules !== undefined &&
+      !validTriggers(payload.triggerRules)) ||
     (payload.cases !== undefined &&
       (!Array.isArray(payload.cases) || !payload.cases.every(customTask))) ||
     (payload.groups !== undefined && !Array.isArray(payload.groups)) ||
@@ -179,7 +201,25 @@ export async function restore(data: string) {
     variants,
     customCases,
     studyGroups,
+    triggers,
     async () => {
+      if (payload.triggerRules) {
+        const imported: Trigger[] = payload.triggerRules;
+        const current = await triggers.get("order");
+        const combined = [
+          ...imported,
+          ...(current ?? []).filter(
+            (rule) =>
+              !imported.some(
+                (r) =>
+                  r.name.toLowerCase() === rule.name.toLowerCase() ||
+                  r.moves.join(" ") === rule.moves.join(" "),
+              ),
+          ),
+        ];
+        if (!validTriggers(combined)) throw Error("Invalid groups");
+        await triggers.put(combined, "order");
+      }
       for (const entry of payload.cases ?? [])
         await writeItem(customCases, entry, true);
       const ids = await knownIds();
