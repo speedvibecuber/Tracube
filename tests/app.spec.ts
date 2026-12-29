@@ -20,7 +20,24 @@ async function mistFrame(p: Page) {
         .join(";"),
     );
 }
+// CSS pauses are committed asynchronously on the compositor. The first
+// style read after keydown can still be from the previous animation frame.
+async function waitForMistPause(p: Page) {
+  const scene = p.locator(".mist");
+  await expect(scene).toHaveAttribute("data-paused", "true");
+  const states = await scene.evaluate(async (el) => {
+    const animations = [...el.querySelectorAll(".fog")].flatMap((layer) =>
+      layer.getAnimations(),
+    );
+    await Promise.all(animations.map((a) => a.ready));
+    return animations.map((a) => a.playState);
+  });
+  // Reduced motion removes CSS animations altogether.
+  expect(states.every((s) => s === "paused")).toBe(true);
+  return states.length;
+}
 async function expectStillMist(p: Page) {
+  await waitForMistPause(p);
   const pos = await mistFrame(p);
   await p.evaluate(async () => {
     for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
@@ -317,6 +334,7 @@ test("Mist flows, pauses during timing and follows motion preferences", async ({
   await expect.poll(position).not.toBe(start);
   await p.keyboard.down("Space");
   await expect(p.locator(".hold,.ready")).toBeVisible();
+  expect(await waitForMistPause(p)).toBe(2);
   const frozen = await position();
   await expect(p.locator(".ready")).toBeVisible();
   await p.keyboard.up("Space");
@@ -1269,13 +1287,11 @@ test("replay overrides the cross colour, seeks a pair and trains it from the act
     ],
   };
   await click(p, "Réglages");
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "solve.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(data)),
-    });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "solve.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
   await expect(p.getByRole("status")).toContainText("importés");
   await p.keyboard.press("Escape");
   await p.getByRole("link", { name: "Progression" }).click();
@@ -1350,15 +1366,13 @@ test("the library restores overdue GAN reviews and skips assisted attempts", asy
     };
   });
   await click(p, "Réglages");
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "review.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({ format: "tracube", version: 1, attempts }),
-      ),
-    });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "review.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ format: "tracube", version: 1, attempts }),
+    ),
+  });
   await expect(p.getByRole("status")).toContainText("importés");
   await p.keyboard.press("Escape");
   await p.getByRole("link", { name: "Bibliothèque" }).click();
