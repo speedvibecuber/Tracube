@@ -141,6 +141,24 @@ footer .openWidgets {
   color: var(--accent);
   background: var(--tint);
 }
+/* When a longer scramble wraps, let the preview yield space to the clock. */
+.desk:has(.above .cube) {
+  height: calc(100svh - var(--bar) - var(--foot));
+}
+.deskCore,
+.above,
+.above .widget,
+.above .benchCube,
+.above .cube {
+  min-height: 0;
+}
+.above,
+.above .widget,
+.above .benchCube {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
 .deskCore {
   display: flex;
   flex-direction: column;

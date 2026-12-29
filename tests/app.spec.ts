@@ -1559,6 +1559,25 @@ test("widget layout, model and independent presets survive offline and mobile", 
   await expect(editor.getByLabel("Position · Derniers temps")).toHaveValue(
     "left",
   );
+  await editor.getByLabel("Modèle du cube").selectOption("speed");
+  await editor.getByLabel("Taille · Aperçu 3D").fill("125");
+  await editor.getByLabel("Taille · Moyennes").fill("125");
+  await p.keyboard.press("Escape");
+  for (const [width, height] of [
+    [320, 568],
+    [667, 375],
+    [1366, 768],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.evaluate(() => document.fonts.ready);
+    const preview = await cube.boundingBox();
+    const clock = await p.getByTestId("timer").boundingBox();
+    expect(preview!.height).toBeGreaterThan(60);
+    expect(preview!.y + preview!.height).toBeLessThan(clock!.y);
+    expect(
+      await p.evaluate(() => document.body.scrollHeight),
+    ).toBeLessThanOrEqual(height + 1);
+  }
 });
 test("dragging a widget between rails keeps the timer accessible", async ({
   page: p,
