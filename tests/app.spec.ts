@@ -964,7 +964,10 @@ test("personal GAN variant stays separate and replayable after deletion", async 
   await send([...setup, ...inverse(pll)]);
   await expect(p.getByText("Validé")).toBeVisible();
   await p.getByRole("link", { name: "Progression" }).click();
-  await expect(p.locator("article .count")).toHaveText(["0", "1", "1"]);
+  const series = p.locator("article");
+  await expect(series.locator(".count")).toHaveText(["1", "1"]);
+  await expect(series.locator("h3")).toHaveText([/GAN/, /GAN/]);
+  await expect(series.filter({ hasText: "Inverse" })).toHaveCount(1);
   expect(await p.evaluate(() => Reflect.get(window, "selections"))).toBe(1);
   await p.goto("./#library");
   await p.reload();
