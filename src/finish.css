@@ -1,0 +1,570 @@
+/* Type, spacing and interaction states shared by the four workspaces */
+.app {
+  --ui: Inter, sans-serif;
+  --numbers: Mono, monospace;
+  --ease: cubic-bezier(0.22, 0.75, 0.19, 1);
+  --line: color-mix(in srgb, var(--ink) 10%, transparent);
+  --quiet: color-mix(in srgb, var(--ink) 4%, transparent);
+  font-family: var(--ui);
+}
+.app[data-font="space"] {
+  --ui: Space, sans-serif;
+}
+.app[data-font="mono"] {
+  --ui: Mono, monospace;
+}
+.app[data-digits="inter"] {
+  --numbers: Inter, sans-serif;
+}
+.app[data-digits="space"] {
+  --numbers: Space, sans-serif;
+}
+.app .home.desk .digits span,
+.app .readout,
+.app .flowTime {
+  font-family: var(--numbers);
+  font-variant-numeric: tabular-nums;
+}
+.app .brand .mark {
+  width: 1.28em;
+  margin-top: 1px;
+}
+.app .brand {
+  color: var(--ink);
+  gap: 0.26em;
+}
+.app .brand:hover .mark {
+  rotate: -6deg;
+}
+.app .brand .mark {
+  transition: rotate 0.35s var(--ease);
+}
+.app .desk .hint[data-hidden="true"] {
+  visibility: hidden;
+}
+.app .desk .timerTools {
+  background: transparent;
+}
+.app
+  :is(
+    nav a,
+    .utility button,
+    footer button,
+    .tools button,
+    .mode,
+    .groupActions button
+  ):hover {
+  background: transparent;
+  color: var(--accent);
+}
+.app nav [aria-current] {
+  background: none;
+}
+.app .primary {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 550;
+  padding: 10px 15px;
+  border-radius: 7px;
+  border-color: transparent;
+}
+.app .primary:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  filter: none;
+}
+.app .border,
+.app .flowActions button,
+.app .chosen,
+.app .exercise .mode {
+  box-shadow: none;
+  background: var(--quiet);
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+.app .border:hover,
+.app .chosen {
+  color: var(--accent);
+  border-color: transparent;
+}
+.app .trainingExtras button:not(:hover) {
+  color: var(--muted);
+}
+.app .trainingExtras button svg {
+  color: var(--accent);
+}
+.app .trainingStart .casePicker {
+  background: var(--quiet);
+  border: 0;
+  min-width: 0;
+  width: min(78vw, 242px);
+}
+.app .timerTools .utility::before,
+.app .mode i {
+  background: var(--dim);
+}
+
+.app .widget .means b {
+  font-weight: 490;
+}
+.app .widget .means b[data-empty="true"] {
+  color: var(--muted);
+}
+.app .empty .watch {
+  background: none;
+}
+.app .watch svg:first-child {
+  position: static;
+  width: 24px;
+}
+.app .history button:hover,
+.app .recentRow:hover {
+  background: var(--quiet);
+}
+.app :is(.history button, .recentRow) {
+  border-radius: 4px;
+}
+.app .caseDetail,
+.app .progress article {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.app .progress article {
+  border-top: 1px solid var(--line);
+  padding-inline: 0;
+}
+.app .diagramGrid button {
+  background: transparent;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.app .diagramGrid button[aria-pressed="true"],
+.app .diagramGrid button:hover {
+  color: var(--accent);
+  background: var(--quiet);
+  box-shadow: none;
+}
+.app .catalog .caseFilters button {
+  background: transparent;
+  color: var(--muted);
+  padding-inline: 6px;
+}
+.app .catalog .caseFilters button:is([aria-pressed="true"], :hover) {
+  color: var(--accent);
+}
+.app :is(h1, h2, .caseDetail h2) {
+  font-weight: 560;
+  letter-spacing: -0.043em;
+}
+.app .firstSolve {
+  padding: 8svh 0;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  border-top: 1px solid var(--line);
+}
+.app .firstSolve a {
+  margin-top: 12px;
+  color: var(--accent);
+}
+.app .firstSolve h2 {
+  font-size: clamp(20px, 2vw, 28px);
+}
+.app .firstSolve p {
+  max-width: 42ch;
+}
+@media (min-width: 821px) {
+  .app .caseDetail {
+    border-left: 1px solid var(--line);
+  }
+}
+.app .toast {
+  background: var(--base);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.app .toast button {
+  color: var(--accent);
+}
+@media (max-height: 620px) and (max-width: 620px) and (orientation: landscape) {
+  .app[data-page="timer"] .brand .mark {
+    width: 26px;
+  }
+}
+@media (min-width: 961px) and (max-width: 1220px) {
+  .app[data-font="mono"] .connectTool span {
+    display: none;
+  }
+  .app[data-font="mono"] nav a {
+    font-size: 12px;
+  }
+}
+
+/* Backdrops share visibility, strength and motion rules with the timer. */
+.wall {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  opacity: var(--strength);
+  transition: opacity 0.42s var(--ease);
+}
+.relief,
+.localBackdrop {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.46s var(--ease);
+}
+.relief {
+  background:
+    radial-gradient(
+      ellipse 66% 45% at 1% 96%,
+      color-mix(in srgb, var(--accent) 6%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 52% 56% at 102% 30%,
+      color-mix(in srgb, var(--accent) 4%, transparent),
+      transparent
+    );
+  color: color-mix(in srgb, var(--accent) 56%, var(--muted));
+}
+.relief svg {
+  position: absolute;
+  inset: -5%;
+  width: 110%;
+  height: 110%;
+  opacity: 0.22;
+  mask-image: radial-gradient(ellipse 68% 63% at 0% 93%, #000, transparent 95%);
+  animation: float-lines 28s ease-in-out infinite alternate;
+}
+.relief svg + svg {
+  rotate: 180deg;
+  opacity: 0.19;
+  mask-image: radial-gradient(ellipse 54% 54% at 0 74%, #000, transparent);
+  animation-duration: 35s;
+  animation-delay: -13s;
+}
+.relief[data-paused="true"] svg {
+  animation-play-state: paused;
+}
+@keyframes float-lines {
+  from {
+    transform: translate(-1%, -1%);
+  }
+  to {
+    transform: translate(1%, 1.8%) scale(1.02);
+  }
+}
+.localBackdrop :is(video, img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.34;
+}
+.localBackdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--bg) 42%, transparent),
+      transparent 82%
+    ),
+    linear-gradient(
+      to bottom,
+      var(--bg),
+      transparent 20%,
+      transparent 78%,
+      var(--bg)
+    );
+}
+.app:not([data-page="timer"]) :is(.relief, .localBackdrop) {
+  opacity: 0.42;
+}
+.app:is(.running, .solving) .wall {
+  opacity: calc(var(--strength) * 0.12);
+}
+
+/* The settings drawer leaves the result of a change visible. */
+.app dialog {
+  background: var(--base);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 64px #0002;
+  border-radius: 14px;
+}
+.app dialog::backdrop {
+  background: #07090d79;
+  backdrop-filter: none;
+}
+.app .drawer:has(.preferences) {
+  margin-left: auto;
+  margin-right: 14px;
+}
+.app .drawer:has(:is(.preferences, .widgetEditor))::backdrop {
+  background: #05060826;
+}
+.app .drawer:has(.preferences) .dialogBody {
+  height: auto;
+  padding: 20px;
+  gap: 12px;
+}
+.app .drawer .dialogBody > .row:first-child {
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  margin-top: -10px;
+  padding-block: 12px;
+  background: var(--base);
+  border-color: var(--line);
+}
+.app .dialogBody h2 {
+  font-size: 21px;
+}
+.app .stack.preferences {
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+  font-size: 14px;
+  padding-bottom: 12px;
+}
+.preferences h3 {
+  color: var(--accent);
+  font: 500 13px var(--ui);
+  margin: 8px 0 3px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.app .preferences label,
+.app .widgetChoice label {
+  font-size: 13px;
+  font-weight: 470;
+}
+.app .preferences label {
+  min-height: 32px;
+}
+.preferences select,
+.widgetEditor select {
+  font: 460 13px var(--ui);
+}
+.app .preferences select {
+  width: 47%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--quiet);
+}
+.preferences .accentLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.accentLine label {
+  margin-right: auto;
+}
+.app .accentLine input[type="color"] {
+  background: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+.accentLine input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.accentLine input::-webkit-color-swatch-wrapper {
+  padding: 3px;
+}
+.preferences input[type="range"] {
+  width: 47%;
+  height: 20px;
+  cursor: pointer;
+}
+.preferences > a {
+  font-size: 12px;
+  color: var(--muted);
+}
+.preferences > a:hover {
+  color: var(--accent);
+}
+.preferences .row button,
+.preferences .choices :is(.border, button) {
+  font-size: 13px;
+}
+.mediaPicker {
+  display: grid;
+  gap: 4px;
+}
+.mediaPicker > div {
+  display: flex;
+  justify-content: space-between;
+}
+.mediaPicker small {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.widgetChoice svg,
+.widgetChoice input {
+  cursor: pointer;
+}
+.app .widgetChoice,
+.app .dialogBody > .row:first-child {
+  border-color: var(--line);
+}
+.app .widgetChoice > div:last-child {
+  gap: 5px;
+}
+.app .widgetChoice button {
+  min-width: 26px;
+  min-height: 28px;
+  padding: 4px;
+}
+.app input[type="range"] {
+  accent-color: var(--accent);
+}
+.app .drawer {
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+@media (max-width: 500px) {
+  .app .drawer:has(.preferences) {
+    margin-inline: auto;
+  }
+  .app .drawer .dialogBody > .row:first-child {
+    top: -16px;
+  }
+  .app .drawer:has(.preferences) .dialogBody {
+    padding: 16px;
+  }
+  .app .widgetChoice label {
+    gap: 7px;
+  }
+  .app .widgetEditor select {
+    font-size: 12px;
+  }
+  .app .widgetChoice > div:last-child {
+    gap: 2px;
+  }
+  .app .widgetChoice button {
+    min-width: 23px;
+  }
+}
+
+/* Animate containers, never individual clock ticks. */
+[data-motion="true"] .app :is(button, a, select, .upload) {
+  transition:
+    background-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    opacity 0.22s var(--ease),
+    scale 0.18s var(--ease);
+}
+[data-motion="true"] .app :is(button, a, .upload):active:not(:disabled) {
+  scale: 0.98;
+}
+[data-motion="true"] .app .drawer[open] {
+  animation: drawer-in 0.32s var(--ease);
+}
+.app .drawer {
+  --axis: -18px;
+}
+.app .drawer:has(.preferences, .widgetEditor) {
+  --axis: 18px;
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    translate: var(--axis) 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+[data-motion="true"]
+  .app
+  :is(main:not(.desk), .toast, .widget[data-mini="false"] > .netPreview) {
+  animation: arrive 0.31s var(--ease);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+[data-motion="true"] .app .desk :is(aside, .above, .below, .hint) {
+  transition:
+    opacity 0.26s var(--ease),
+    visibility 0.26s;
+}
+[data-motion="true"] .cubeNet rect {
+  transition: fill 0.16s var(--ease);
+}
+[data-motion="true"] .app .desk .run .digits span {
+  animation: focus-clock 0.32s var(--ease);
+}
+@keyframes focus-clock {
+  from {
+    opacity: 0.68;
+    scale: 0.91;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.cameraSlot:not([hidden]) {
+  display: contents;
+}
+.desk [data-zone] {
+  transition:
+    background-color 0.2s var(--ease),
+    outline-color 0.18s;
+}
+@media (max-height: 780px) {
+  .desk aside:has(.netPreview) {
+    gap: 2.6svh;
+  }
+  .desk aside:has(.netPreview) .recentRow {
+    padding-block: 0.43em;
+  }
+}
+.app .widgetEditor input[type="range"],
+.app .preferences input[type="range"] {
+  appearance: none;
+  background: transparent;
+  margin: 0;
+  height: 24px;
+}
+.app input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--dim);
+  border-radius: 4px;
+}
+.app input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-top: -4.5px;
+  background: var(--accent);
+  transition: scale 0.18s var(--ease);
+}
+.app input[type="range"]:hover::-webkit-slider-thumb {
+  scale: 1.15;
+}
+.app input[type="range"]:disabled {
+  opacity: 0.42;
+}

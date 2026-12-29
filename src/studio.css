@@ -166,7 +166,6 @@
 }
 /* Three independent layouts share the same type scale and interaction colours. */
 [data-studio="quartz"] {
-  --studio-accent: light-dark(#5b670e, #e0ed89);
   --bg: light-dark(#f3f4e9, #101213);
   --base: light-dark(#fcfcf5, #1c1e1c);
   --ink: light-dark(#252720, #f2f1e7);
@@ -174,7 +173,6 @@
   --light-url: url("/lights/quartz.webp");
 }
 [data-studio="lagune"] {
-  --studio-accent: light-dark(#005e70, #76e5ec);
   --bg: light-dark(#ecf2f7, #080e1a);
   --base: light-dark(#f7fafc, #111d2f);
   --ink: light-dark(#152336, #f1f7ff);
@@ -182,16 +180,13 @@
   --light-url: url("/lights/lagune.webp");
 }
 [data-studio="braise"] {
-  --studio-accent: light-dark(#9e400e, #ffa174);
   --bg: light-dark(#f6efe9, #141013);
   --base: light-dark(#fef9f4, #241d1c);
   --ink: light-dark(#371e1a, #fff2e5);
   --muted: light-dark(#654842, #ccb4aa);
   --light-url: url("/lights/braise.webp");
 }
-[data-accent="#83e6ce"] [data-studio] {
-  --accent: var(--studio-accent);
-}
+
 [data-studio] {
   color: var(--ink);
   --dim: color-mix(in srgb, var(--ink) 15%, transparent);

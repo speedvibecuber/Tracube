@@ -52,7 +52,6 @@ import {
   Download,
   Upload,
   MousePointer2,
-  Sparkle,
   CircleHelp,
 } from "lucide-react";
 import { apply, faces, scramble, solved } from "./cube";
@@ -71,7 +70,12 @@ import { PairingPanel } from "./PairingHelp";
 import { Guide } from "./Guide";
 import { Cube, CubeModel } from "./Cube";
 import { Desk, ModelPicker, WidgetEditor } from "./Desk";
-import { readLayouts, type Layouts, type Widget } from "./layout";
+import {
+  readLayouts,
+  preview as isPreview,
+  type Layouts,
+  type Widget,
+} from "./layout";
 import { CalibrationGuide } from "./CalibrationGuide";
 import { format } from "./timer";
 import { timedAttempt } from "./timing";
@@ -99,6 +103,9 @@ import { Mist } from "./Mist";
 import "./mist.css";
 import "./studio.css";
 import "./desk.css";
+import { LocalPicker, LocalBackdrop, Relief } from "./Backdrop";
+import { accentPair, fonts, palettes } from "./appearance";
+import "./finish.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -110,7 +117,11 @@ const defaults = {
   lang: "fr",
   theme: "dark",
   accent: "#f4c64e",
-  sky: "plain",
+  sky: "relief",
+  uiFont: "inter",
+  clockFont: "mono",
+  intensity: 80,
+  hints: true,
   cubeModel: "speed",
   sceneryVersion: 2,
   infinite: standard,
@@ -222,7 +233,7 @@ function App() {
           ? "on"
           : defaults.motion;
     const sky =
-      saved.sky === "plain" ||
+      ["plain", "relief", "personal"].includes(saved.sky) ||
       styles.includes(saved.sky) ||
       saved.sky === "sillage" ||
       (saved.sceneryVersion === 2 && saved.sky === "silk")
@@ -240,7 +251,7 @@ function App() {
   });
   const { lang, theme, accent, delay, key, strict, auf } = prefs;
   const [previewStyle, previewDesign] = useState(
-    styles.includes(audition) || audition === "mist" || audition === "plain"
+    styles.includes(audition) || ["mist", "plain", "relief"].includes(audition)
       ? audition
       : "",
   );
@@ -366,7 +377,7 @@ function App() {
       if (!groups.has(id)) groups.set(id, []);
       groups.get(id)!.push(a);
     }
-    if (!groups.size) groups.set(defaultId, []);
+
     const series = [
       {
         key: "manual",
@@ -674,6 +685,7 @@ function App() {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.motion = String(motion);
     document.documentElement.dataset.accent = accent;
+    document.documentElement.style.setProperty("--accent", accentPair(accent));
   }, [lang, theme, motion, accent]);
   useEffect(() => {
     function hash() {
@@ -818,8 +830,6 @@ function App() {
       <div className="empty">
         <div className="watch">
           <Timer />
-          <Sparkle />
-          <Sparkle />
         </div>
         <b>{t("Aucun temps enregistré", "No times recorded")}</b>
         <small>
@@ -873,7 +883,9 @@ function App() {
           <div>
             <Trophy />
             <span className="bestLabel">{t("Meilleur", "Best")}</span>
-            <b>{isFinite(best) ? format(best) : "—"}</b>
+            <b data-empty={!isFinite(best)}>
+              {isFinite(best) ? format(best) : "—"}
+            </b>
           </div>
         )}
       </div>
@@ -1090,7 +1102,12 @@ function App() {
   );
 
   const items = layouts[layouts.current];
-  const showCube = items.some((w) => w.visible && w.id === "cube");
+  const showCube = items.some(
+    (w) => w.visible && !w.minimized && isPreview(w.id),
+  );
+  useEffect(() => {
+    if (!showCube) seekMix(undefined);
+  }, [showCube]);
   const modelPicker = (
     <ModelPicker
       t={t}
@@ -1113,8 +1130,7 @@ function App() {
     state: step === undefined ? free.target : apply(mix.slice(0, step)),
     history: () => open("history"),
     detail,
-    daily,
-    infinite: chooseInfinite,
+
     running,
     t,
     means: page === 0 && averages(manual, true),
@@ -1123,6 +1139,10 @@ function App() {
     <div
       className={"app " + (running ? "running" : solving ? "solving" : "")}
       data-page={routes[page]}
+      data-font={prefs.uiFont}
+      data-digits={prefs.clockFont}
+      data-sky={sky}
+      style={{ "--strength": prefs.intensity / 100 } as React.CSSProperties}
       data-studio={studio ? sky : undefined}
       onClick={(e) => {
         if (
@@ -1134,17 +1154,23 @@ function App() {
           document.activeElement.blur();
       }}
     >
-      {prefs.waves &&
-        sky !== "plain" &&
-        (studio ? (
-          <Lights paused={!motion || active || solving || !!modal} />
-        ) : sky === "sillage" ? (
-          <Waves paused={!motion || active || solving} />
-        ) : sky === "silk" ? (
-          <Silk paused={!motion || active || solving || !!modal} />
-        ) : (
-          <Mist paused={!motion || active || solving || !!modal} />
-        ))}
+      {prefs.waves && sky !== "plain" && (
+        <div className="wall" aria-hidden>
+          {sky === "personal" ? (
+            <LocalBackdrop paused={!motion || active || solving} />
+          ) : sky === "relief" ? (
+            <Relief paused={!motion || active || solving} />
+          ) : studio ? (
+            <Lights paused={!motion || active || solving || !!modal} />
+          ) : sky === "sillage" ? (
+            <Waves paused={!motion || active || solving} />
+          ) : sky === "silk" ? (
+            <Silk paused={!motion || active || solving || !!modal} />
+          ) : (
+            <Mist paused={!motion || active || solving || !!modal} />
+          )}
+        </div>
+      )}
       {record &&
         !active &&
         !solving &&
@@ -1307,7 +1333,11 @@ function App() {
               </div>
             </section>
           </Desk>
-          <div className="hint" inert={running}>
+          <div
+            className="hint"
+            data-hidden={!prefs.hints && phase === "idle"}
+            inert={running}
+          >
             {phase === "ready" ? (
               t("Relâchez pour démarrer", "Release to start")
             ) : phase === "hold" ? (
@@ -1668,19 +1698,36 @@ function App() {
             <h1>{labels[3]}</h1>
             <ExportCsv all={all} t={t} />
           </div>
-          {series.map(({ key, label, list }) => (
-            <article key={key}>
-              <div className="row">
-                <h3>
-                  {label}
-                  <span className="count">{list.length}</span>
-                </h3>
-                {averages(list)}
-              </div>
-              <Stats list={list} t={t} />
-              {history(list)}
-            </article>
-          ))}
+          {!series.some((s) => s.list.length) && (
+            <div className="firstSolve">
+              <h2>{t("Votre première série", "Your first session")}</h2>
+              <p>
+                {t(
+                  "Les temps manuels et les résolutions GAN sont suivis séparément.",
+                  "Manual times and GAN solves are tracked separately.",
+                )}
+              </p>
+              <a href="#timer">
+                <Timer />
+                {t("Ouvrir le chrono", "Open timer")}
+              </a>
+            </div>
+          )}
+          {series
+            .filter((s) => s.list.length)
+            .map(({ key, label, list }) => (
+              <article key={key}>
+                <div className="row">
+                  <h3>
+                    {label}
+                    <span className="count">{list.length}</span>
+                  </h3>
+                  {averages(list)}
+                </div>
+                <Stats list={list} t={t} />
+                {history(list)}
+              </article>
+            ))}
           <button className="border" onClick={() => open("history")}>
             {t(
               "Tous les essais, simulations incluses",
@@ -1692,7 +1739,10 @@ function App() {
       {modal && (
         <Dialog
           drawer={
-            modal === "history" || modal === "widgets" || modal === "panels"
+            modal === "settings" ||
+            modal === "history" ||
+            modal === "widgets" ||
+            modal === "panels"
           }
           title={titles[modal]}
           close={() => {
@@ -1997,7 +2047,7 @@ function App() {
             </>
           )}
           {modal === "settings" && (
-            <div className="stack">
+            <div className="stack preferences">
               <label>
                 {t("Langue", "Language")}
                 <select
@@ -2008,6 +2058,7 @@ function App() {
                   <option value="en">English</option>
                 </select>
               </label>
+              <h3>{t("Apparence", "Appearance")}</h3>
               <label>
                 {t("Thème", "Theme")}
                 <select
@@ -2019,12 +2070,22 @@ function App() {
                   <option value="dark">{t("Sombre", "Dark")}</option>
                 </select>
               </label>
-              <label>
-                Accent
+              <div className="accentLine">
+                <label htmlFor="accent">Accent</label>
+                <input
+                  type="color"
+                  aria-label={t("Couleur personnalisée", "Custom colour")}
+                  value={accent}
+                  onChange={(e) => change({ accent: e.currentTarget.value })}
+                />
                 <select
+                  id="accent"
                   value={accent}
                   onChange={(e) => change({ accent: e.target.value })}
                 >
+                  {!palettes.includes(accent) && (
+                    <option value={accent}>{accent.toUpperCase()}</option>
+                  )}
                   <option value="#f4c64e">{t("Miel", "Honey")}</option>
                   <option value="#83e6ce">{t("Jade", "Jade")}</option>
                   <option value="#ffa775">{t("Cuivre", "Copper")}</option>
@@ -2034,23 +2095,59 @@ function App() {
                   <option value="#08765a">{t("Vert", "Green")}</option>
                   <option value="#3159cf">{t("Bleu", "Blue")}</option>
                 </select>
-              </label>
+              </div>
+              {(["uiFont", "clockFont"] as const).map((field) => (
+                <label key={field}>
+                  {field === "uiFont"
+                    ? t("Police du site", "Interface font")
+                    : t("Police du chrono", "Timer font")}
+                  <select
+                    value={prefs[field]}
+                    onChange={(e) => change({ [field]: e.target.value })}
+                  >
+                    {Object.entries(fonts).map(([id, font]) => (
+                      <option key={id} value={id}>
+                        {font}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
               <label>
                 {t("Décor", "Scenery")}
                 <select
                   value={sky}
                   onChange={(e) => change({ sky: e.target.value, waves: true })}
                 >
+                  <option value="relief">{t("Relief", "Contours")}</option>
                   <option value="plain">{t("Uni", "Solid")}</option>
-                  <option value="quartz">01 · Quartz</option>
-                  <option value="lagune">02 · Lagune</option>
-                  <option value="braise">03 · Braise</option>
+                  <option value="quartz">Quartz</option>
+                  <option value="lagune">Lagune</option>
+                  <option value="braise">Braise</option>
                   <option value="mist">{t("Brume", "Mist")}</option>
                   <option value="silk">{t("Soie", "Silk")}</option>
                   <option value="sillage">Sillage</option>
+                  <option value="personal">
+                    {t("Fichier local", "Local file")}
+                  </option>
                 </select>
               </label>
-              {modelPicker}
+              {sky === "personal" && <LocalPicker t={t} />}
+              {sky !== "plain" && prefs.waves && (
+                <label>
+                  {t("Intensité", "Intensity")}
+                  <input
+                    type="range"
+                    min="5"
+                    max="100"
+                    step="5"
+                    value={prefs.intensity}
+                    onChange={(e) =>
+                      change({ intensity: e.target.valueAsNumber })
+                    }
+                  />
+                </label>
+              )}
               {sky !== "plain" && (
                 <label>
                   {t("Afficher le décor", "Show scenery")}
@@ -2084,6 +2181,16 @@ function App() {
                 <Play />
                 {t("Voir la vidéo Sillage", "Watch the Sillage video")} · 6 s
               </a>
+              <h3>{t("Chrono", "Timer")}</h3>
+              {modelPicker}
+              <label>
+                {t("Aide au démarrage", "Start hint")}
+                <input
+                  type="checkbox"
+                  checked={prefs.hints}
+                  onChange={(e) => change({ hints: e.target.checked })}
+                />
+              </label>
               <label>
                 {t("Maintien", "Hold")} · {delay} ms
                 <input
@@ -2113,6 +2220,7 @@ function App() {
                 </button>
                 {fullscreenButton}
               </div>
+              <h3>{t("Données", "Data")}</h3>
               <div className="choices">
                 <button
                   className="border"

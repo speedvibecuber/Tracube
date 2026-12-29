@@ -111,7 +111,8 @@ test("PLL T correction, live moves, replay, repeated case and isolation", async 
   await p.keyboard.press("Enter");
   await expect(p.locator(".alg")).toHaveText(setup.join(" "));
   await p.getByRole("link", { name: "Progression" }).click();
-  await expect(p.locator(".empty")).toHaveCount(2);
+  await expect(p.locator(".firstSolve")).toHaveCount(1);
+  await expect(p.locator(".progress article")).toHaveCount(0);
 });
 test("denied or unavailable Bluetooth with a working fallback", async ({
   page: p,
@@ -229,7 +230,7 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
   await p.goto("./");
   await click(p, "Réglages");
   await p.locator("dialog select").last().selectOption("KeyT");
-  await p.locator("input[type=range]").fill("0");
+  await p.getByRole("slider", { name: /Maintien/ }).fill("0");
   await p.keyboard.press("Escape");
   await p.keyboard.press("KeyT");
   await expect(p.locator("header")).toHaveAttribute("inert", "");
@@ -1460,7 +1461,7 @@ test("GAN drives the virtual cube while snapshots and switching keep the physica
   await expect(p.getByTitle("GAN", { exact: true })).toBeVisible();
 });
 
-test("three opt-in backgrounds scrub the same daily scramble and keep solid as default", async ({
+test("three opt-in backgrounds scrub the same daily scramble and keep the default theme", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
@@ -1468,6 +1469,7 @@ test("three opt-in backgrounds scrub the same daily scramble and keep solid as d
   for (const style of ["quartz", "lagune", "braise"]) {
     await p.setViewportSize({ width: 1440, height: 900 });
     await p.goto("./?style=" + style);
+    await click(p, "3×3 Session libre");
     await click(p, "Mélange du jour");
     const track = p.locator(".moveTrack button");
     await expect(track).toHaveCount(20);
@@ -1583,17 +1585,31 @@ test("dragging a widget between rails keeps the timer accessible", async ({
   page: p,
 }) => {
   await p.goto("./");
-  const widget = p.locator("[data-widget=shortcuts]");
+  const widget = p.locator("[data-widget=net]");
   await widget.hover();
-  await widget.locator(".handle").dragTo(p.locator("[data-widget=recent]"));
+  const grip = widget.locator(".handle");
+  await grip.hover();
+  await p.mouse.down();
+  const recent = await p.locator("[data-widget=recent]").boundingBox();
+  await p.mouse.move(recent!.x + 40, recent!.y + 8, { steps: 5 });
+  await expect(p.locator(".placeMarker")).toHaveText("Aperçu 2D · Gauche 1");
+  await p.mouse.move(recent!.x + 40, recent!.y + recent!.height - 5);
+  await expect(p.locator(".placeMarker")).toHaveText("Aperçu 2D · Gauche 2");
+  await p.keyboard.press("Escape");
+  await p.mouse.up();
+  await expect(p.locator(".placeMarker")).toHaveCount(0);
+  await expect(p.locator("[data-zone=right] [data-widget=net]")).toBeVisible();
+  await grip.dragTo(p.locator("[data-widget=recent]"), {
+    targetPosition: { x: 40, y: 8 },
+  });
   await expect(p.locator("[data-zone=left] .widget").first()).toHaveAttribute(
     "data-widget",
-    "shortcuts",
+    "net",
   );
   await p.reload();
   await expect(p.locator("[data-zone=left] .widget").first()).toHaveAttribute(
     "data-widget",
-    "shortcuts",
+    "net",
   );
   await p.keyboard.down("Space");
   await expect(p.locator(".ready")).toBeVisible();
@@ -1601,4 +1617,105 @@ test("dragging a widget between rails keeps the timer accessible", async ({
   await expect(widget).toBeHidden();
   await p.keyboard.press("Space");
   await expect(widget).toBeVisible();
+});
+test("2D net follows each scramble step and folds without losing the layout", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await p.goto("./");
+  await expect(p.locator(".quickPlay")).toHaveCount(0);
+  const net = p.locator(".cubeNet");
+  const side = p.locator("aside [data-widget=net]");
+  await side.locator(".fold").click();
+  await expect(net.locator("rect")).toHaveCount(54);
+  const state = () =>
+    net
+      .locator("rect")
+      .evaluateAll((nodes) => nodes.map((el) => el.getAttribute("fill")));
+  const full = await state();
+  await p.locator(".moveTrack button").first().click();
+  const first = await state();
+  expect(first).not.toEqual(full);
+  for (const face of new Set(first))
+    expect(first.filter((color) => color === face)).toHaveLength(9);
+  await click(p, "1 / 20 · Fin");
+  expect(await state()).toEqual(full);
+  await p.locator(".above .fold").click();
+  await expect(p.locator(".benchCube .cube")).toBeHidden();
+  await p.getByTitle("Nouveau mélange").click();
+  expect(await state()).not.toEqual(full);
+  await p.reload();
+  await expect(side.locator(".fold")).toHaveAttribute("aria-expanded", "true");
+  await expect(p.locator(".above .fold")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await click(p, "Widgets");
+  await p.getByLabel("Position · Aperçu 2D").selectOption("center");
+  await p.keyboard.press("Escape");
+  await expect(p.locator(".above .cubeNet")).toBeVisible();
+  await p.getByTitle("Développer · Aperçu 3D").click();
+  await expect(p.locator("aside .benchCube .cube")).toBeVisible();
+  await p.setViewportSize({ width: 320, height: 568 });
+  expect(await p.evaluate(() => document.body.scrollWidth)).toBe(320);
+  await expect(p.locator(".above .cubeNet")).toBeVisible();
+});
+test("appearance changes persist offline and keep local media separate from solves", async ({
+  page: p,
+  context,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./");
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await expect(p.locator(".relief")).toHaveAttribute("data-paused", "true");
+  await expect(p.locator(".mark")).toHaveCSS(
+    "background-image",
+    /mascotte.svg/,
+  );
+  await click(p, "Réglages");
+  await p.getByLabel("Police du site").selectOption("space");
+  await p.getByLabel("Police du chrono").selectOption("inter");
+  await p.getByLabel("Couleur personnalisée").fill("#f2ad7c");
+  await p.getByLabel("Aide au démarrage").uncheck();
+  await p
+    .getByRole("combobox", { name: "Décor", exact: true })
+    .selectOption("personal");
+  await p.locator(".mediaPicker input").setInputFiles({
+    name: "photo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("invalid"),
+  });
+  await expect(p.locator(".mediaPicker small")).toContainText("Impossible");
+  await p
+    .locator(".mediaPicker input")
+    .setInputFiles("public/lights/lagune.webp");
+  await expect(p.locator(".localBackdrop img")).toBeVisible();
+  await p.getByRole("slider", { name: "Intensité" }).fill("50");
+  await p.keyboard.press("Escape");
+  await context.setOffline(true);
+  await p.reload();
+  await expect(p.locator(".localBackdrop img")).toBeVisible();
+  await expect(p.locator(".wall")).toHaveCSS("opacity", "0.5");
+  await expect(p.locator(".app")).toHaveCSS("font-family", /Space/);
+  await expect(p.locator(".digits span")).toHaveCSS("font-family", /Inter/);
+  await expect(p.locator("html")).toHaveAttribute("data-accent", "#f2ad7c");
+  await expect(p.locator(".hint")).toBeHidden();
+  await click(p, "Réglages");
+  await p.getByTitle("Retirer le fond").click();
+  await expect(p.locator(".localBackdrop")).toHaveCount(0);
+  await p.locator(".mediaPicker input").setInputFiles("public/Sillage.webm");
+  const video = p.locator(".localBackdrop video");
+  await expect(video).toHaveJSProperty("paused", true);
+  await p
+    .getByRole("combobox", { name: "Animations", exact: true })
+    .selectOption("on");
+  await p.keyboard.press("Escape");
+  await expect(video).toHaveJSProperty("paused", false);
+  await p.keyboard.down("Space");
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(p.locator(".ready")).toBeVisible();
+  await p.keyboard.up("Space");
+  await expect(video).toHaveJSProperty("paused", true);
+  await p.keyboard.press("Space");
+  await expect(video).toHaveJSProperty("paused", false);
 });

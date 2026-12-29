@@ -1,11 +1,12 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
-  CalendarDays,
+  Minus,
+  ChevronDown,
   ChevronRight,
   GripVertical,
-  Infinity as Loop,
+  Grid2x2,
   Pin,
   RotateCcw,
   History,
@@ -14,21 +15,21 @@ import {
   List,
   Gauge,
   Split,
-  Zap,
 } from "lucide-react";
 import { average, time, eligible } from "./analysis";
 import { format } from "./timer";
-import { Cube } from "./Cube";
+import { useWidgetDrag } from "./useWidgetDrag";
+import { Cube, CubeNet } from "./Cube";
 import { Trace } from "./Sillage";
 import { breakDown } from "./splits";
 import { trend } from "./Studio";
 import {
   canPlace,
   layout,
+  preview,
   move,
   type Lane,
   type Layouts,
-  type Panel,
   type Widget,
 } from "./layout";
 import type { Translate } from "./Replay";
@@ -40,10 +41,17 @@ function names(t: Translate) {
     means: t("Moyennes", "Averages"),
     recent: t("Derniers temps", "Recent solves"),
     stats: t("Statistiques", "Statistics"),
-    shortcuts: t("Accès rapides", "Quick links"),
+    net: t("Aperçu 2D", "2D preview"),
     trend: t("Tendance", "Trend"),
     splits: t("Phases GAN", "GAN phases"),
   };
+}
+function toggleLabel(w: Widget, t: Translate, label: string) {
+  return (
+    (w.minimized ? t("Développer", "Expand") : t("Réduire", "Minimize")) +
+    " · " +
+    label
+  );
 }
 const windows = [1, 5, 12, 50, 100];
 const icons = {
@@ -51,7 +59,7 @@ const icons = {
   means: Gauge,
   recent: History,
   stats: List,
-  shortcuts: Zap,
+  net: Grid2x2,
   trend: ChartNoAxesCombined,
   splits: Split,
 };
@@ -139,6 +147,15 @@ export function WidgetEditor({
               </label>
               {visible && (
                 <button
+                  aria-expanded={!item.minimized}
+                  title={toggleLabel(item, t, label)}
+                  onClick={() => patch({ minimized: !item.minimized })}
+                >
+                  {item.minimized ? <ChevronDown /> : <Minus />}
+                </button>
+              )}
+              {visible && (
+                <button
                   aria-pressed={pinned}
                   title={t("Épingler", "Pin") + " · " + label}
                   onClick={() => patch({ pinned: !pinned })}
@@ -158,7 +175,7 @@ export function WidgetEditor({
                   }
                 >
                   {(Object.keys(lanes) as Lane[])
-                    .filter((l) => canPlace(id, l))
+                    .filter((l) => canPlace(id, l, items))
                     .map((l) => (
                       <option key={l} value={l}>
                         {lanes[l]}
@@ -217,8 +234,7 @@ type Props = {
   reset: () => void;
   detail: (a: Attempt) => void;
   history: () => void;
-  infinite: () => void;
-  daily: () => void;
+
   t: Translate;
   running: boolean;
   means: ReactNode;
@@ -236,20 +252,27 @@ export function Desk({
   reset,
   detail,
   history,
-  infinite,
-  daily,
+
   t,
   running,
   means,
   children,
   compact,
 }: Props) {
-  const [drag, setDrag] = useState<Panel>();
+  const { drag, handle, commit } = useWidgetDrag(items, update, running);
+  const target = drag?.target;
+  const visible = items.filter((w) => w.visible);
+  const primary =
+    visible.find((w) => preview(w.id) && !w.minimized && w.lane === "center") ??
+    visible.find((w) => preview(w.id) && !w.minimized);
   const labels = names(t);
   const hasStats = items.some((w) => w.id === "stats" && w.visible);
   const times = useMemo(() => manual.filter(eligible).map(time), [manual]);
   const summary = useMemo(
-    () => (hasStats ? windows.map((n) => trend(times, n)) : []),
+    () =>
+      hasStats
+        ? windows.filter((n) => times.length >= n).map((n) => trend(times, n))
+        : [],
     [times, hasStats],
   );
   const samples = useMemo(
@@ -259,14 +282,22 @@ export function Desk({
   const report = useMemo(() => gan && breakDown(gan), [gan]);
   function content({ id, size }: Widget) {
     switch (id) {
+      case "net":
       case "cube":
         return (
-          <div className="benchCube">
-            <Cube
-              state={state}
-              label={t("Mélange en 3D", "Scramble preview")}
-            />
-            {step !== undefined && (
+          <div className={"benchCube " + (id === "net" ? "netPreview" : "")}>
+            {id === "net" ? (
+              <CubeNet
+                state={state}
+                label={t("Mélange à plat", "Scramble net")}
+              />
+            ) : (
+              <Cube
+                state={state}
+                label={t("Mélange en 3D", "Scramble preview")}
+              />
+            )}
+            {step !== undefined && primary?.id === id && (
               <button className="backToMix" onClick={reset}>
                 {step} / 20 · {t("Fin", "End")}
               </button>
@@ -275,19 +306,6 @@ export function Desk({
         );
       case "means":
         return means;
-      case "shortcuts":
-        return (
-          <div className="quickPlay">
-            <button onClick={infinite}>
-              <Loop />
-              Infinite F2L
-            </button>
-            <button onClick={daily}>
-              <CalendarDays />
-              {t("Mélange du jour", "Daily scramble")}
-            </button>
-          </div>
-        );
       case "recent":
         return (
           <>
@@ -296,11 +314,13 @@ export function Desk({
               {labels.recent}
               <ChevronRight />
             </button>
-            <div className="recentRow">
-              <span>#</span>
-              <span>{t("Temps", "Time")}</span>
-              <span>ao5</span>
-            </div>
+            {manual.length > 0 && (
+              <div className="recentRow">
+                <span>#</span>
+                <span>{t("Temps", "Time")}</span>
+                <span>ao5</span>
+              </div>
+            )}
             {manual.slice(0, Math.round(size / 10)).map((a, i) => {
               const ao = average(manual.slice(i, i + 5), 5);
               return (
@@ -324,6 +344,7 @@ export function Desk({
           </>
         );
       case "stats":
+        if (!summary.length) return null;
         return (
           <table>
             <thead>
@@ -389,54 +410,68 @@ export function Desk({
         );
     }
   }
-  function drop(lane: Lane, before?: Panel) {
-    if (drag) update(move(items, drag, lane, before));
-    setDrag(undefined);
-  }
   function widget(w: Widget) {
     const body = content(w);
-    if (!body && !drag) return null;
+    if (!body) return null;
+    const Icon = icons[w.id];
+    const label = labels[w.id];
+    const toggle = toggleLabel(w, t, label);
     return (
       <section
         className="widget"
         key={w.id}
         data-widget={w.id}
+        data-mini={w.minimized}
+        data-moving={drag?.id === w.id}
         style={{ "--scale": w.size / 100 } as CSSProperties}
-        onDrop={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          drop(w.lane, w.id);
-        }}
       >
         {!compact && !w.pinned && (
           <span
             className="handle"
-            draggable
-            title={t("Déplacer", "Move") + " · " + labels[w.id]}
-            onDragStart={(e) => {
-              e.dataTransfer.setData("text/plain", w.id);
-              setDrag(w.id);
-            }}
-            onDragEnd={() => setDrag(undefined)}
+            title={t("Déplacer", "Move") + " · " + label}
+            {...handle(w.id)}
           >
             <GripVertical />
           </span>
         )}
-        {body}
+        <button
+          className="fold"
+          aria-expanded={!w.minimized}
+          title={toggle}
+          aria-label={toggle}
+          onClick={(e) =>
+            commit(
+              e.currentTarget,
+              items.map((other) =>
+                other.id === w.id ? { ...w, minimized: !w.minimized } : other,
+              ),
+            )
+          }
+        >
+          {w.minimized ? (
+            <>
+              <Icon />
+              {label}
+              <ChevronDown />
+            </>
+          ) : (
+            <Minus />
+          )}
+        </button>
+        {w.id === "cube" ? (
+          <div className="cameraSlot" hidden={w.minimized}>
+            {body}
+          </div>
+        ) : (
+          !w.minimized && body
+        )}
       </section>
     );
   }
-  const visible = items.filter((w) => w.visible);
   const laneEvents = (lane: Lane) => ({
     "data-zone": lane,
-    "data-accept": !!drag && canPlace(drag, lane),
-    onDragOver: (e: React.DragEvent) => {
-      if (drag && canPlace(drag, lane)) e.preventDefault();
-    },
-    onDrop: (e: React.DragEvent) => {
-      e.preventDefault();
-      drop(lane);
-    },
+    "data-accept": !!drag && canPlace(drag.id, lane, items),
+    "data-hover": target?.lane === lane,
   });
   const panels = (lane: Lane) => visible.filter((w) => w.lane === lane);
   if (compact)
@@ -445,15 +480,18 @@ export function Desk({
         {[...panels("left"), ...panels("right")].map(widget)}
         {panels("left")
           .concat(panels("right"))
-          .every((w) => w.id === "trend") &&
-          samples.length < 2 && (
-            <small>
-              {t(
-                "La courbe apparaît après deux temps valides.",
-                "The chart appears after two valid times.",
-              )}
-            </small>
-          )}
+          .every(
+            (w) =>
+              (w.id === "trend" && samples.length < 2) ||
+              (w.id === "stats" && !summary.length),
+          ) && (
+          <small>
+            {t(
+              "Les statistiques et la courbe apparaissent avec les premiers temps.",
+              "Statistics and the chart appear after your first solves.",
+            )}
+          </small>
+        )}
       </div>
     );
   const center = panels("center");
@@ -464,7 +502,7 @@ export function Desk({
       </aside>
       <div className="deskCore" {...laneEvents("center")}>
         <div className="above" inert={running}>
-          {center.filter((w) => w.id === "cube").map(widget)}
+          {center.filter((w) => preview(w.id)).map(widget)}
         </div>
         {children}
         <div className="below" inert={running}>
@@ -474,6 +512,33 @@ export function Desk({
       <aside inert={running} {...laneEvents("right")}>
         {panels("right").map(widget)}
       </aside>
+      {drag && target && (
+        <div
+          className="placeMarker"
+          data-lane={target.lane}
+          style={{
+            top: target.top,
+            left: target.left,
+            width: target.width,
+            height: target.height,
+          }}
+        >
+          <span>
+            {labels[drag.id]} ·{" "}
+            {target.lane === "center"
+              ? drag.id === "means"
+                ? t("Sous le chrono", "Below timer")
+                : center.some((w) => preview(w.id) && w.id !== drag.id)
+                  ? t("Échanger les aperçus", "Swap previews")
+                  : t("Au-dessus du chrono", "Above timer")
+              : (target.lane === "left"
+                  ? t("Gauche", "Left")
+                  : t("Droite", "Right")) +
+                " " +
+                target.position}
+          </span>
+        </div>
+      )}
     </>
   );
 }

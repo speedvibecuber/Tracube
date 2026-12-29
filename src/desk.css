@@ -10,9 +10,7 @@
 :root[data-accent="#f4c64e"] {
   --accent: light-dark(#925b00, #f4c64e);
 }
-:is([data-accent="#f4c64e"], [data-accent="#83e6ce"]) [data-studio] {
-  --accent: var(--studio-accent);
-}
+
 header {
   gap: 12px;
 }
@@ -142,7 +140,7 @@ footer .openWidgets {
   background: var(--tint);
 }
 /* When a longer scramble wraps, let the preview yield space to the clock. */
-.desk:has(.above .cube) {
+.desk:has(.above .benchCube) {
   height: calc(100svh - var(--bar) - var(--foot));
 }
 .deskCore,
@@ -206,10 +204,10 @@ footer .openWidgets {
   font-feature-settings: "zero" 1;
   letter-spacing: -0.065em;
 }
-.deskCore:has(.above:empty) .digits span {
+.deskCore:not(:has(.above [data-mini="false"])) .digits span {
   font-size: min(19svh, 13vw, calc(78vw / var(--places, 4)));
 }
-.deskCore:has(.above:empty) {
+.deskCore:not(:has(.above [data-mini="false"])) {
   padding: 6svh 0;
 }
 .app.running .desk .center {
@@ -307,36 +305,139 @@ footer .openWidgets {
 :is(.compactWidgets, aside) .means > div {
   justify-content: space-between;
 }
-.widget .handle {
-  display: flex;
+.widget .handle,
+.widget[data-mini="false"] .fold {
   position: absolute;
-  right: 100%;
-  top: 3px;
-  cursor: grab;
+  top: 4px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  width: 21px;
   opacity: 0;
   color: var(--muted);
-  padding-block: 3px;
+  transition:
+    opacity 0.2s,
+    color 0.2s;
 }
-.widget:hover .handle {
+.widget .handle {
+  right: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.widget[data-mini="false"] .fold {
+  left: 100%;
+}
+.widget[data-mini="true"] .fold {
+  padding: 6px 0;
+  font-size: 1em;
+  font-weight: 480;
+  min-height: 32px;
+  gap: 0.65em;
+  color: var(--muted);
+}
+.widget[data-mini="true"] .fold svg:last-child {
+  width: 1em;
+}
+.widget:is(:hover, :focus-within) :is(.handle, .fold) {
   opacity: 1;
+}
+.widget :is(.fold, .handle):is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.widget[data-moving="true"] {
+  opacity: 0.38;
+}
+.desk:has([data-moving="true"]) {
+  cursor: grabbing;
+  user-select: none;
+}
+.desk:has([data-moving="true"]) * {
+  cursor: grabbing;
 }
 .desk [data-accept="true"] {
   outline: 1px dashed var(--dim);
   outline-offset: -1px;
   border-radius: 10px;
 }
-.desk [data-accept="true"]:hover {
+.desk [data-hover="true"] {
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
   outline-color: var(--accent);
 }
-.desk [data-accept="true"] .widget:hover {
-  box-shadow: 0 -1px var(--accent);
+.placeMarker {
+  pointer-events: none;
+  position: fixed;
+  z-index: 4;
+  background: var(--accent);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+}
+.placeMarker:not([data-lane="center"])::before,
+.placeMarker:not([data-lane="center"])::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  position: absolute;
+  top: -2px;
+  left: -1px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.placeMarker:not([data-lane="center"])::after {
+  right: -1px;
+  left: auto;
+}
+.placeMarker[data-lane="center"] {
+  background: var(--tint);
+  border: 1px solid var(--accent);
+}
+.placeMarker span {
+  position: absolute;
+  white-space: nowrap;
+  font: 540 12px var(--ui);
+  color: var(--accent);
+  background: var(--base);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 6px 9px;
+  box-shadow: 0 6px 20px #0002;
+}
+.netPreview .cubeNet {
+  display: block;
+  width: min(100%, calc(190px * var(--scale)));
+  margin: auto;
+}
+.above .netPreview .cubeNet {
+  width: min(calc(var(--cube-size) * var(--scale) * 1.16), 76vw);
+  min-height: 0;
+  max-height: 100%;
+}
+.above .netPreview {
+  grid-template-rows: minmax(0, 1fr);
+}
+.compactWidgets .benchCube {
+  position: relative;
+}
+.compactWidgets .widget[data-mini="false"] {
+  margin-right: 15px;
+}
+.compactWidgets .fold {
+  opacity: 1 !important;
+}
+@media (hover: none) {
+  .widget[data-mini="false"] .fold {
+    opacity: 0.75;
+    width: 25px;
+    height: 32px;
+  }
 }
 .widget .lucide {
   width: 1.25em;
   height: 1.25em;
 }
-.panelTitle,
-.quickPlay button {
+.panelTitle {
   font-size: 1em;
   font-weight: 490;
   padding: 0.53em 0;
@@ -353,21 +454,8 @@ footer .openWidgets {
   color: var(--muted);
   margin-left: auto;
 }
-.panelTitle:hover,
-.quickPlay button:hover {
+.panelTitle:hover {
   color: var(--accent);
-}
-.quickPlay {
-  display: grid;
-  gap: 0.45em;
-}
-.quickPlay button svg {
-  color: var(--accent);
-  width: 1.36em;
-  height: 1.36em;
-}
-.quickPlay button + button svg {
-  color: light-dark(#207f80, #7ecec5);
 }
 .widget small {
   display: block;
@@ -552,7 +640,7 @@ button.recentRow:hover span {
     font-size: clamp(15px, 4.35vw, 21px);
   }
   .home.desk .digits span,
-  .deskCore:has(.above:empty) .digits span {
+  .deskCore:not(:has(.above [data-mini="false"])) .digits span {
     font-size: min(12svh, 20vw, calc(135vw / var(--places, 4)));
   }
   .desk .widget .means {
@@ -665,7 +753,7 @@ button.recentRow:hover span {
   .desk .widget .means {
     font-size: 12px;
   }
-  .deskCore:has(.above:empty) {
+  .deskCore:not(:has(.above [data-mini="false"])) {
     padding: 0;
   }
   .app[data-page="timer"] nav a {

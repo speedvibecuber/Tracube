@@ -1,4 +1,26 @@
-# Tracube · Revue des trois propositions
+# Tracube · Revue d’usage
+
+## Le regard de Noé sur la nouvelle version
+
+Noé est un utilisateur fictif qui alterne le chrono clavier et le GAN i4. Il connaît les raccourcis et se méfie des interfaces qu’il croit générées par IA. Les notes ci-dessous simulent son parcours. Elles mesurent la gêne pressentie sur cinq et ne permettent pas de déterminer qui a conçu le site.
+
+> Je lance une série avant de travailler les F2L. Je veux retrouver le mélange, masquer les distractions et retrouver mon écran demain sans le remonter. Quand une appli remplit tous les coins avec des cartes vides, des étincelles et trois fois le même bouton, je doute que son auteur ait fait une série avec.
+
+| Gêne | Observation simulée | Réponse dans l’interface |
+| --- | --- | --- |
+| 5/5 | « La colonne s’allume, mais je ne sais pas de quel côté de la courbe je vais tomber. » | Un trait montre l’insertion entre deux widgets. Le libellé indique le nom, la colonne et le rang. Échap annule. Les flèches permettent le même placement au clavier. |
+| 4/5 | « Pour dégager l’écran, je dois décocher le cube puis fouiller dans les réglages pour le revoir. » | Le signe moins replie le widget sur place. Un clic sur le nom le rétablit. Les dispositions Simple et Complet mémorisent leurs états séparément. |
+| 4/5 | « À la moitié du mélange, je veux vérifier le dos du cube sans changer son orientation. » | Le patron 2D et le cube suivent le même coup. On peut les afficher ensemble ou mettre le patron au centre. |
+| 3/5 | « Pourquoi me proposer un défi et un entraînement au-dessus des records ? » | Session libre regroupe les modes. Infinite F2L reste aussi dans Entraînement. |
+| 3/5 | « Deux cartes identiques me félicitent presque de n’avoir rien fait. Les tirets ne sont pas des statistiques. » | Progression présente un seul point de départ. Le tableau des records se complète au fil des temps. Les simulations restent dans l’historique. |
+| 3/5 | « Les cartes, les étoiles et les gros boutons jaunes ressemblent à un thème préfabriqué. » | Le dessin du propriétaire identifie le site. Les actions secondaires sont en retrait. Des séparateurs discrets structurent la bibliothèque et les relevés. |
+| 3/5 | « Je veux voir mon nouveau fond pendant que je le règle, et oublier le décor dès le départ. » | Le tiroir à droite laisse le chrono visible. L’intensité se règle en direct. Les mouvements du décor se suspendent dès la préparation et la vue s’assombrit pendant la résolution. |
+
+Les contrôles automatisés vérifient les interactions, le rendu et la persistance. Le ressenti et la fatigue visuelle sur une longue séance restent à confirmer par un utilisateur réel.
+
+---
+
+## Historique des trois propositions
 
 ## Le regard de Noé
 

@@ -192,9 +192,8 @@ header {
 }
 .mark {
   width: 1.09em;
-  aspect-ratio: 42/46;
-  background: var(--accent);
-  mask: url("/cube.svg") center/contain no-repeat;
+  aspect-ratio: 1;
+  background: url("/mascotte.svg") center/contain no-repeat;
 }
 .tools {
   margin-left: auto;
@@ -638,18 +637,6 @@ select {
 .watch svg:first-child {
   width: 25px;
   height: 25px;
-}
-.watch svg:not(:first-child) {
-  position: absolute;
-  fill: currentColor;
-  right: -5px;
-  top: -2px;
-  width: 11px;
-}
-.watch svg:last-child {
-  left: -8px;
-  top: 31px;
-  width: 8px;
 }
 dialog {
   background: var(--base);

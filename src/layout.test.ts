@@ -40,3 +40,25 @@ describe("timer widgets", () => {
     expect(layout("full", JSON.parse(JSON.stringify(items)))).toEqual(items);
   });
 });
+it("swaps 2D and 3D previews, protecting pinned panels", () => {
+  const widgets = layout("full");
+  const swapped = move(widgets, "net", "center");
+  expect(swapped.find((w) => w.id === "cube")?.lane).toBe("right");
+  expect(swapped.find((w) => w.id === "net")?.lane).toBe("center");
+  expect(layout("full", swapped)).toEqual(swapped);
+  widgets.find((w) => w.id === "cube")!.pinned = true;
+  expect(move(widgets, "net", "center")).toBe(widgets);
+});
+it("restores a minimized widget in its lane and migrates an older layout", () => {
+  const saved = layout("full");
+  saved[0].minimized = true;
+  const restored = layout(
+    "full",
+    saved.filter((w) => w.id !== "net"),
+  );
+  expect(restored[0].minimized).toBe(true);
+  expect(restored.find((w) => w.id === "net")).toMatchObject({
+    lane: "right",
+    minimized: true,
+  });
+});

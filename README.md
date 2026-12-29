@@ -8,22 +8,28 @@ Chronomètre 3×3 et atelier CFOP pour Chrome sur ordinateur. L’application fo
 
 ## Chrono et widgets
 
-Le chrono s’ouvre sur un fond uni anthracite avec l’accent Miel. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Uni** et **Accent → Miel**.
+Le chrono s’ouvre sur le fond anthracite **Relief** avec l’accent Miel. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Relief** et **Accent → Miel**.
 
 - Cliquer sur un coup du mélange pour voir la position correspondante. Cliquer à nouveau ou choisir **Fin** pour revenir au mélange complet. Faire glisser le cube pour le tourner et double-cliquer pour le recentrer. Le modèle **Speed** est sélectionné par défaut. **Widgets → Modèle du cube** permet de revenir au modèle **Classique** sur tous les écrans.
 - Maintenir la touche configurée ou les chiffres, puis relâcher au vert. Pendant la résolution, le chrono se recentre et les commandes s’effacent. Appuyer à nouveau pour arrêter. Un nouveau record déclenche une onde si les animations sont actives.
-- Ouvrir **Widgets** en bas à droite. Les dispositions **Simple** et **Complet** sont indépendantes. La première conserve les moyennes sous le temps. La seconde affiche aussi le cube, les derniers temps, les accès rapides, les statistiques et la tendance. Le septième widget, **Phases GAN**, affiche le découpage du dernier 3×3 connecté exploitable.
+- Ouvrir **Widgets** en bas à droite. Les dispositions **Simple** et **Complet** sont indépendantes. La première conserve les moyennes sous le temps. La seconde affiche aussi le cube, les derniers temps, l’aperçu 2D réduit, les statistiques et la tendance. Le septième widget, **Phases GAN**, affiche le découpage du dernier 3×3 connecté exploitable.
+- Réduire un widget avec **−** au survol ou dans **Widgets**. Cliquer sur son nom pour le développer. Sa place et sa taille sont conservées. Décocher un widget le masque entièrement.
+- Le patron **Aperçu 2D** affiche les six faces du mélange. Il évolue coup par coup avec le cube 3D. Placer un aperçu au centre échange les deux vues si l’autre y est déjà. Détacher d’abord une vue épinglée pour la déplacer.
 - Cocher les widgets à afficher. Choisir la colonne, utiliser les flèches pour changer l’ordre et le curseur pour modifier la taille de 75 à 125 %. L’épingle bloque les modifications directes. La flèche circulaire réinitialise la disposition active. Ces choix restent dans le navigateur.
-- Sur ordinateur, survoler un widget et faire glisser sa poignée dans la colonne souhaitée. Le centre accueille le cube au-dessus du chrono et les moyennes en dessous. Sur petit écran, retrouver les colonnes latérales dans **Panneaux** à côté de **Widgets**.
+- Sur ordinateur, survoler un widget et faire glisser sa poignée dans la colonne souhaitée. Le trait d’accent indique le point de dépôt, avec la colonne et le rang. Relâcher pour valider ou appuyer sur Échap pour annuler. Le centre accueille le cube au-dessus du chrono et les moyennes en dessous. Sur petit écran, retrouver les colonnes latérales dans **Panneaux** à côté de **Widgets**.
 - Ouvrir **Historique** en bas à gauche pour retrouver les essais et la saisie manuelle. Les tableaux du chrono concernent la série manuelle. La courbe apparaît après deux temps valides. Cliquer sur un temps pour consulter ses détails ou sur la courbe pour ouvrir **Progression**.
 
 Le menu **Session libre** propose un mélange commun à tous les utilisateurs chaque jour UTC et un accès à **Infinite F2L**. Le profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
 
-### Décors en option
+### Personnalisation
+
+Le tiroir **Réglages** permet de choisir indépendamment la police du site et celle du chrono, parmi Inter, Space Grotesk et JetBrains Mono. Le disque à côté de la liste des accents ouvre le sélecteur de couleur. Tracube adapte la luminosité des couleurs personnalisées pour conserver un contraste lisible. L’aide au démarrage peut être masquée.
+
+Dans **Décor → Fichier local**, choisir une image fixe (JPG, PNG, WebP ou AVIF) ou une vidéo (MP4 ou WebM compatible avec le navigateur). Le fichier reste en local dans IndexedDB et ne figure pas dans l’export JSON. Le bouton de corbeille du tiroir retire le fichier. Les vidéos sont muettes. Le réglage **Intensité** module la visibilité du fond.
 
 **Réglages → Décor** permet aussi de sélectionner Brume, Soie, Sillage, Quartz, Lagune ou Braise. Les décors suivent les préférences de mouvement du système par défaut et se mettent en pause pendant une résolution. La vidéo Sillage reste accessible depuis les réglages.
 
-Essayer [Uni](https://speedvibecuber.github.io/Tracube/?style=plain), [Brume](https://speedvibecuber.github.io/Tracube/?style=mist), [Quartz](https://speedvibecuber.github.io/Tracube/?style=quartz), [Lagune](https://speedvibecuber.github.io/Tracube/?style=lagune) ou [Braise](https://speedvibecuber.github.io/Tracube/?style=braise) sans changer le décor mémorisé. Le script local `node scripts/lights.mjs` produit les trois dernières textures avec ImageMagick.
+Essayer [Relief](https://speedvibecuber.github.io/Tracube/?style=relief), [Uni](https://speedvibecuber.github.io/Tracube/?style=plain), [Brume](https://speedvibecuber.github.io/Tracube/?style=mist), [Quartz](https://speedvibecuber.github.io/Tracube/?style=quartz), [Lagune](https://speedvibecuber.github.io/Tracube/?style=lagune) ou [Braise](https://speedvibecuber.github.io/Tracube/?style=braise) sans changer le décor mémorisé. Le script local `node scripts/lights.mjs` produit les trois dernières textures avec ImageMagick.
 
 ## Démarrer
 

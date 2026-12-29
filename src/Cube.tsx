@@ -255,3 +255,47 @@ export function Cube({
     </svg>
   );
 }
+
+// Face order in the engine is URFDLB. On a flat net, U and D touch F
+// and B unfolds to the right of R. All 54 indices keep their orientation.
+const netOffsets = [
+  [1, 0],
+  [2, 1],
+  [1, 1],
+  [1, 2],
+  [0, 1],
+  [3, 1],
+];
+export function CubeNet({ state, label }: { state: string; label: string }) {
+  const palette = useContext(CubeModel) === "speed" ? speedColors : colors;
+  return (
+    <svg
+      className="cubeNet"
+      viewBox="0 0 12.6 9.4"
+      role="img"
+      aria-label={label}
+    >
+      {netOffsets.map(([x, y], face) => (
+        <g
+          key={face}
+          data-face={faces[face]}
+          transform={`translate(${3.2 * x} ${3.2 * y})`}
+        >
+          {Array.from({ length: 9 }, (_, i) => (
+            <rect
+              key={i}
+              x={(i % 3) + 0.045}
+              y={Math.floor(i / 3) + 0.045}
+              width=".91"
+              height=".91"
+              rx=".115"
+              fill={palette[faces.indexOf(state[9 * face + i])]}
+              stroke="#0003"
+              strokeWidth=".025"
+            />
+          ))}
+        </g>
+      ))}
+    </svg>
+  );
+}

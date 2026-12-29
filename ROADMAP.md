@@ -62,9 +62,12 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Adopter le fond uni anthracite, l’accent Miel, le cube au-dessus du chrono et les colonnes latérales. Conserver les préférences existantes.
 - [x] Rendre le modèle Speed interactif dans le chrono, la bibliothèque, les exercices et les replays. Conserver le modèle Classique et l’angle de calibrage du GAN.
 
+- [x] Intégrer la mascotte dessinée, le décor animé Relief, les fonds locaux, les polices et les accents personnalisés. [Revue simulée de l’interface](REVUE-INTERFACE.md).
+- [x] Placer le mélange du jour et Infinite F2L dans Session libre. Ajouter le patron à 54 facettes, la réduction des widgets et le repère d’insertion au glisser-déposer.
+
 ### Recette logicielle
 
-87 tests Vitest et 40 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+90 tests Vitest et 42 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 

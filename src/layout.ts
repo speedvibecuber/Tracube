@@ -1,5 +1,5 @@
 export type Panel =
-  "cube" | "means" | "recent" | "shortcuts" | "stats" | "trend" | "splits";
+  "cube" | "means" | "recent" | "net" | "stats" | "trend" | "splits";
 export type Lane = "left" | "center" | "right";
 export type Widget = {
   id: Panel;
@@ -7,6 +7,7 @@ export type Widget = {
   visible: boolean;
   size: number;
   pinned: boolean;
+  minimized: boolean;
 };
 export type Preset = "simple" | "full";
 export type Layouts = Record<Preset, Widget[]> & { current: Preset };
@@ -14,17 +15,26 @@ const defaults: [Panel, Lane][] = [
   ["cube", "center"],
   ["means", "center"],
   ["recent", "left"],
-  ["shortcuts", "right"],
+  ["net", "right"],
   ["stats", "right"],
   ["trend", "right"],
   ["splits", "left"],
 ];
 
-export function canPlace(id: Panel, lane: Lane) {
+export function preview(id: Panel) {
+  return id === "cube" || id === "net";
+}
+export function canPlace(id: Panel, lane: Lane, items: Widget[] = []) {
   return (
     lane === "left" ||
     lane === "right" ||
-    (lane === "center" && (id === "cube" || id === "means"))
+    (lane === "center" &&
+      (id === "means" ||
+        (preview(id) &&
+          !items.some(
+            (w) =>
+              w.lane === "center" && preview(w.id) && w.id !== id && w.pinned,
+          ))))
   );
 }
 
@@ -34,7 +44,7 @@ export function layout(mode: Preset, saved?: Widget[]): Widget[] {
     const n = order.findIndex((w) => w?.id === id);
     return n === -1 ? order.length : n;
   };
-  return defaults
+  const result = defaults
     .map(([id, lane]) => {
       const item = order[index(id)];
       return {
@@ -50,10 +60,15 @@ export function layout(mode: Preset, saved?: Widget[]): Widget[] {
             : mode === "simple"
               ? id === "means"
               : id !== "splits",
+        minimized:
+          typeof item?.minimized === "boolean" ? item.minimized : id === "net",
         pinned: item?.pinned === true,
       };
     })
     .sort((a, b) => index(a.id) - index(b.id));
+  const centered = result.filter((w) => preview(w.id) && w.lane === "center");
+  if (centered.length > 1) centered[1].lane = "right";
+  return result;
 }
 
 export function readLayouts(): Layouts {
@@ -74,8 +89,21 @@ export function readLayouts(): Layouts {
 // above and below the timer remain reserved for the cube and averages.
 export function move(items: Widget[], id: Panel, lane: Lane, before?: Panel) {
   const item = items.find((w) => w.id === id);
-  if (!item || item.pinned || !canPlace(id, lane) || before === id)
+  if (!item || item.pinned || !canPlace(id, lane, items) || before === id)
     return items;
+  if (lane === "center" && preview(id)) {
+    const other = items.find(
+      (w) => w.id !== id && preview(w.id) && w.lane === "center",
+    );
+    if (other)
+      return items.map((w) =>
+        w === item
+          ? { ...other, lane: item.lane }
+          : w === other
+            ? { ...item, lane }
+            : w,
+      );
+  }
   const next = items.filter((w) => w !== item);
   const target = next.findIndex((w) => w.id === before && w.lane === lane);
   next.splice(target === -1 ? next.length : target, 0, { ...item, lane });
