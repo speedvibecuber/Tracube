@@ -133,7 +133,8 @@ export function measureGan(moves: Move[]): {
 // Also project older GAN history on read, without rewriting the stored
 // attempt, its raw events or its penalties.
 export function timedAttempt(a: Attempt): Attempt {
-  if (a.source !== "gan" || !a.moves.length) return a;
+  if (a.source !== "gan" || a.flow?.timed === false || !a.moves.length)
+    return a;
   const measured = measureGan(a.moves);
   return measured.clock === a.clock && measured.ms === a.ms
     ? a

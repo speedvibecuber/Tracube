@@ -1,3 +1,4 @@
+import { Infinite, type PairResult } from "./infinite";
 import { atFocus } from "./cfop";
 import { timedAttempt, compareClocks, type MeasuredClock } from "./timing";
 import { findCase, oriented, type Task } from "./catalog";
@@ -33,6 +34,7 @@ export type Attempt = {
   variant?: Task["variant"];
   personal?: Task["personal"];
   custom?: Task["custom"];
+  flow?: PairResult;
   section?: Task["section"];
   initial: string;
   moves: Move[];
@@ -83,6 +85,7 @@ export class Drill {
   sensorFaces?: string;
   calibration?: Calibration;
   route: string[];
+  flow?: Infinite;
   plan?: RoutePlan;
   feedback?: "face" | "direction";
   private mistakes = 0;
@@ -103,6 +106,7 @@ export class Drill {
     public task: Task = findCase(),
   ) {
     this.route = task.scramble.slice();
+    if (task.flow) this.flow = new Infinite(task.flow, task.seed);
   }
 
   get offSequence() {
@@ -212,7 +216,7 @@ export class Drill {
       this.skipCalibration(now);
       if (this.moves.length && !this.result) return this.restart(now);
     } else if (!this.result) {
-      if (this.movedWhilePaused) this.repeat(now);
+      if (this.movedWhilePaused && !this.flow) this.repeat(now);
       else if (this.readyAt !== undefined) this.readyAt = now;
     }
   }
@@ -317,6 +321,16 @@ export class Drill {
       this.movedWhilePaused = true;
       return;
     }
+    if (this.flow) {
+      const result = this.flow.feed(event, this.source, this.sensorFaces);
+      if (
+        result?.flow?.timed &&
+        this.source === "gan" &&
+        result.moves.some((m) => m.recovered && m.cubeMs == null)
+      )
+        this.pendingTimes.push(result);
+      return result;
+    }
     if (this.result) return;
     if (this.readyAt === undefined) {
       this.guide(event);
@@ -340,7 +354,7 @@ export class Drill {
   }
   interrupt(reason: "lost" | "disconnect" | "cancel") {
     this.synced = false;
-    if (this.calibration || this.paused) return;
+    if (this.flow || this.calibration || this.paused) return;
     if (!this.result && (this.readyAt !== undefined || this.state !== solved))
       return this.finish(reason);
   }
@@ -390,6 +404,12 @@ export class Drill {
     this.assisted = false;
     this.preparation = [];
     this.preparedFrom = this.state;
+    this.flow = task.flow ? new Infinite(task.flow, task.seed) : undefined;
+    if (this.flow) {
+      this.readyAt = undefined;
+      this.route = [];
+      return;
+    }
     this.readyAt = this.state === task.target ? now : undefined;
     this.route = this.readyAt === undefined ? task.scramble.slice() : [];
     if (this.readyAt === undefined && this.state !== solved) {

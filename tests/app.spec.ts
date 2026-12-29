@@ -1387,3 +1387,114 @@ test("the library restores overdue GAN reviews and skips assisted attempts", asy
     "1 / 1 réussis · Révision maintenant",
   );
 });
+
+test("Infinite F2L regenerates, pauses, reviews and persists without mixing with PLL", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./#training");
+  await click(p, "Infinite F2L");
+  await click(p, "Simulateur");
+  await click(p, "Options F2L");
+  await p.getByLabel("Emplacements").selectOption("ru");
+  await p.getByLabel("Régénération différée").check();
+  await p.getByLabel("Défi").selectOption("60");
+  await p
+    .getByRole("dialog")
+    .getByRole("button", { name: "Nouvelle série" })
+    .click();
+  await expect(p.locator(".flowSlots span")).toHaveCount(2);
+  for (let i = 1; i <= 3; i++) {
+    await click(p, "Indice");
+    const hint = (await p.locator(".pairHint").innerText()).split(" ");
+    expect(hint.every((m) => /^[RU]['2]?$/.test(m))).toBe(true);
+    await turns(p, hint);
+    await expect(p.locator(".flowCount b")).toHaveText(String(i));
+    await expect(p.locator(".flowSlots [data-held=true]")).toHaveCount(1);
+  }
+  await click(p, "Pause");
+  await p.keyboard.press("KeyF");
+  await click(p, "Reprendre");
+  await expect(p.getByTitle("Historique")).toContainText("3 temps");
+  await p.getByTitle("Historique").click();
+  await p.getByLabel("Trier par").selectOption("moves");
+  await p.locator(".pairReview button").last().click();
+  await expect(p.locator(".replay")).toBeVisible();
+  await click(p, "Reprendre cette position");
+  await expect(p.locator(".flowCount b")).toHaveText("0");
+  await p.reload();
+  await click(p, "Infinite F2L");
+  await click(p, "Simulateur");
+  await expect(p.locator(".flowSlots span")).toHaveCount(2);
+  await expect(p.getByTitle("Historique")).toContainText("3 temps");
+  await p.getByLabel("Exercice").selectOption("PLL T");
+  await expect(p.locator(".guided")).toHaveText(setup.join(" "));
+});
+
+test("GAN drives the virtual cube while snapshots and switching keep the physical facelets", async ({
+  page: p,
+}) => {
+  const send = await pairedCube(p);
+  await expect(p.locator(".guided")).toBeVisible();
+  await p.getByLabel("Exercice").selectOption("Infinite F2L");
+  await click(p, "Indice");
+  const seq = (await p.locator(".pairHint").innerText()).split(" ");
+  const moves = seq.flatMap((m) => (m.endsWith("2") ? [m[0], m[0]] : [m]));
+  await send([...moves, apply(moves)]);
+  await expect(p.locator(".flowCount b")).toHaveText("1");
+  await click(p, "Pause");
+  await send([...inverse(moves), solved]);
+  await click(p, "Reprendre");
+  await p.getByLabel("Exercice").selectOption("PLL T");
+  await expect(p.locator(".guided")).toHaveText(setup.join(" "));
+  await expect(p.getByTitle("GAN", { exact: true })).toBeVisible();
+});
+
+test("three opt-in designs scrub the same daily scramble and keep Brume as default", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const states = new Set<string>();
+  for (const style of ["quartz", "lagune", "braise"]) {
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.goto("./?style=" + style);
+    await click(p, "Mélange du jour");
+    const track = p.locator(".moveTrack button");
+    await expect(track).toHaveCount(20);
+    states.add((await track.allTextContents()).join(" "));
+    const stickers = () => p.locator(".benchCube .cube").innerHTML();
+    const end = await stickers();
+    await track.nth(6).click();
+    expect(await stickers()).not.toBe(end);
+    await click(p, "7 / 20 · Fin");
+    expect(await stickers()).toEqual(end);
+    await p.setViewportSize({ width: 390, height: 844 });
+    expect(await p.evaluate(() => document.body.scrollWidth)).toBe(390);
+  }
+  expect(states.size).toBe(1);
+  await p.goto("./");
+  await expect(p.locator(".mist")).toBeVisible();
+});
+test("piece tracking gives immediate colour feedback and a reversible replay for corners and edges", async ({
+  page: p,
+}) => {
+  await p.goto("./#training");
+  await click(p, "Repérage");
+  const dialog = p.getByRole("dialog");
+  await p.keyboard.press("ArrowRight");
+  await expect(dialog.getByRole("status")).toContainText(/Correct|Réponse/);
+  await p.keyboard.press("Space");
+  await expect(dialog.getByRole("status")).toHaveCount(0);
+  for (const name of ["Arête", "Coin"]) {
+    await click(p, name);
+    await dialog.getByLabel("Longueur").selectOption("1");
+    const dot = dialog.locator("[data-mark=dot]");
+    const from = await dot.getAttribute("title");
+    await dot.click();
+    await expect(dot).not.toHaveAttribute("title", from!);
+    await dialog.getByRole("slider").press("Home");
+    await expect(dot).toHaveAttribute("title", from!);
+  }
+  await p.keyboard.press("Escape");
+  await expect(p.getByLabel("Exercice")).toHaveValue("PLL T");
+});

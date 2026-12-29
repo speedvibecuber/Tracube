@@ -20,7 +20,11 @@ export function timingIssue(a: Attempt) {
 }
 export function eligible(a: Attempt) {
   return (
-    a.source !== "sim" && a.status === "ok" && !a.assisted && !timingIssue(a)
+    !a.flow &&
+    a.source !== "sim" &&
+    a.status === "ok" &&
+    !a.assisted &&
+    !timingIssue(a)
   );
 }
 // Newest first, within one discipline. Mo3 keeps every attempt. Trim 5% per tail for larger windows.
@@ -54,7 +58,9 @@ export function csv(rows: Attempt[]) {
     [
       new Date(a.date).toISOString(),
       a.source,
-      a.section?.name ?? a.custom?.name ?? a.caseId ?? "3×3",
+      a.flow
+        ? "Infinite F2L " + a.flow.slots.join("+")
+        : (a.section?.name ?? a.custom?.name ?? a.caseId ?? "3×3"),
       a.personal?.name ?? a.variant ?? "",
       a.status,
       a.clock,

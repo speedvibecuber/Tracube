@@ -1,3 +1,11 @@
+import { Vision } from "./Vision";
+import { ScanEye } from "lucide-react";
+import { Lights, styles, audition, Benches } from "./Studio";
+import { dailyScramble } from "./cube";
+import { CalendarDays } from "lucide-react";
+import { caseLabel, infiniteId, standard, infiniteTask } from "./infinite";
+import { FlowOptions, InfinitePanel, FlowReview } from "./InfinitePanel";
+import { Infinity as Loop } from "lucide-react";
 import { Stats, ExportCsv } from "./Stats";
 import { sameSeries } from "./cfop";
 import { FocusLabel } from "./Focus";
@@ -84,6 +92,7 @@ import "./style.css";
 import "./silk.css";
 import { Mist } from "./Mist";
 import "./mist.css";
+import "./studio.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -97,6 +106,7 @@ const defaults = {
   accent: "#83e6ce",
   sky: "mist",
   sceneryVersion: 2,
+  infinite: standard,
   nickname: "",
   waves: true,
   motion: "system",
@@ -109,6 +119,8 @@ const base = import.meta.env.BASE_URL;
 const routes = ["timer", "training", "library", "progress"];
 const route = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
 type Modal =
+  | "vision"
+  | "flow"
   | "connect"
   | "settings"
   | "cube"
@@ -201,6 +213,7 @@ function App() {
           ? "on"
           : defaults.motion;
     const sky =
+      styles.includes(saved.sky) ||
       saved.sky === "sillage" ||
       (saved.sceneryVersion === 2 && saved.sky === "silk")
         ? saved.sky
@@ -214,6 +227,11 @@ function App() {
     return { ...defaults, ...saved, sky, accent, motion, sceneryVersion: 2 };
   });
   const { lang, theme, accent, delay, key, strict, auf } = prefs;
+  const [previewStyle, previewDesign] = useState(
+    styles.includes(audition) ? audition : "",
+  );
+  const sky = previewStyle || prefs.sky;
+  const studio = styles.includes(sky);
   const reduced = useSyncExternalStore(
     subscribeMotion,
     () => reducedMotion.matches,
@@ -221,6 +239,12 @@ function App() {
   const motion =
     prefs.motion === "on" || (prefs.motion === "system" && !reduced);
   function change(p: Partial<typeof defaults>) {
+    if (p.sky && previewStyle) {
+      const url = new URL(location.href);
+      url.searchParams.delete("style");
+      window.history.replaceState(null, "", url);
+      previewDesign("");
+    }
     const next = { ...prefs, ...p };
     localStorage.setItem("tracube.options", JSON.stringify(next));
     setPrefs(next);
@@ -229,7 +253,8 @@ function App() {
   const [page, navigate] = useState(route);
   const [modal, open] = useState<Modal>(null),
     [selected, select] = useState<Attempt>();
-  const [mix, shuffle] = useState(scramble),
+  const [step, seekMix] = useState<number>();
+  const [mix, shuffle] = useState(() => scramble()),
     [last, show] = useState<Attempt>();
   const [copied, copy] = useState(false),
     [camera, reset] = useState(0);
@@ -245,9 +270,15 @@ function App() {
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
-  const [selection, setSelection] = useState<Task>(() => findCase());
+  const [selection, setSelection] = useState<Task>(() =>
+    page === 1 && new URLSearchParams(location.search).get("atelier") === "f2l"
+      ? infiniteTask(prefs.infinite)
+      : findCase(),
+  );
   const study =
-    selection.id === freeId || selection.section ? findCase() : selection;
+    selection.id === freeId || selection.flow || selection.section
+      ? findCase()
+      : selection;
   const personal = useLiveQuery(() => variants.toArray());
   const cases = useLiveQuery(() => customCases.toArray());
   const groups = useLiveQuery(() => studyGroups.toArray());
@@ -404,6 +435,7 @@ function App() {
   const running = phase === "run",
     active = phase !== "idle";
   const solving = trained && !!d?.moves.length && !d.result && !d.paused;
+  useLayoutEffect(() => seekMix(undefined), [mix, active, page, sky]);
   const [showHint, hint] = useState(false);
   useEffect(() => {
     if (!d?.synced || !trained || d.readyAt === undefined) hint(false);
@@ -452,7 +484,18 @@ function App() {
       "Cube disconnected. Reconnect to resume.",
     ),
   };
+  function daily() {
+    shuffle(dailyScramble());
+    open(null);
+    notify(
+      t("Mélange du jour", "Daily scramble") +
+        " · " +
+        new Date().toISOString().slice(0, 10),
+    );
+  }
   const titles = {
+    vision: t("Repérage", "Piece tracking"),
+    flow: infiniteId,
     connect: t("Connexion au cube", "Cube connection"),
     settings: t("Réglages", "Settings"),
     cube: t("Cube 3D", "3D cube"),
@@ -469,10 +512,27 @@ function App() {
     navigate(n);
   }
   const task = d?.task ?? choice;
+  const [pauseFlow, setPauseFlow] = useState(false);
+  const flow = d?.flow;
+  const flowPaused = !!modal || pauseFlow || !trained;
+  useLayoutEffect(() => {
+    flow?.pause(flowPaused, performance.now());
+  }, [flow, flowPaused]);
+  function chooseInfinite() {
+    changeCase(infiniteTask(prefs.infinite));
+    go(1);
+  }
+  const visionButton = (
+    <button onClick={() => open("vision")}>
+      <ScanEye />
+      {titles.vision}
+    </button>
+  );
   const activeGroup = groups?.find(
     (group) => group.id === groupId && group.ids.includes(task.id),
   );
   function simulation(item = choice) {
+    setPauseFlow(false);
     setSelection(item);
     device.simulate(strict, auf, item);
     go(1);
@@ -488,6 +548,7 @@ function App() {
     go(1);
   }
   function changeCase(item: Task, group?: string) {
+    setPauseFlow(false);
     chooseGroup(group);
     setSelection(item);
     if (item.family === freeId) shuffle(item.scramble);
@@ -524,9 +585,11 @@ function App() {
         value={task.id}
         onChange={(e) => {
           changeCase(
-            e.target.value === freeId
-              ? freeTask(mix)
-              : inMode(tasks.find((c) => c.id === e.target.value) ?? task),
+            e.target.value === infiniteId
+              ? infiniteTask(prefs.infinite)
+              : e.target.value === freeId
+                ? freeTask(mix)
+                : inMode(tasks.find((c) => c.id === e.target.value) ?? task),
             activeGroup?.ids.includes(e.target.value)
               ? activeGroup.id
               : undefined,
@@ -537,6 +600,7 @@ function App() {
         <option value={freeId}>
           {t("3×3 · Session libre", "3×3 · Free session")}
         </option>
+        <option value={infiniteId}>{infiniteId}</option>
         {task.section && <option value={task.id}>{caseName(task)}</option>}
         {task.custom && !tasks.some((c) => c.id === task.id) && (
           <option value={task.id}>{caseName(task)}</option>
@@ -554,13 +618,15 @@ function App() {
     open("detail");
   }
   function repeat() {
+    setPauseFlow(false);
     device.repeat();
     hint(false);
     open(null);
   }
   function practice(a: Attempt) {
-    const item =
-      a.caseId === freeId || a.source === "keyboard" || a.source === "entry"
+    const item = a.flow
+      ? infiniteTask(a.flow, a)
+      : a.caseId === freeId || a.source === "keyboard" || a.source === "entry"
         ? freeTask(a.scramble)
         : a.section
           ? sectionTask(a.scramble, a.section)!
@@ -660,7 +726,7 @@ function App() {
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
   });
-  const preview = trained && d ? d.state : free.target;
+  const preview = trained && d ? (d.flow?.state ?? d.state) : free.target;
   function cube() {
     return (
       <Cube
@@ -701,7 +767,10 @@ function App() {
             </b>
             <small>
               {a.caseId && a.caseId !== defaultId
-                ? (a.section?.name ?? a.custom?.name ?? a.caseId) + " · "
+                ? (a.flow?.slots.join("+") ??
+                    a.section?.name ??
+                    a.custom?.name ??
+                    a.caseId) + " · "
                 : ""}
               {a.variant && variantLabel(a, t) + " · "}
               {a.assisted
@@ -820,7 +889,7 @@ function App() {
       </button>
     </div>
   );
-  const options = (
+  const options = task.flow ? null : (
     <div className="options">
       <label>
         <input
@@ -863,10 +932,12 @@ function App() {
     <>
       <p>
         {caseName(task)} · {task.variant && variantLabel(task, t) + " · "}
-        {t(
-          "Blanc en haut, vert devant. Vous pouvez partir d’un cube déjà mélangé.",
-          "White up, green front. You can start with a scrambled cube.",
-        )}
+        {task.flow
+          ? t("Blanc en haut, vert devant.", "White up, green front.")
+          : t(
+              "Blanc en haut, vert devant. Vous pouvez partir d’un cube déjà mélangé.",
+              "White up, green front. You can start with a scrambled cube.",
+            )}
       </p>
       {!d && !device.connecting && task.family !== freeId && options}
       {!reading && choices}
@@ -997,6 +1068,7 @@ function App() {
     <div
       className={"app " + (running ? "running" : solving ? "solving" : "")}
       data-page={routes[page]}
+      data-studio={studio ? sky : undefined}
       onClick={(e) => {
         if (
           e.detail &&
@@ -1008,7 +1080,9 @@ function App() {
       }}
     >
       {prefs.waves &&
-        (prefs.sky === "sillage" ? (
+        (studio ? (
+          <Lights paused={!motion || active || solving || !!modal} />
+        ) : prefs.sky === "sillage" ? (
           <Waves paused={!motion || active || solving} />
         ) : prefs.sky === "silk" ? (
           <Silk paused={!motion || active || solving || !!modal} />
@@ -1131,9 +1205,47 @@ function App() {
               </div>
             </div>{" "}
             <div className="sequence">
-              <span>{mix.join(" ")}</span>
+              {studio ? (
+                <span className="moveTrack">
+                  {mix.map((m, i) => (
+                    <button
+                      key={i}
+                      title={t("Voir le coup ", "View move ") + (i + 1)}
+                      aria-pressed={i + 1 === step}
+                      data-future={step !== undefined && i + 1 > step}
+                      onClick={() =>
+                        seekMix(
+                          step === i + 1 || i + 1 === mix.length
+                            ? undefined
+                            : i + 1,
+                        )
+                      }
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </span>
+              ) : (
+                <span>{mix.join(" ")}</span>
+              )}
             </div>
           </div>
+          {studio && (
+            <Benches
+              manual={manual}
+              step={step}
+              reset={() => seekMix(undefined)}
+              state={
+                step === undefined ? free.target : apply(mix.slice(0, step))
+              }
+              history={() => open("history")}
+              detail={detail}
+              daily={daily}
+              infinite={chooseInfinite}
+              running={running}
+              t={t}
+            />
+          )}
           <section className={"center " + phase}>
             <div
               className="digits"
@@ -1212,10 +1324,31 @@ function App() {
         <main className="sub trainingStart">
           <h1>{labels[1]}</h1>
           {groupIndicator}
-          {!d && !device.connecting && picker()}
+          {!d && !device.connecting && (
+            <>
+              {picker()}
+              <div className="trainingExtras">
+                {!task.flow && (
+                  <button className="infiniteLink" onClick={chooseInfinite}>
+                    <Loop />
+                    Infinite F2L
+                  </button>
+                )}
+                {visionButton}
+              </div>
+            </>
+          )}
+          {task.flow && (
+            <small className="flowIntro">
+              {t(
+                "Utilisez le GAN comme manette. Les paires se renouvellent sur le cube virtuel, sans mélange physique.",
+                "Use the GAN as a controller. Pairs regenerate on screen, no physical setup needed.",
+              )}
+            </small>
+          )}
           {(task.focus || task.section) && <FocusLabel task={task} t={t} />}
           <article className="start">
-            {!device.help && (
+            {!device.help && !task.flow && (
               <Cube state={task.target} label={caseName(task)} />
             )}
             {connection}
@@ -1229,7 +1362,30 @@ function App() {
           </article>
         </main>
       )}
-      {trained && d?.synced && (
+      {trained && d?.synced && flow && (
+        <InfinitePanel
+          key={flow.session}
+          t={t}
+          flow={flow}
+          sim={d.source === "sim"}
+          move={device.move}
+          picker={picker()}
+          cube={cube()}
+          recenter={recenter}
+          settings={() => open("flow")}
+          history={historyButton}
+          again={repeat}
+          paused={flowPaused}
+          toggle={() => setPauseFlow((v) => !v)}
+          exit={() => {
+            setPauseFlow(false);
+            if (d.source === "gan") go(0);
+            else device.close();
+          }}
+          latest={rows[0]}
+        />
+      )}
+      {trained && d?.synced && !flow && (
         <>
           <main className="practice">
             <div className="exercise">
@@ -1493,12 +1649,32 @@ function App() {
             open(null);
           }}
         >
+          {modal === "vision" && <Vision t={t} />}
+          {modal === "flow" && flow && (
+            <FlowOptions
+              config={flow.options}
+              t={t}
+              submit={(infinite) => {
+                change({ infinite });
+                changeCase(infiniteTask(infinite));
+              }}
+            />
+          )}
           {modal === "mode" && (
             <div className="stack">
               <button className="chosen" onClick={() => open(null)}>
                 <Timer />
                 3×3 · {labels[0]}
               </button>
+              <button onClick={daily}>
+                <CalendarDays />
+                {t("Mélange du jour", "Daily scramble")}
+              </button>
+              <button onClick={chooseInfinite}>
+                <Loop />
+                Infinite F2L
+              </button>
+              {visionButton}
               <button onClick={smartScramble}>
                 <Bluetooth />
                 {t("Mélange intelligent", "Smart scramble")}
@@ -1520,7 +1696,15 @@ function App() {
           )}
           {modal === "cube" && (
             <div className="large">
-              {cube()}
+              {step === undefined ? (
+                cube()
+              ) : (
+                <Cube
+                  key={camera}
+                  state={apply(mix.slice(0, step))}
+                  label={titles.cube}
+                />
+              )}
               {recenter}
               <small>
                 <MousePointer2 />
@@ -1619,7 +1803,11 @@ function App() {
                   {t("Tendance", "Trend")}
                 </button>
               )}
-              {history(page === 3 ? all : rows)}
+              {trained && flow && rows.length ? (
+                <FlowReview rows={rows} t={t} detail={detail} />
+              ) : (
+                history(page === 3 ? all : rows)
+              )}
               {page === 0 && (
                 <button className="border" onClick={() => open("entry")}>
                   <Plus />
@@ -1677,25 +1865,42 @@ function App() {
                   {sources[selected.source]} · {statuses[selected.status]}
                 </span>
               </div>
-              <p className="alg">{selected.scramble.join(" ")}</p>
+              {selected.flow ? (
+                <p className="alg">
+                  {caseLabel(selected)} ·{" "}
+                  {selected.moves.map((m) => m.move).join(" ")}
+                </p>
+              ) : (
+                <p className="alg">{selected.scramble.join(" ")}</p>
+              )}
               {selected.moves.length > 0 && (
                 <>
                   <Replay attempt={selected} t={t} run={trainSection} />
                   <small>
-                    {t("Réaction estimée", "Estimated reaction")}{" "}
-                    {selected.reaction === undefined ||
-                    selected.moves[0].recovered
-                      ? "—"
-                      : format(selected.reaction) + " s"}{" "}
+                    {selected.flow ? (
+                      t("Cube virtuel", "Virtual cube")
+                    ) : (
+                      <>
+                        {t("Réaction estimée", "Estimated reaction")}{" "}
+                        {selected.reaction === undefined ||
+                        selected.moves[0].recovered
+                          ? "—"
+                          : format(selected.reaction) + " s"}
+                      </>
+                    )}{" "}
                     · {selected.moves.length} {t("mouvements", "moves")} ·{" "}
-                    {timingNotice(selected) ??
-                      t("Temps à réception", "Reception time")}
+                    {selected.flow && !selected.flow.timed
+                      ? t("Chrono désactivé", "Timer off")
+                      : (timingNotice(selected) ??
+                        t("Temps à réception", "Reception time"))}
                   </small>
                   <button
                     className="primary"
                     onClick={() => practice(selected)}
                   >
-                    {t("Travailler ce cas", "Practice this case")}
+                    {selected.flow
+                      ? t("Reprendre cette position", "Retry this position")
+                      : t("Travailler ce cas", "Practice this case")}
                   </button>
                 </>
               )}
@@ -1775,9 +1980,12 @@ function App() {
               <label>
                 {t("Décor", "Scenery")}
                 <select
-                  value={prefs.sky}
+                  value={sky}
                   onChange={(e) => change({ sky: e.target.value, waves: true })}
                 >
+                  <option value="quartz">01 · Quartz</option>
+                  <option value="lagune">02 · Lagune</option>
+                  <option value="braise">03 · Braise</option>
                   <option value="mist">{t("Brume", "Mist")}</option>
                   <option value="silk">{t("Soie", "Silk")}</option>
                   <option value="sillage">Sillage</option>

@@ -92,6 +92,20 @@ export class GanSequence {
   private checkFinish() {
     const d = this.drill;
     if (d.paused || d.result || d.calibration) return;
+    if (d.flow) {
+      const flow = d.flow;
+      if (flow.moves.length)
+        this.idle = setTimeout(() => {
+          if (
+            !d.paused &&
+            d.flow === flow &&
+            !this.slots.size &&
+            quarterTurns.some((m) => flow.completes(m))
+          )
+            this.requestState();
+        }, 120);
+      return;
+    }
     if (!d.moves.length) {
       // The final setup turn can go missing, too. Never arm on a guess.
       if (

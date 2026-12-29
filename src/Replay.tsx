@@ -152,7 +152,9 @@ export function Replay({
       {attempt.caseId === "3×3" && (
         <SplitPanel attempt={attempt} t={t} seek={go} run={run} />
       )}
-      {attempt.source === "gan" && <ClockReport attempt={attempt} t={t} />}
+      {attempt.source === "gan" && attempt.flow?.timed !== false && (
+        <ClockReport attempt={attempt} t={t} />
+      )}
     </section>
   );
 }

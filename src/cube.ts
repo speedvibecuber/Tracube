@@ -95,12 +95,18 @@ export function simplify(seq: string[]) {
   }
   return out;
 }
-export function scramble() {
+export function dailyScramble(date = new Date()) {
+  let seed = Number(date.toISOString().slice(0, 10).replaceAll("-", ""));
+  return scramble(
+    () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
+  );
+}
+export function scramble(random = Math.random) {
   const result: string[] = [];
   while (result.length < 20) {
-    const face = Math.floor(Math.random() * 6);
+    const face = Math.floor(random() * 6);
     if (faces.indexOf(result.at(-1)?.[0] ?? "!") % 3 !== face % 3)
-      result.push(token(faces[face], 1 + Math.floor(Math.random() * 3)));
+      result.push(token(faces[face], 1 + Math.floor(random() * 3)));
   }
   return result;
 }

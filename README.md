@@ -16,6 +16,14 @@ Dans **Réglages → Décor**, choisir **Brume**, **Soie** ou **Sillage**. Déco
 
 Ouvrir **Historique** en bas à gauche pour retrouver les essais de la session et accéder à la saisie manuelle. Dès deux résultats valides parmi les 20 derniers temps manuels, une courbe résume la tendance. Le bouton de profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
 
+## Trois propositions à essayer
+
+[Quartz](https://speedvibecuber.github.io/Tracube/?style=quartz) · [Lagune](https://speedvibecuber.github.io/Tracube/?style=lagune) · [Braise](https://speedvibecuber.github.io/Tracube/?style=braise) · [Revue des choix graphiques](REVUE-INTERFACE.md)
+
+Ces liens permettent de comparer trois interfaces sans remplacer la préférence enregistrée. **Réglages → Décor** mémorise le choix. Les touches de couleur par défaut s’accordent avec chaque décor. Les couleurs personnalisées et le réglage de mouvement restent prioritaires. Le script local `node scripts/lights.mjs` produit les trois textures avec ImageMagick. Le navigateur anime chaque texture indépendamment du chrono et suspend le mouvement pendant une résolution.
+
+Dans les trois propositions, cliquer sur un coup du mélange pour voir sa position sur le cube. Cliquer à nouveau ou choisir **Fin** pour revenir au mélange complet. Les tableaux latéraux utilisent les temps 3×3 manuels du navigateur. Sur l’écran du chrono, le menu **Session libre** propose un mélange d’entraînement commun à tous les utilisateurs chaque jour UTC.
+
 ## Démarrer
 
 Avec Node.js 24 et npm, exécuter `npm ci`, puis `npm run dev`. Ouvrir l’URL affichée sous `/tracube/`.
@@ -42,6 +50,24 @@ Pendant l’exécution, le chrono est indicatif. Une fois la cible atteinte, **T
 Sur le chrono, ouvrir **3×3 · Session libre → Mélange intelligent**, puis choisir le GAN ou le simulateur. La cible reste celle du mélange affiché. Le guide fonctionne aussi pour les exercices. Un GAN déjà mélangé peut démarrer dans le repère standard, blanc en haut et vert devant. Pour calibrer les faces, partir du cube résolu.
 
 Le prochain tour apparaît en surbrillance. Une erreur de face ou de sens entraîne une correction immédiate. Après deux erreurs consécutives, le guide s’efface. Il attend 350 ms sans mouvement avec le GAN ou 1,5 seconde en simulation, puis calcule un trajet depuis la position réelle vers la même cible. Le premier calcul peut prendre quelques secondes. Chaque trajet est vérifié sur les 54 facettes. Le calcul est local, fonctionne hors ligne après installation du cache et ne garantit pas la distance minimale.
+
+### Infinite F2L
+
+[Ouvrir Infinite F2L](https://speedvibecuber.github.io/Tracube/?atelier=f2l#training) ou choisir **Entraînement → Infinite F2L**, puis **Simulateur** ou **Connecter un GAN**. Une connexion existante permet de choisir **Infinite F2L** dans le sélecteur d’exercice.
+
+Le cube physique sert de manette. Regarder les couleurs du cube virtuel, blanc en haut, vert devant. À chaque insertion avec la croix jaune alignée, la paire se renouvelle sans mélange à exécuter. L’application continue à suivre séparément les 54 facettes physiques pour les contrôles GAN et le retour aux exercices classiques. En mode normal, le remplacement ne déplace aucune autre paire, y compris les pièces déjà repérées en haut.
+
+- Choisir les quatre emplacements, les trois emplacements sans BL ou **2-gen** pour FR et BR avec R et U. Le générateur 2-gen utilise des séquences R/U qui peuvent réordonner la face U. Un geste sur une autre face marque l’essai comme assisté. Rétablir tout emplacement protégé pour valider.
+- La régénération différée maintient la dernière paire insérée jusqu’à la suivante. Plusieurs paires terminées ensemble comptent chacune, dans un seul essai.
+- Les défis de 1, 3 ou 5 minutes démarrent au premier geste. Le chrono par insertion va du premier au dernier geste du passage. Une pause en cours de passage le rend assisté et écarte sa durée. Les coups du simulateur acceptent les touches U R F D L B et Maj pour inverser.
+- **Indice** montre une solution et marque le passage comme assisté. **Historique** regroupe les passages par cas et emplacement. Les positions sans identifiant du catalogue affichent l’emplacement seul. Trier par fréquence, temps ou coups en quarts de tour (QTM). Cliquer sur un groupe filtre les replays. **Reprendre cette position** démarre une série depuis l’état du passage.
+- **Nouvelle série** remet le compteur à zéro et conserve l’historique. Les insertions virtuelles sont séparées des records et des révisions GAN. La sauvegarde JSON inclut la position virtuelle, les coups et les options de chaque passage.
+
+### Repérage
+
+Dans **Entraînement → Repérage**, retrouver la couleur manquante d’un coin par clic ou avec les flèches gauche et droite. Les modes **Arête** et **Coin** demandent de suivre une pastille après 1 à 7 coups. Cliquer sur sa destination dans le patron du cube. Le curseur permet de revoir chaque déplacement. Le score et le temps moyen vivent pendant l’exercice.
+
+Les références fonctionnelles sont les entraîneurs [Infinite F2L](https://solved.no/trainers/3x3/infinite-f2l), [Guess the Color](https://solved.no/trainers/3x3/guess-the-color) et [Track the Piece](https://solved.no/trainers/3x3/track-the-piece) de Solved. Les modèles et le rendu utilisent les modules locaux de Tracube. La compatibilité matérielle avec le GAN i4 des nouveaux modes reste à vérifier.
 
 ### Croix, X-Cross et F2L
 

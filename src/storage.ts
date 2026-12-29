@@ -1,3 +1,5 @@
+import { validFlow, infiniteId } from "./infinite";
+import { extract } from "./cubies";
 import { allCases, type Personal } from "./catalog";
 import { personalVariant } from "./variants";
 import Dexie, { type Table } from "dexie";
@@ -38,6 +40,15 @@ const finite = (n: unknown) =>
   typeof n === "number" && Number.isFinite(n) && n >= 0;
 function valid(a: Attempt) {
   if (!a || typeof a !== "object" || !Array.isArray(a.scramble)) return false;
+  if (a.flow !== undefined || a.caseId === infiniteId) {
+    if (typeof a.initial !== "string") return false;
+    try {
+      extract(a.initial);
+      if (!validFlow(a)) return false;
+    } catch {
+      return false;
+    }
+  }
   if (a.section !== undefined || String(a.caseId).startsWith("phase:")) {
     const task = a.section && sectionTask(a.scramble, a.section);
     if (

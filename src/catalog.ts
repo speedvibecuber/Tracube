@@ -11,6 +11,8 @@ export type Task = {
     "PLL" | "OLL" | "3×3" | "custom" | "Cross" | "X-Cross" | "F2L" | "phase";
   section?: Section;
   finish?: string;
+  seed?: import("./infinite").Seed;
+  flow?: import("./infinite").InfiniteOptions;
   focus?: Focus;
   custom?: CustomCase;
   variant?: "two-look" | "personal";

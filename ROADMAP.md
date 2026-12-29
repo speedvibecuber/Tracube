@@ -54,9 +54,16 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Générer les trois plans du paysage et animer la brume. Limiter le déplacement à la souris à 4 px horizontalement et 2 px verticalement depuis le centre.
 - [x] Suspendre le décor pendant le chronométrage et respecter la réduction de mouvement. Conserver Soie et Sillage en option.
 
+## Propositions graphiques · En attente du choix
+
+- [x] Proposer [Quartz, Lagune et Braise](REVUE-INTERFACE.md) sur le chrono et les autres écrans, conserver Brume par défaut. Adapter les commandes et tableaux aux dimensions disponibles.
+- [x] Donner un rôle au cube du chrono avec la lecture du mélange coup par coup. Limiter la parallaxe à 3 px horizontalement et 1,5 px verticalement.
+- [x] Ajouter un mélange d’entraînement quotidien déterministe et comparer les moyennes actuelles aux records de la série manuelle.
+- [ ] Après validation, retenir une direction graphique définitive.
+
 ### Recette logicielle
 
-75 tests Vitest et 34 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+84 tests Vitest et 38 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 
@@ -74,7 +81,10 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Lancer un exercice depuis la position réelle d’un passage du replay et proposer le passage répétable le plus long de la résolution lorsque les temps le permettent.
 - [ ] Renforcer la détection des croix transitoires, corriger et enregistrer les frontières, estimer la reconnaissance et comparer à une croix optimale prouvée.
 - [ ] Étendre les F2L aux autres couleurs et aux cas avancés. Ajouter COLL, Winter Variation et ZBLL.
-- [ ] Compléter les modes de reconnaissance, les défis, la maîtrise et les révisions en série.
+- [x] [Infinite F2L](README.md#infinite-f2l) avec modèle virtuel indépendant, emplacements protégés, régénération différée, 2-gen, défis 1/3/5 min, historique, tri par cas, replay et reprise depuis une position enregistrée.
+- [x] [Repérage](README.md#repérage) avec couleur cachée, suivi des coins et des arêtes et lecture pas à pas.
+- [ ] Valider Infinite F2L sur GAN i4 physique, notamment le gyroscope et le retour aux exercices classiques.
+- [ ] Étendre la reconnaissance, les défis et les révisions. Étudier l’entraînement aux paires libres et la comparaison de variantes.
 - [ ] Coaching sur plusieurs résolutions, comparaison synchronisée des replays, objectifs et programme quotidien.
 
 ## Phase 3 · Couverture et livraison
