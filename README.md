@@ -59,7 +59,7 @@ Les préparations viennent de `src/cfop.ts`. Les identifiants F2L sont propres �
 
 Dans **Revoir**, une résolution 3×3 complète avec ses mouvements donne accès à un découpage estimé. La première croix alignée détermine la couleur proposée. En cas de doute, choisir la couleur dans le replay pour recalculer la vue. La correction est temporaire. Une croix qui apparaît brièvement pendant une autre étape peut fausser ce choix.
 
-Les étapes F2L correspondent à la dernière insertion des paires encore en place aux points où la croix est alignée, jusqu’à l’orientation du dernier étage. Une paire déjà présente à la fin de la croix est comptée dans la X-Cross. Les insertions simultanées sont regroupées. Le replay identifie les motifs OLL et PLL du catalogue, les sauts et l’ajustement final. Une méthode différente de CFOP peut conduire à des frontières imprécises.
+Les étapes F2L correspondent à la dernière insertion des paires encore en place aux points où la croix est alignée, jusqu’à ce que les deux premiers étages soient complets. Les mouvements de l’OLL qui rouvrent ensuite une paire restent dans l’OLL. Une paire déjà présente à la fin de la croix est comptée dans la X-Cross. Les insertions simultanées sont regroupées. Le replay identifie les motifs OLL et PLL du catalogue, les sauts et l’ajustement final. Une méthode différente de CFOP peut conduire à des frontières imprécises.
 
 Cliquer sur une étape pour revoir son début, sa durée, sa part du temps, les coups et les tours par seconde. Le seuil des pauses compte les intervalles entre coups à partir de 500 ms par défaut. Les temps interpolés portent le signe ≈. Le comptage des pauses exige des intervalles mesurés. Un temps global estimé masque les durées des étapes.
 

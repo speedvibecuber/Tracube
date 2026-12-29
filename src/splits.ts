@@ -70,13 +70,18 @@ export function breakDown(a: Attempt, preferred?: string) {
     choices.find((c) => c.ring.base === preferred) ?? choices[0];
   const checkpoints = states.flatMap((s, i) => (ring.cross(s) ? [i] : []));
   const complete = (i: number) => ring.pairs.every((p) => p.done(states[i]));
-  const top = checkpoints.find((i) => complete(i) && ring.oriented(states[i]))!;
+  // Once both layers are complete, OLL algorithms may open any slot
+  // temporarily. Only F2L checkpoints can invalidate an earlier insertion.
+  const f2l = checkpoints.find(complete)!;
+  const top = checkpoints.find(
+    (i) => i >= f2l && complete(i) && ring.oriented(states[i]),
+  )!;
   const pairs = ring.pairs
     .map((pair) => {
       // Last insertion that survives subsequent closed-cross checkpoints.
       let end = at;
       for (const i of checkpoints) {
-        if (i > top) break;
+        if (i > f2l) break;
         if (!pair.done(states[i])) end = i + 1;
       }
       return { slot: pair.slot, end: checkpoints.find((i) => i >= end)! };

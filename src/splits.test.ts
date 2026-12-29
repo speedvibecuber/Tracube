@@ -133,3 +133,15 @@ it("identifies each last-layer case in all 24 orientations, including pre- and p
     )?.caseId,
   ).toBe("PLL T");
 });
+it("keeps all 57 OLL cases separate from the last insertion even if they temporarily open a slot", () => {
+  for (const item of catalog.filter((c) => c.family === "OLL")) {
+    const a = solve([...cross, ...insert, ...item.solution, ...pll]);
+    const report = breakDown(a, "D")!;
+    expect(report.splits.find((s) => s.name === "F2L FR")?.end, item.id).toBe(
+      cross.length + insert.length,
+    );
+    expect(report.splits.find((s) => s.name === "OLL")?.caseId, item.id).toBe(
+      item.id,
+    );
+  }
+});

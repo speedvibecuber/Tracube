@@ -56,7 +56,7 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 
 ### Recette logicielle
 
-74 tests Vitest et 34 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+75 tests Vitest et 34 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 
@@ -70,7 +70,7 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [ ] Documenter les doigtés vérifiés des algorithmes du catalogue.
 - [x] Proposer [72 croix, 72 X-Cross et 164 F2L](README.md#croix-x-cross-et-f2l) avec filtres, objectifs et séquences strictes. Tester les préparations et solutions en simulation.
 - [x] Afficher les réussites et la prochaine révision par variante GAN, avec espacement progressif et reprise immédiate après erreur.
-- [x] Estimer les [étapes CFOP](README.md#découpage-cfop-et-révision) sur les résolutions complètes. Proposer la correction de la couleur, le décompte des pauses à seuil réglable et les durées par étape. Tester X-Cross, sauts, AUF et reconnaissance des 78 OLL et PLL dans les 24 orientations.
+- [x] Estimer les [étapes CFOP](README.md#découpage-cfop-et-révision) sur les résolutions complètes. Proposer la correction de la couleur, le décompte des pauses à seuil réglable et les durées par étape. Tester X-Cross, sauts, AUF et reconnaissance des 78 OLL et PLL dans les 24 orientations. Vérifier la transition depuis la dernière insertion sur les 57 OLL.
 - [x] Lancer un exercice depuis la position réelle d’un passage du replay et proposer le passage répétable le plus long de la résolution lorsque les temps le permettent.
 - [ ] Renforcer la détection des croix transitoires, corriger et enregistrer les frontières, estimer la reconnaissance et comparer à une croix optimale prouvée.
 - [ ] Étendre les F2L aux autres couleurs et aux cas avancés. Ajouter COLL, Winter Variation et ZBLL.
