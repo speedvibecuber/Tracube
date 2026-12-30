@@ -1646,10 +1646,10 @@ test("2D net follows each scramble step and folds without losing the layout", as
   const net = p.locator(".cubeNet");
   const side = p.locator("aside [data-widget=net]");
   await side.locator(".fold").click();
-  await expect(net.locator("rect")).toHaveCount(54);
+  await expect(net.locator("[data-sticker]")).toHaveCount(54);
   const state = () =>
     net
-      .locator("rect")
+      .locator("[data-sticker]")
       .evaluateAll((nodes) => nodes.map((el) => el.getAttribute("fill")));
   const full = await state();
   await p.locator(".moveTrack button").first().click();

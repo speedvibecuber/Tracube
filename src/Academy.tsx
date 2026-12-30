@@ -11,9 +11,10 @@ import {
   Timer,
   History,
 } from "lucide-react";
-import { Cube, CubeNet } from "./Cube";
+import { Cube, CubeNet, Diagram, FaceIcon } from "./Cube";
+import { findCase, type Task } from "./catalog";
+import { caseName } from "./custom";
 import { PuzzleView } from "./Session";
-import { Diagram } from "./Library";
 import type { Translate } from "./Replay";
 import {
   groups,
@@ -27,6 +28,12 @@ import { apply, inverse } from "./cube";
 import { format } from "./timer";
 import "./academy.css";
 
+const predictionCases: Partial<Record<Workout, string>> = {
+  predictPLL: "PLL T",
+  predictOLL: "OLL 27",
+  cp: "PLL Y",
+  eo: "OLL 45",
+};
 const symbols = [
   "111111111",
   "010111010",
@@ -55,22 +62,7 @@ const symbols = [
 ];
 function Glyph({ mode }: { mode: Workout }) {
   const pattern = symbols[groups.flat().indexOf(mode)];
-  return (
-    <svg viewBox="0 0 28 28" className="glyph" aria-hidden>
-      {[...pattern].map((bit, i) => (
-        <rect
-          key={i}
-          x={(i % 3) * 10}
-          y={Math.floor(i / 3) * 10}
-          width={8}
-          height={8}
-          rx={1.7}
-          fill="currentColor"
-          opacity={bit === "1" ? 1 : 0.16}
-        />
-      ))}
-    </svg>
-  );
+  return <FaceIcon pattern={pattern} />;
 }
 type Result = { mode: Workout; ok: boolean; ms: number; date: number };
 function results(): Result[] {
@@ -449,7 +441,13 @@ export function Academy({
   t,
   children,
   tools,
+  queue,
+  current,
+  choose,
 }: {
+  queue: Task[];
+  current: string;
+  choose: (item: Task) => void;
   t: Translate;
   children: ReactNode;
   tools: ReactNode;
@@ -538,11 +536,43 @@ export function Academy({
                       aria-label={sectionsText[i] + " · " + names[id]}
                       onClick={() => pick(id)}
                     >
-                      <Glyph mode={id} />
+                      {predictionCases[id] ? (
+                        <Diagram task={findCase(predictionCases[id])} />
+                      ) : (
+                        <Glyph mode={id} />
+                      )}
                       {names[id]}
                     </button>
                   ))}
                 </div>
+                {i === 0 && queue.length > 0 && (
+                  <div className="studyQueue">
+                    <h2>
+                      {t("En cours d’apprentissage", "Currently learning")}{" "}
+                      <small>{queue.length}</small>
+                    </h2>
+                    <div>
+                      {queue.map((item) => (
+                        <button
+                          key={item.id}
+                          data-level="learning"
+                          aria-pressed={current === item.id}
+                          aria-label={
+                            t("Travailler", "Practice") + " · " + caseName(item)
+                          }
+                          title={caseName(item)}
+                          onClick={() => choose(item)}
+                        >
+                          <Diagram
+                            task={item}
+                            perspective={!!item.focus || !!item.custom}
+                          />
+                          <span>{caseName(item)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </section>
             ))}
             <section>
@@ -550,10 +580,7 @@ export function Academy({
               <div>{tools}</div>
             </section>
           </div>
-          <section className="trainingStart">
-            <h2>{t("Avec un cube", "With a cube")}</h2>
-            {children}
-          </section>
+          <section className="trainingStart">{children}</section>
         </div>
       )}
     </main>

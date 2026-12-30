@@ -1,4 +1,5 @@
 import {
+  memo,
   createContext,
   useContext,
   useId,
@@ -6,7 +7,9 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
-import { down, faces, normals, right, type Vec } from "./cube";
+import { down, faces, normals, right, fromSensor, type Vec } from "./cube";
+import { frames } from "./calibration";
+import type { Task } from "./catalog";
 
 export const CubeModel = createContext("speed");
 const speedColors = [
@@ -104,12 +107,14 @@ export function Cube({
   front = false,
   gyro = still,
   origin = identity,
+  interactive = true,
 }: {
   state: string;
   label: string;
   front?: boolean;
   gyro?: Orientation;
   origin?: number[];
+  interactive?: boolean;
 }) {
   const id = useId();
   const speed = useContext(CubeModel) === "speed";
@@ -228,16 +233,19 @@ export function Cube({
     <svg
       viewBox={perspective ? "-2.45 -2.38 4.9 4.9" : "-2.5 -2.63 5 5.26"}
       data-model={speed ? "speed" : "classic"}
-      className="cube"
-      aria-label={label}
-      role="img"
-      onDoubleClick={() => set([0, 0])}
+      className={interactive ? "cube" : "cubeImage"}
+      aria-label={interactive ? label : undefined}
+      aria-hidden={!interactive}
+      role={interactive ? "img" : undefined}
+      onDoubleClick={interactive ? () => set([0, 0]) : undefined}
       onPointerDown={(e) => {
+        if (!interactive) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = [e.clientX, e.clientY, horizontal, vertical];
       }}
       onPointerMove={(e) => {
-        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        if (!interactive || !e.currentTarget.hasPointerCapture(e.pointerId))
+          return;
         const [x0, y0, sy, sp] = drag.current;
         set([sy + (e.clientX - x0) / 95, sp + (e.clientY - y0) / 95]);
       }}
@@ -256,6 +264,100 @@ export function Cube({
   );
 }
 
+export function useCubeColors() {
+  return useContext(CubeModel) === "speed" ? speedColors : colors;
+}
+
+// Flatten the same sticker outlines used by the interactive projection.
+const outlines = Array.from({ length: 9 }, (_, i) =>
+  contour(
+    i % 3,
+    Math.floor(i / 3),
+    (u, v) => u.toFixed(4) + " " + v.toFixed(4),
+  ),
+);
+function sticker(i: number, fill: string, speed: boolean) {
+  return speed ? (
+    <path key={i} data-sticker="" fill={fill} d={outlines[i]} />
+  ) : (
+    <rect
+      key={i}
+      data-sticker=""
+      x={(i % 3) + 0.034}
+      y={Math.floor(i / 3) + 0.034}
+      width=".932"
+      height=".932"
+      rx=".115"
+      fill={fill}
+    />
+  );
+}
+
+export function FaceIcon({ pattern }: { pattern: string }) {
+  const speed = useContext(CubeModel) === "speed";
+  return (
+    <svg viewBox="0 0 3 3" aria-hidden className="glyph">
+      {[...pattern].map((bit, i) => (
+        <g key={i} opacity={bit === "1" ? 1 : 0.16}>
+          {sticker(i, "currentColor", speed)}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export const Diagram = memo(function Diagram({
+  task,
+  perspective = false,
+}: {
+  task: Task;
+  perspective?: boolean;
+}) {
+  const palette = useCubeColors();
+  const speed = palette === speedColors;
+  if (perspective)
+    return <Cube state={task.target} label="" interactive={false} />;
+  // Cross cases face their base. Keep the four adjacent rows visible for PLL.
+  const frame =
+    task.focus && task.family !== "F2L"
+      ? frames.find((f) => f[0] === task.focus?.base)!
+      : faces;
+  const state = fromSensor(task.target, frame);
+  function paint(index: number) {
+    const color = frame[faces.indexOf(state[index])];
+    return task.family === "OLL" && color !== "U"
+      ? "#515863"
+      : palette[faces.indexOf(color)];
+  }
+  return (
+    <svg
+      className="caseImage"
+      viewBox="-.48 -.48 3.96 3.96"
+      width="50"
+      data-model={speed ? "speed" : "classic"}
+      aria-hidden
+    >
+      <rect
+        x="-.025"
+        y="-.025"
+        width="3.05"
+        height="3.05"
+        rx=".088"
+        fill={speed ? "#060607" : "#191a28"}
+      />
+      {outlines.map((_, i) => sticker(i, paint(i), speed))}
+      {[18, 36, 45, 9].map((offset, n) => (
+        <g
+          key={offset}
+          transform={`rotate(${n * 90} 1.5 1.5) translate(0 3.05) scale(1 .43)`}
+        >
+          {[0, 1, 2].map((i) => sticker(i, paint(offset + i), speed))}
+        </g>
+      ))}
+    </svg>
+  );
+});
+
 // Face order in the engine is URFDLB. On a flat net, U and D touch F
 // and B unfolds to the right of R. All 54 indices keep their orientation.
 const netOffsets = [
@@ -267,10 +369,12 @@ const netOffsets = [
   [3, 1],
 ];
 export function CubeNet({ state, label }: { state: string; label: string }) {
-  const palette = useContext(CubeModel) === "speed" ? speedColors : colors;
+  const palette = useCubeColors();
+  const speed = palette === speedColors;
   return (
     <svg
       className="cubeNet"
+      data-model={speed ? "speed" : "classic"}
       viewBox="0 0 12.6 9.4"
       role="img"
       aria-label={label}
@@ -281,19 +385,15 @@ export function CubeNet({ state, label }: { state: string; label: string }) {
           data-face={faces[face]}
           transform={`translate(${3.2 * x} ${3.2 * y})`}
         >
-          {Array.from({ length: 9 }, (_, i) => (
-            <rect
-              key={i}
-              x={(i % 3) + 0.045}
-              y={Math.floor(i / 3) + 0.045}
-              width=".91"
-              height=".91"
-              rx=".115"
-              fill={palette[faces.indexOf(state[9 * face + i])]}
-              stroke="#0003"
-              strokeWidth=".025"
-            />
-          ))}
+          <rect
+            width="3"
+            height="3"
+            rx=".085"
+            fill={speed ? "#060607" : "#191a28"}
+          />
+          {outlines.map((_, i) =>
+            sticker(i, palette[faces.indexOf(state[9 * face + i])], speed),
+          )}
         </g>
       ))}
     </svg>

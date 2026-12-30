@@ -33,6 +33,7 @@ import {
   type Lane,
   type Layouts,
   type Widget,
+  type Panel,
 } from "./layout";
 import type { Translate } from "./Replay";
 import type { Attempt } from "./training";
@@ -86,12 +87,89 @@ export function ModelPicker({
   );
 }
 
+type PreviewProps = Pick<Props, "event" | "mix" | "step" | "state" | "t">;
+
+function WidgetSample({ id, source }: { id: Panel; source: PreviewProps }) {
+  const { t, event, mix, step, state } = source;
+  switch (id) {
+    case "cube":
+    case "net":
+      if (!localCube(event))
+        return (
+          <PuzzleView
+            event={event}
+            net={id === "net"}
+            alg={mix.slice(0, step).join(" ")}
+            t={t}
+          />
+        );
+      return id === "net" ? (
+        <CubeNet state={state} label="" />
+      ) : (
+        <Cube state={state} label="" interactive={false} />
+      );
+    case "trend":
+      return (
+        <Trace
+          times={[18, 20, 19, 17, 20, 18, 19, 18, 17, 19, 16, 18, 15, 16, 15]}
+        />
+      );
+    case "means":
+      return (
+        <span className="sampleMeans">
+          <span>
+            Ao5<b>18.52</b>
+          </span>
+          <span>
+            Ao12<b>19.04</b>
+          </span>
+        </span>
+      );
+    case "splits":
+      return (
+        <span className="sampleSplits">
+          {["Cross", "F2L", "OLL", "PLL"].map((phase, i) => (
+            <span key={phase}>
+              {phase}
+              <i style={{ width: [19, 49, 32, 14][i] }} />
+            </span>
+          ))}
+        </span>
+      );
+    case "stats":
+      return (
+        <span className="sampleTable">
+          <span>Ao5</span>18.52<b>16.12</b>
+          <span>Ao12</span>19.04<b>17.09</b>
+        </span>
+      );
+    case "recent":
+      return (
+        <span className="sampleTable">
+          {[
+            ["12", "17.22", "18.52"],
+            ["11", "19.33", "18.46"],
+            ["10", "18.90", "18.91"],
+          ].map(([n, time, avg]) => (
+            <span key={n} className="sampleRow">
+              <span>{n}</span>
+              {time}
+              <span>{avg}</span>
+            </span>
+          ))}
+        </span>
+      );
+  }
+}
+
 export function WidgetEditor({
   layouts,
   save,
   t,
   children,
+  source,
 }: {
+  source: PreviewProps;
   layouts: Layouts;
   save: (layouts: Layouts) => void;
   t: Translate;
@@ -100,6 +178,18 @@ export function WidgetEditor({
   const mode = layouts.current;
   const items = layouts[mode];
   const labels = names(t);
+  const descriptions = {
+    cube: t("Mélange interactif", "Interactive scramble"),
+    means: t("Ao5, Ao12 et meilleur temps", "Ao5, Ao12 and personal best"),
+    recent: t("Historique de la session", "Session history"),
+    net: t("Les six faces à plat", "All six faces unfolded"),
+    trend: t("Courbe dès deux temps", "Graph after two solves"),
+    stats: t(
+      "Moyennes et records dès un temps",
+      "Averages and bests after a solve",
+    ),
+    splits: t("Détail d’un 3×3 connecté", "Breakdown of a smart 3×3 solve"),
+  };
   const lanes = {
     left: t("Gauche", "Left"),
     center: t("Centre", "Centre"),
@@ -127,26 +217,44 @@ export function WidgetEditor({
         </button>
       </div>
       {children}
+      <div className="galleryIntro">
+        <span>
+          {t("Affichés", "Visible")} · {items.filter((w) => w.visible).length}/
+          {items.length}
+        </span>
+        <span>{t("Temps d’exemple", "Sample times")}</span>
+      </div>
       {items.map((item) => {
         const { id, lane, pinned, size, visible } = item;
-        const label = labels[id],
-          Icon = icons[id];
+        const label = labels[id];
         const patch = (p: Partial<Widget>) =>
           update(items.map((w) => (w.id === id ? { ...w, ...p } : w)));
         const siblings = items.filter((w) => w.visible && w.lane === lane);
         const index = siblings.indexOf(item);
         return (
           <div key={id} className="widgetChoice" data-panel={id}>
-            <div>
+            <div className="widgetInfo">
               <label>
+                <span className="widgetSample" aria-hidden>
+                  <WidgetSample id={id} source={source} />
+                </span>
+                <span className="widgetCaption">
+                  {label}
+                  <small>
+                    {visible && item.minimized
+                      ? t("Réduit", "Minimized")
+                      : descriptions[id]}
+                  </small>
+                </span>
                 <input
                   type="checkbox"
+                  aria-label={label}
                   checked={visible}
                   disabled={pinned}
-                  onChange={() => patch({ visible: !visible })}
+                  onChange={() =>
+                    patch({ visible: !visible, minimized: false })
+                  }
                 />
-                <Icon />
-                {label}
               </label>
               {visible && (
                 <button
@@ -168,7 +276,7 @@ export function WidgetEditor({
               )}
             </div>
             {visible && (
-              <div>
+              <div className="widgetControls">
                 <select
                   aria-label={t("Position", "Position") + " · " + label}
                   value={lane}

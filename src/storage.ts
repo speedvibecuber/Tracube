@@ -20,6 +20,21 @@ db.version(1).stores({ attempts: "id,date,source" });
 db.version(2).stores({ variants: "[caseId+name]" });
 db.version(3).stores({ customCases: "id", studyGroups: "id" });
 db.version(4).stores({ triggers: "" });
+db.version(5).stores({ learning: "id" });
+export const levels = ["learning", "new", "learned"] as const;
+export type Level = (typeof levels)[number];
+export type LearningRecord = { id: string; level: Level; updated: number };
+export const learning: Table<LearningRecord, string> = db.table("learning");
+export function setLevel(ids: string[], level: Level) {
+  return db.transaction("rw", customCases, learning, async () => {
+    const known = await knownIds();
+    if (!levels.includes(level) || !ids.every((id) => known.has(id)))
+      throw Error("Invalid learning state");
+    // Keep explicit resets so a later import cannot resurrect old progress.
+    const updated = Date.now();
+    await learning.bulkPut(ids.map((id) => ({ id, level, updated })));
+  });
+}
 export const triggers: Table<Trigger[], string> = db.table("triggers");
 export const customCases: Table<CustomCase, string> = db.table("customCases");
 export const studyGroups: Table<StudyGroup, string> = db.table("studyGroups");
@@ -31,6 +46,7 @@ export function backup(
   cases: CustomCase[] = [],
   groups: StudyGroup[] = [],
   triggerRules?: Trigger[],
+  progress?: LearningRecord[],
 ) {
   return JSON.stringify({
     format: "tracube",
@@ -40,6 +56,7 @@ export function backup(
     cases,
     groups,
     triggerRules,
+    progress,
   });
 }
 const finite = (n: unknown) =>
@@ -169,8 +186,9 @@ export function storeGroup(group: StudyGroup) {
   });
 }
 export function removeCase(id: string) {
-  return db.transaction("rw", customCases, studyGroups, async () => {
+  return db.transaction("rw", customCases, studyGroups, learning, async () => {
     await customCases.delete(id);
+    await learning.delete(id);
     await studyGroups
       .filter((group) => group.ids.includes(id))
       .modify((group) => {
@@ -184,6 +202,7 @@ export async function restore(data: string) {
     payload?.format !== "tracube" ||
     payload.version !== 1 ||
     !Array.isArray(payload.attempts) ||
+    (payload.progress !== undefined && !Array.isArray(payload.progress)) ||
     (payload.triggerRules !== undefined &&
       !validTriggers(payload.triggerRules)) ||
     (payload.cases !== undefined &&
@@ -197,11 +216,7 @@ export async function restore(data: string) {
     throw Error("Invalid backup");
   return db.transaction(
     "rw",
-    attempts,
-    variants,
-    customCases,
-    studyGroups,
-    triggers,
+    [attempts, variants, customCases, studyGroups, triggers, learning],
     async () => {
       if (payload.triggerRules) {
         const imported: Trigger[] = payload.triggerRules;
@@ -223,6 +238,26 @@ export async function restore(data: string) {
       for (const entry of payload.cases ?? [])
         await writeItem(customCases, entry, true);
       const ids = await knownIds();
+      const progress: LearningRecord[] = payload.progress ?? [];
+      const existing = new Map(
+        (await learning.toArray()).map((row) => [row.id, row.updated]),
+      );
+      const seen = new Set<string>();
+      for (const row of progress) {
+        if (
+          !row ||
+          !ids.has(row.id) ||
+          !levels.includes(row.level) ||
+          !Number.isSafeInteger(row.updated) ||
+          row.updated < 0 ||
+          seen.has(row.id)
+        )
+          throw Error("Invalid learning state");
+        const { id, level, updated } = row;
+        if ((existing.get(id) ?? -1) < updated)
+          await learning.put({ id, level, updated });
+        seen.add(id);
+      }
       for (const group of payload.groups ?? []) {
         if (!validGroup(group, ids)) throw Error("Invalid group");
         await writeItem(studyGroups, group, true);

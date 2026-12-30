@@ -1,3 +1,4 @@
+import { useCubeColors } from "./Cube";
 import { faces } from "./cube";
 import { rings, slots } from "./cfop";
 import type { Task } from "./catalog";
@@ -66,6 +67,7 @@ export function FocusControls({
   options: Task[];
   choose: (item: Task) => void;
 }) {
+  const colors = useCubeColors();
   const pairs = task.family === "F2L";
   const choices = pairs ? slots : rings.map((r) => r.base);
   return (
@@ -96,14 +98,7 @@ export function FocusControls({
             ) : (
               <i
                 style={{
-                  background: [
-                    "#f8faff",
-                    "#ff505c",
-                    "#37d89e",
-                    "#ffd729",
-                    "#ff893c",
-                    "#5295ff",
-                  ][faces.indexOf(label)],
+                  background: colors[faces.indexOf(label)],
                 }}
               />
             )}

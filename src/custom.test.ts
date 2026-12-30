@@ -15,6 +15,8 @@ import {
   storeCase,
   storeGroup,
   removeCase,
+  learning,
+  setLevel,
 } from "./storage";
 import { Drill } from "./training";
 import { variantKey } from "./variants";
@@ -33,6 +35,7 @@ const group = {
 const task = customTask(example)!;
 afterEach(async () => {
   await customCases.clear();
+  await learning.clear();
   await studyGroups.clear();
   await attempts.clear();
   await variants.clear();
@@ -174,4 +177,48 @@ it("round-trips event notation and trigger priority without duplicating times", 
   await expect(restore(data.replace('"sq1"', '"333"'))).rejects.toThrow();
   await expect(restore(data.replace('"sq1"', '"unknown"'))).rejects.toThrow();
   await triggers.clear();
+});
+
+it("updates cases together, restores statuses and retains newer explicit resets", async () => {
+  await storeCase(example);
+  await setLevel(["PLL T", "OLL 27", example.id], "learning");
+  const file = backup(
+    [],
+    [],
+    [example],
+    [],
+    undefined,
+    await learning.toArray(),
+  );
+  await learning.clear();
+  await restore(file);
+  expect(await learning.count()).toBe(3);
+  expect((await learning.get(example.id))?.level).toBe("learning");
+  await setLevel(["PLL T"], "new");
+  await setLevel(["OLL 27"], "learned");
+  await restore(file);
+  await restore(backup([]));
+  expect((await learning.get("PLL T"))?.level).toBe("new");
+  expect((await learning.get("OLL 27"))?.level).toBe("learned");
+  await removeCase(example.id);
+  expect(await learning.get(example.id)).toBeUndefined();
+});
+
+it("rejects unknown case IDs and invalid progress without a partial import", async () => {
+  await expect(setLevel(["PLL T", "ghost"], "learned")).rejects.toThrow();
+  const valid = { id: "PLL T", level: "new", updated: 12 };
+  for (const bad of [
+    valid,
+    { ...valid, id: "ghost" },
+    { ...valid, level: "lost" },
+    { ...valid, updated: -1 },
+  ]) {
+    const file = JSON.stringify({
+      ...JSON.parse(backup([], [], [example])),
+      progress: [valid, bad],
+    });
+    await expect(restore(file)).rejects.toThrow();
+    expect(await learning.count()).toBe(0);
+    expect(await customCases.count()).toBe(0);
+  }
 });

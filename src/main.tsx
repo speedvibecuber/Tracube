@@ -1,4 +1,5 @@
 import { ExportCsv } from "./Stats";
+import { Eye } from "./Eye";
 import { Academy } from "./Academy";
 import { Progress } from "./Progress";
 import { useSession, EventIcon, EventMenu } from "./Session";
@@ -78,6 +79,7 @@ import {
 } from "./catalog";
 import { variantKey, variantLabel, personalVariant, twoLook } from "./variants";
 import { customTask, caseName, groupTasks } from "./custom";
+import { Learning, CaseStatus } from "./Learning";
 import { Library } from "./Library";
 import { PairingPanel } from "./PairingHelp";
 import { Guide } from "./Guide";
@@ -100,6 +102,9 @@ import {
   variants,
   customCases,
   studyGroups,
+  learning,
+  setLevel,
+  type Level,
 } from "./storage";
 import type { Attempt } from "./training";
 import { useDrill } from "./useDrill";
@@ -120,6 +125,7 @@ import { LocalPicker, LocalBackdrop, Relief } from "./Backdrop";
 import { accentPair, fonts, palettes } from "./appearance";
 import "./finish.css";
 import "./session.css";
+import "./study.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -153,6 +159,7 @@ const base = import.meta.env.BASE_URL;
 const routes = ["timer", "training", "library", "progress"];
 const route = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
 type Modal =
+  | "eye"
   | "widgets"
   | "panels"
   | "vision"
@@ -315,6 +322,7 @@ function App() {
   }
   const t = (fr: string, en: string) => (lang === "fr" ? fr : en);
   const [page, navigate] = useState(route);
+  const logoClicks = useRef<number[]>([]);
   const [modal, open] = useState<Modal>(null),
     [selected, select] = useState<Attempt>();
   const [step, seekMix] = useState<number>();
@@ -357,6 +365,21 @@ function App() {
     selection.id === freeId || selection.flow || selection.section
       ? findCase()
       : selection;
+  const progress = useLiveQuery(() => learning.toArray());
+  const levels = useMemo(
+    () => new Map(progress?.map((r) => [r.id, r.level])),
+    [progress],
+  );
+  const level = (id: string) => levels.get(id) ?? "new";
+  async function mark(ids: string[], value: Level) {
+    try {
+      await setLevel(ids, value);
+      return true;
+    } catch {
+      notify(t("Statut non enregistré", "Could not save status"));
+      return false;
+    }
+  }
   const personal = useLiveQuery(() => variants.toArray());
   const cases = useLiveQuery(() => customCases.toArray());
   const groups = useLiveQuery(() => studyGroups.toArray());
@@ -1280,7 +1303,34 @@ function App() {
           />
         )}
       <header inert={topHidden}>
-        <a className="brand" href="#timer" aria-label="Tracube">
+        <a
+          className="brand"
+          href="#timer"
+          aria-label="Tracube"
+          draggable={false}
+          onClick={(e) => {
+            if (
+              e.ctrlKey ||
+              e.altKey ||
+              e.metaKey ||
+              e.shiftKey ||
+              !e.detail ||
+              active ||
+              solving
+            )
+              return;
+            const now = performance.now();
+            const recent = logoClicks.current;
+            if (now - (recent.at(-1) ?? 0) > 600) recent.length = 0;
+            recent.push(now);
+            while (now - recent[0] > 3000) recent.shift();
+            if (recent.length === 10) {
+              recent.length = 0;
+              e.preventDefault();
+              open("eye");
+            }
+          }}
+        >
           <Mark />
         </a>
         <nav aria-label={t("Navigation principale", "Main navigation")}>
@@ -1500,6 +1550,16 @@ function App() {
       {page === 1 && (browse || !d || !d.synced) && (
         <Academy
           t={t}
+          queue={tasks.filter((item) => level(item.id) === "learning")}
+          current={task.id}
+          choose={(item) => {
+            changeCase(inMode(item));
+            requestAnimationFrame(() =>
+              document
+                .querySelector(".trainingStart")
+                ?.scrollIntoView({ block: "nearest" }),
+            );
+          }}
           tools={
             <>
               <button onClick={chooseInfinite}>
@@ -1512,6 +1572,20 @@ function App() {
         >
           {groupIndicator}
           {(!d || browse) && !device.connecting && <>{picker()}</>}
+          {tasks.some((item) => item.id === task.id) && (
+            <div className="studyLinks">
+              <CaseStatus t={t} task={task} />
+              <button
+                onClick={() => {
+                  setSelection(task);
+                  go(2);
+                }}
+              >
+                <LibraryBig />
+                {t("Voir la fiche", "View case")}
+              </button>
+            </div>
+          )}
           {task.flow && (
             <small className="flowIntro">
               {t(
@@ -1817,7 +1891,10 @@ function App() {
           change={() => open("mode")}
         />
       )}
-      {modal && (
+      {modal === "eye" && (
+        <Eye close={() => open(null)} motion={motion} t={t} />
+      )}
+      {modal && modal !== "eye" && (
         <Dialog
           drawer={
             modal === "settings" ||
@@ -1834,7 +1911,12 @@ function App() {
           }}
         >
           {modal === "widgets" && (
-            <WidgetEditor layouts={layouts} save={saveLayouts} t={t}>
+            <WidgetEditor
+              source={deskProps}
+              layouts={layouts}
+              save={saveLayouts}
+              t={t}
+            >
               {modelPicker}
             </WidgetEditor>
           )}
@@ -2333,11 +2415,22 @@ function App() {
               <div className="choices">
                 <button
                   className="border"
-                  disabled={!stored || !personal || !cases || !groups}
+                  disabled={
+                    !stored || !personal || !cases || !groups || !progress
+                  }
                   onClick={() => {
                     const url = URL.createObjectURL(
                       new Blob(
-                        [backup(stored ?? [], personal, cases, groups, rules)],
+                        [
+                          backup(
+                            stored ?? [],
+                            personal,
+                            cases,
+                            groups,
+                            rules,
+                            progress,
+                          ),
+                        ],
                         {
                           type: "application/json",
                         },
@@ -2403,6 +2496,12 @@ function App() {
           {modal === "help" && (
             <>
               <p>
+                {t(
+                  "Bibliothèque · Maj + clic sélectionne plusieurs cas pour modifier leur statut. Échap quitte la sélection.",
+                  "Library · Shift + click selects several cases to update their status. Escape cancels selection.",
+                )}
+              </p>
+              <p>
                 {keyLabel} ·{" "}
                 {t(
                   "Maintenez puis relâchez pour démarrer. Appuyez à nouveau pour arrêter. Échap annule.",
@@ -2442,7 +2541,11 @@ function App() {
       )}
     </div>
   );
-  return <CubeModel.Provider value={prefs.cubeModel}>{app}</CubeModel.Provider>;
+  return (
+    <CubeModel.Provider value={prefs.cubeModel}>
+      <Learning.Provider value={{ level, mark }}>{app}</Learning.Provider>
+    </CubeModel.Provider>
+  );
 }
 createRoot(document.getElementById("root")!).render(<App />);
 if (import.meta.env.PROD && "serviceWorker" in navigator)

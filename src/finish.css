@@ -506,7 +506,7 @@
     opacity 0.26s var(--ease),
     visibility 0.26s;
 }
-[data-motion="true"] .cubeNet rect {
+[data-motion="true"] .cubeNet [data-sticker] {
   transition: fill 0.16s var(--ease);
 }
 [data-motion="true"] .app .desk .run .digits span {

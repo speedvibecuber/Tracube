@@ -1,0 +1,419 @@
+/* The library and drills share a baseline, two columns and a case inspector. */
+.app .catalog,
+.app .sub.academy,
+.app .sub.progress {
+  width: min(1100px, 91vw);
+  margin: clamp(14px, 3.8svh, 48px) auto 40px;
+  padding: 0;
+  align-content: start;
+  row-gap: 22px;
+}
+.app .catalog,
+.app .academySplit {
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  column-gap: clamp(30px, 4vw, 70px);
+  align-items: start;
+}
+.collectionHeading {
+  grid-column: 1/-1;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.app :is(.collectionHeading, .academy, .progress) h1 {
+  margin-right: auto;
+  font: 570 clamp(26px, 2.4vw, 34px)/1.2 var(--ui);
+  letter-spacing: -0.045em;
+}
+.app .collectionHeading button,
+.app .academy .practiceTop button {
+  padding: 8px 0;
+  color: var(--muted);
+  gap: 7px;
+  font: 500 14px var(--ui);
+}
+.app .collectionHeading button:hover,
+.app .academy .practiceTop button:hover {
+  color: var(--accent);
+  background: none;
+}
+.app .caseDetail,
+.app .academy .trainingStart {
+  padding: 12px 0 16px clamp(26px, 3.6vw, 58px);
+  border-left: 1px solid var(--line);
+  gap: 14px;
+  min-width: 0;
+}
+.app .caseDetail h2 {
+  font: 560 23px var(--ui);
+  gap: 4px;
+}
+.app :is(.caseDetail, .academy .trainingStart) .cube {
+  height: clamp(154px, 23svh, 235px);
+  max-width: 100%;
+}
+.app .caseDetail .alg {
+  font-size: clamp(15px, 1.16vw, 18px);
+}
+.app .caseDetail .algPart {
+  display: block;
+  text-wrap: balance;
+  text-align: center;
+}
+.app .caseDetail .alg button {
+  min-width: 1.55em;
+}
+.app .caseDetail small {
+  color: var(--muted);
+  font: 13px/1.5 var(--ui);
+  text-align: center;
+}
+.app .caseBrowser {
+  gap: 10px;
+  container-type: inline-size;
+}
+.app .caseFilters {
+  border-block: 1px solid var(--line);
+  align-self: stretch;
+  gap: 3px 12px;
+  padding: 5px 0;
+}
+.app .catalog .caseFilters button {
+  font: 500 14px var(--ui);
+  padding: 9px 3px;
+  letter-spacing: -0.015em;
+}
+.app .caseFilters span {
+  font: 12px var(--numbers);
+  opacity: 0.84;
+}
+.app .groupActions:empty {
+  display: none;
+}
+.app .catalog .groupActions button {
+  font: 13px var(--ui);
+  padding: 6px;
+}
+[data-level="new"] {
+  --state: var(--muted);
+}
+[data-level="learning"] {
+  --state: light-dark(#2268ab, #83bdf9);
+}
+[data-level="learned"] {
+  --state: light-dark(#167255, #6ad2ab);
+}
+.studyBar,
+.studyLinks,
+.caseStatus {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.studyBar {
+  justify-content: flex-start;
+  min-height: 36px;
+}
+.studyBar .viewToggle,
+.studyBar.assigning button:last-child {
+  margin-left: auto;
+}
+.studyBar button,
+.studyLinks button,
+.caseStatus {
+  padding: 8px;
+  gap: 6px;
+  min-height: 34px;
+  color: var(--muted);
+  font: 500 13px var(--ui);
+  border-radius: 7px;
+}
+.studyBar small,
+.caseSet small,
+.studyQueue small {
+  font: 12px var(--numbers);
+  opacity: 0.85;
+}
+.studyBar svg.lucide,
+.studyLinks svg.lucide,
+.caseStatus svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.studyBar [data-level] svg {
+  color: var(--state);
+}
+.app .studyBar [data-level]:is([aria-pressed="true"], :hover),
+.app .studyBar.assigning [data-level],
+.caseStatus {
+  background: color-mix(in srgb, var(--state) 10%, transparent);
+  color: var(--state);
+}
+.app .studyBar.assigning [data-level]:hover {
+  background: color-mix(in srgb, var(--state) 20%, transparent);
+}
+.caseStatus {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  flex-wrap: nowrap;
+  padding: 6px 10px;
+  min-height: 29px;
+  cursor: pointer;
+}
+.caseStatus:focus-within {
+  outline: 1px solid var(--state);
+  outline-offset: 2px;
+}
+.caseStatus select {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.studyLinks {
+  justify-content: center;
+  gap: 6px 15px;
+}
+.caseImage,
+.cubeImage {
+  pointer-events: none;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+}
+.app .diagramGrid {
+  display: block;
+  max-height: clamp(300px, calc(100svh - 340px), 690px);
+  padding: 1px 5px 5px 1px;
+  user-select: none;
+  scroll-padding: 6px;
+}
+.caseSet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 7px;
+}
+.caseSet h3 {
+  grid-column: 1/-1;
+  font: 500 13px var(--ui);
+  color: var(--state);
+  letter-spacing: 0;
+  margin: 6px 0 4px 2px;
+}
+.caseSet + .caseSet {
+  margin-top: 16px;
+}
+.app .diagramGrid button {
+  background: color-mix(in srgb, var(--state) 10%, transparent);
+  padding: 12px 4px 9px;
+  gap: 9px;
+  color: var(--state);
+  font: 500 12px var(--numbers);
+}
+.app .diagramGrid button[data-level="new"] {
+  background: var(--quiet);
+}
+.app .diagramGrid button:hover,
+.app .diagramGrid button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--state) 17%, transparent);
+  color: var(--ink);
+}
+.app .diagramGrid button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent);
+}
+.app .diagramGrid button:focus-visible {
+  outline-offset: -2px;
+}
+.app .diagramGrid button > svg:first-child {
+  width: clamp(43px, 6svh, 53px);
+  height: auto;
+}
+.app .diagramGrid button > .cubeImage:first-child {
+  scale: 1.18;
+}
+.app .diagramGrid .levelMark {
+  left: 4px;
+  right: auto;
+  fill: none;
+  color: var(--state);
+  stroke-width: 2.2;
+}
+.app .diagramGrid[data-selecting="true"] .levelMark {
+  width: 15px;
+  height: 15px;
+}
+.app .diagramGrid[data-selecting="true"] [aria-pressed="true"] .levelMark {
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  stroke-width: 3;
+  padding: 2px;
+}
+.app .lessons section:first-child > div:first-of-type {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.app .lessons section:first-child > div:first-of-type button {
+  padding: 14px 5px;
+  gap: 9px;
+  font: 500 14px var(--numbers);
+  justify-content: center;
+  flex-direction: column;
+}
+.app .lessons .studyQueue {
+  display: block;
+  margin: 20px 0 0;
+  min-width: 0;
+}
+.app .studyQueue > div {
+  display: flex;
+  gap: 7px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-bottom: 5px;
+}
+.app .lessons section:first-child .studyQueue button {
+  background: color-mix(in srgb, var(--state) 9%, transparent);
+  color: var(--state);
+  padding: 9px 12px;
+  gap: 10px;
+  flex: none;
+  min-width: 0;
+  font: 500 12px var(--numbers);
+}
+.app .lessons .studyQueue button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--state);
+}
+.studyQueue button span {
+  max-width: 15ch;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.studyQueue svg {
+  width: 34px;
+}
+.app .lessons .glyph {
+  width: 16px;
+  height: 16px;
+}
+.app .lessons section:not(:first-child) button {
+  font: 500 14px var(--ui);
+  padding: 10px 8px;
+  gap: 9px;
+}
+.app .lessons h2 {
+  font: 500 14px var(--ui);
+  letter-spacing: -0.01em;
+}
+.app .lessons section {
+  padding: 15px 0;
+}
+.app .lessons :is(.caseImage, .cubeImage) {
+  height: auto;
+}
+@container (max-width:590px) {
+  .studyBar:not(.assigning) button:last-child span {
+    display: none;
+  }
+  .studyBar {
+    gap: 2px;
+  }
+  .studyBar button {
+    font-size: 12px;
+    padding-inline: 5px;
+    gap: 4px;
+  }
+}
+@container (max-width:480px) {
+  .studyBar:not(.assigning) [data-level] span {
+    display: none;
+  }
+  .studyBar.assigning button svg {
+    display: none;
+  }
+  .studyBar.assigning :is(button:first-child, button:last-child) svg {
+    display: block;
+  }
+  .caseSet {
+    grid-template-columns: repeat(auto-fill, minmax(67px, 1fr));
+    gap: 5px;
+  }
+  .app .caseFilters {
+    gap: 0 10px;
+  }
+  .app .catalog .caseFilters button {
+    font-size: 13px;
+  }
+}
+@container (max-width:350px) {
+  .studyBar.assigning button {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+  .studyBar.assigning button:first-child {
+    gap: 1px;
+  }
+  .caseSet {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 820px) {
+  .app .catalog,
+  .app .academySplit {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
+  }
+  .app .catalog,
+  .app .sub.academy,
+  .app .sub.progress {
+    margin-top: 12px;
+  }
+  .app .caseDetail,
+  .app .academy .trainingStart {
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 17px 0 0;
+    gap: 10px;
+  }
+  .app .diagramGrid {
+    max-height: clamp(177px, 32svh, 340px);
+  }
+  .app .caseBrowser {
+    gap: 6px;
+  }
+  .app .diagramGrid button {
+    padding: 10px 3px 8px;
+    gap: 7px;
+  }
+  .app .collectionHeading button span {
+    display: none;
+  }
+  .app .collectionHeading button {
+    font: 13px var(--ui);
+  }
+  .app .collectionHeading {
+    gap: 10px;
+  }
+  .app .lessons section:first-child > div:first-of-type button {
+    padding: 10px 3px;
+  }
+  .app .lessons .caseImage {
+    max-width: 80%;
+  }
+}
+@media (max-width: 390px) {
+  .app .collectionHeading h1 {
+    font-size: 23px;
+  }
+  .app .collectionHeading {
+    gap: 6px;
+  }
+  .app .diagramGrid .levelMark {
+    top: 2px;
+    left: 2px;
+  }
+}

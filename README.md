@@ -12,7 +12,7 @@ Le chrono s’ouvre sur un fond anthracite **Uni** avec l’accent Miel. Les pr�
 
 - Cliquer sur un coup du mélange pour voir la position correspondante. Cliquer à nouveau ou choisir **Fin** pour revenir au mélange complet. Faire glisser le cube pour le tourner et double-cliquer pour le recentrer. Le modèle **Speed** est sélectionné par défaut. **Widgets → Modèle du cube** permet de revenir au modèle **Classique** sur tous les écrans.
 - Maintenir la touche configurée ou les chiffres, puis relâcher au vert. Pendant la résolution, le chrono se recentre et les commandes s’effacent. Appuyer à nouveau pour arrêter. Un nouveau record déclenche une onde si les animations sont actives.
-- Ouvrir **Widgets** en bas à droite. Les dispositions **Simple** et **Complet** sont indépendantes. La première conserve les moyennes sous le temps. La seconde affiche aussi le cube, les derniers temps, l’aperçu 2D réduit, les statistiques et la tendance. Le septième widget, **Phases GAN**, affiche le découpage du dernier 3×3 connecté exploitable.
+- Ouvrir **Widgets** en bas à droite. Chaque ligne affiche un aperçu. Les vues 3D et 2D reprennent le mélange en cours. Les chiffres et la courbe sont des exemples sans effet sur les statistiques. Cliquer sur la vignette ou sur son interrupteur pour ajouter ou masquer le widget. Les dispositions **Simple** et **Complet** sont indépendantes. La première conserve les moyennes sous le temps. La seconde affiche aussi le cube, les derniers temps, l’aperçu 2D réduit, les statistiques et la tendance. Le septième widget, **Phases GAN**, affiche le découpage du dernier 3×3 connecté exploitable.
 - Réduire un widget avec **−** au survol ou dans **Widgets**. Cliquer sur son nom pour le développer. Sa place et sa taille sont conservées. Décocher un widget le masque entièrement.
 - Le patron **Aperçu 2D** affiche les six faces du mélange. Il évolue coup par coup avec le cube 3D. Placer un aperçu au centre échange les deux vues si l’autre y est déjà. Détacher d’abord une vue épinglée pour la déplacer.
 - Cocher les widgets à afficher. Choisir la colonne, utiliser les flèches pour changer l’ordre et le curseur pour modifier la taille de 75 à 125 %. L’épingle bloque les modifications directes. La flèche circulaire réinitialise la disposition active. Ces choix restent dans le navigateur.
@@ -126,6 +126,14 @@ La Mo3 conserve les trois essais. Les moyennes d’entraînement Ao5, Ao12, Ao50
 
 **CSV** en haut de Progression exporte la série affichée de l’épreuve. **Réglages → Tous les essais · CSV** exporte tous les essais avec source, statut, horloge, temps en millisecondes, pénalité, admissibilité aux records, assistance, mélange et coups. Les simulations y figurent aussi. Pour réimporter les données, utiliser la [sauvegarde JSON](#transférer-ses-temps).
 
+### Suivre son apprentissage
+
+Dans la [bibliothèque](https://speedvibecuber.github.io/Tracube/#library), faire **Maj + clic** sur un cas, puis cliquer sur les autres vignettes à modifier. Sur téléphone ou au clavier, utiliser **Sélectionner**. Le compteur permet de tout sélectionner ou désélectionner dans la liste affichée. Choisir **En cours**, **Non appris** ou **Appris**. **Échap** quitte la sélection sans changement.
+
+Les cas en cours apparaissent en bleu, les cas non appris en gris et les cas appris en vert. Des symboles distinguent aussi les statuts. Les filtres indiquent les effectifs. Les groupes personnels et les révisions conservent leur ordre. Le bouton de vue alterne entre les schémas de dessus et les cubes 3D. Le modèle Speed ou Classique choisi pour le chrono s’applique aussi aux vignettes.
+
+Dans [Entraînement](https://speedvibecuber.github.io/Tracube/#training), cliquer sur une vignette **En cours d’apprentissage** pour préparer le cas, puis sur **Voir la fiche** pour consulter sa solution. Le statut se modifie aussi depuis la fiche et le sélecteur d’exercice. Il est commun aux variantes du cas. Les chronos, les révisions automatiques et les variantes restent indépendants du classement manuel.
+
 ### Bibliothèque OLL et PLL
 
 Les solutions utilisent les tours de faces dans le repère fixe du GAN. En mode objectif, une OLL exige la face supérieure orientée avec les deux premiers étages intacts. Une PLL exige le cube résolu, avec AUF optionnel. En mode strict, suivre l’algorithme affiché. Révéler la solution avant l’exécution classe l’essai comme assisté. Les statistiques GAN sont distinctes pour chaque cas, chaque variante sélectionnée et la session libre. En mode objectif le groupe indique la variante choisie, même si les gestes effectués diffèrent.
@@ -181,7 +189,7 @@ La base locale est `/tracube/`. En CI, `PAGES_BASE` reprend la casse du dépôt,
 
 ## Transférer ses temps
 
-IndexedDB est isolé par origine. Dans **Réglages → Sauvegarder**, enregistrer le fichier JSON depuis localhost. Ouvrir le site Pages, puis **Réglages → Importer** et sélectionner le fichier. Le transfert inverse suit les mêmes étapes. La sauvegarde contient toutes les tentatives, y compris les séquences, pénalités et simulations, ainsi que les variantes, les cas personnels, les notes de doigté et les groupes. Les anciens fichiers restent lisibles. Un conflit de nom ou de contenu pour un cas, un groupe ou une variante annule tout l’import, de même qu’un groupe qui référence un cas introuvable. Les préférences d’affichage restent propres au navigateur. Les identifiants déjà présents sont ignorés et un fichier invalide est refusé. Ne jamais déposer les sauvegardes dans le dépôt.
+IndexedDB est isolé par origine. Dans **Réglages → Sauvegarder**, enregistrer le fichier JSON depuis localhost. Ouvrir le site Pages, puis **Réglages → Importer** et sélectionner le fichier. Le transfert inverse suit les mêmes étapes. La sauvegarde contient toutes les tentatives, y compris les séquences, pénalités et simulations, ainsi que les variantes, les cas personnels, les notes de doigté, les groupes et les statuts d’apprentissage. En cas de conflit sur un statut, la modification la plus récente l’emporte. Les anciens fichiers restent lisibles. Un conflit de nom ou de contenu pour un cas, un groupe ou une variante annule tout l’import, de même qu’un groupe qui référence un cas introuvable. Les préférences d’affichage restent propres au navigateur. Les identifiants déjà présents sont ignorés et un fichier invalide est refusé. Ne jamais déposer les sauvegardes dans le dépôt.
 
 ## Organisation
 

@@ -6,7 +6,7 @@ import { colorName } from "./Focus";
 import { format } from "./timer";
 import type { Translate } from "./Replay";
 
-const colors = ["#fff", "#ff505c", "#37d89e", "#ffd729", "#ff893c", "#5295ff"];
+import { useCubeColors } from "./Cube";
 const choice = <T,>(set: T[]) => set[Math.floor(Math.random() * set.length)];
 const net = [
   [1, 0],
@@ -36,6 +36,7 @@ export function makeQuestion(mode: string, length: number) {
   return { start, moves, end, corner, hidden, answers: [pair, pair + 3] };
 }
 export function Vision({ t }: { t: Translate }) {
+  const colors = useCubeColors();
   const [mode, select] = useState("color");
   const [length, setLength] = useState(3);
   const [q, set] = useState(() => makeQuestion(mode, length));

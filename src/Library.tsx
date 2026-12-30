@@ -1,6 +1,5 @@
 import { sameSeries } from "./cfop";
 import { FocusControls, FocusLabel } from "./Focus";
-import { frames } from "./calibration";
 import { useState, useEffect, useMemo } from "react";
 import {
   ArrowRight,
@@ -13,72 +12,18 @@ import {
   FolderPlus,
   Pencil,
 } from "lucide-react";
-import { apply, faces, fromSensor } from "./cube";
-import { variantKey, twoLook, personalVariant, variantLabel } from "./variants";
+import { apply } from "./cube";
+import { variantKey, twoLook, personalVariant } from "./variants";
 import { VariantPicker } from "./VariantPicker";
 import { CollectionEditor, type Editor } from "./CollectionEditor";
 import { caseName, groupTasks, type StudyGroup } from "./custom";
 import { findCase, type Task, type Personal } from "./catalog";
+import { CaseGrid, CaseStatus } from "./Learning";
 import { Cube } from "./Cube";
 import type { Translate } from "./Replay";
 import type { Attempt } from "./training";
 import { schedule } from "./analysis";
 import { format } from "./timer";
-
-const colors = [
-  "#f8faff",
-  "#ff505c",
-  "#37d89e",
-  "#ffd729",
-  "#ff893c",
-  "#5295ff",
-];
-const strips = [
-  [47, 46, 45],
-  [9, 10, 11],
-  [18, 19, 20],
-  [38, 37, 36],
-];
-export function Diagram({ task }: { task: Task }) {
-  // Look at the cross face, retaining the actual sticker colours.
-  const frame =
-    task.focus && task.family !== "F2L"
-      ? frames.find((f) => f[0] === task.focus?.base)!
-      : faces;
-  const diagram = fromSensor(task.target, frame);
-  function tile(index: number, x: number, y: number, w = 10, h = 10) {
-    const color = frame[faces.indexOf(diagram[index])];
-    return (
-      <rect
-        key={index}
-        x={x}
-        y={y}
-        rx={1.6}
-        width={w}
-        height={h}
-        fill={
-          task.family === "OLL" && color !== "U"
-            ? "#4a6078"
-            : colors[faces.indexOf(color)]
-        }
-      />
-    );
-  }
-  return (
-    <svg viewBox="0 0 46 46" width="50" aria-hidden>
-      {Array.from({ length: 9 }, (_, i) =>
-        tile(i, 6 + (i % 3) * 12, 6 + Math.floor(i / 3) * 12),
-      )}
-      {strips.map((strip, s) =>
-        strip.map((n, i) =>
-          s % 2 === 0
-            ? tile(n, 6 + i * 12, s === 0 ? 0 : 42, 10, 4)
-            : tile(n, s === 3 ? 0 : 42, 6 + i * 12, 4, 10),
-        ),
-      )}
-    </svg>
-  );
-}
 
 export function Library({
   task,
@@ -226,14 +171,29 @@ export function Library({
   const parts = task.family === "OLL" ? [edges, corners] : [corners, edges];
   return (
     <main className="catalog">
+      <div className="collectionHeading">
+        <h1>{t("Bibliothèque", "Library")}</h1>
+        <button
+          aria-label={t("Nouveau groupe", "New group")}
+          title={t("Nouveau groupe", "New group")}
+          onClick={() =>
+            open({
+              kind: "group",
+              initial: tasks.some((c) => c.id === task.id)
+                ? task.id
+                : undefined,
+            })
+          }
+        >
+          <FolderPlus />
+          <span>{t("Nouveau groupe", "New group")}</span>
+        </button>
+        <button onClick={() => open({ kind: "case" })}>
+          <Plus />
+          {t("Nouveau cas", "New case")}
+        </button>
+      </div>
       <section className="caseBrowser">
-        <div className="collectionHeading">
-          <h1>{t("Bibliothèque", "Library")}</h1>
-          <button onClick={() => open({ kind: "case" })}>
-            <Plus />
-            {t("Nouveau cas", "New case")}
-          </button>
-        </div>
         <div className="caseFilters">
           {["Cross", "X-Cross", "F2L", "OLL", "PLL", "custom", "stars"].map(
             (value) => (
@@ -269,87 +229,58 @@ export function Library({
             setLength={setLength}
           />
         )}
-        <div className="groupActions">
-          {due.length > 0 && (
-            <button
-              aria-pressed={filter === "review"}
-              onClick={() => browse("review")}
-            >
-              {t("À revoir", "Review")} · {due.length}
-            </button>
-          )}
-          {groups.length > 0 && (
-            <select
-              aria-label={t("Mes groupes", "My groups")}
-              value={group?.id ?? ""}
-              onChange={(e) => browse(e.target.value || task.family)}
-            >
-              <option value="">{t("Mes groupes", "My groups")}</option>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name} · {g.ids.length}
-                </option>
-              ))}
-            </select>
-          )}
-          {group && (
-            <button
-              aria-label={t("Modifier le groupe", "Edit group")}
-              onClick={() => open({ kind: "group", item: group })}
-            >
-              <Pencil />
-            </button>
-          )}
-          <button
-            aria-label={t("Nouveau groupe", "New group")}
-            title={t("Nouveau groupe", "New group")}
-            onClick={() =>
-              open({
-                kind: "group",
-                initial: tasks.some((c) => c.id === task.id)
-                  ? task.id
-                  : undefined,
-              })
-            }
-          >
-            <FolderPlus />
-            <span>{t("Nouveau groupe", "New group")}</span>
-          </button>
-        </div>
-        <div
-          key={filter}
-          className="diagramGrid"
-          data-custom={list.some((item) => item.custom)}
-        >
-          {list.map((item) => (
-            <button
-              aria-label={
-                caseName(item) +
-                (item.variant ? " · " + variantLabel(item, t) : "")
-              }
-              key={item.id + "|" + variantKey(item)}
-              aria-pressed={
-                task.id === item.id &&
-                (filter !== "review" || variantKey(item) === variantKey(task))
-              }
-              onClick={() => choose(item, filter === "review")}
-            >
-              <Diagram task={item} />
-              <span title={caseName(item)}>
-                {scoped
-                  ? item.family === "F2L"
-                    ? item.focus?.slot + " " + item.id.slice(-2)
-                    : (item.focus?.slot ?? "#" + item.id.slice(-2)) +
-                      " · " +
-                      item.solution.length +
-                      t(" c.", " mv.")
-                  : caseName(item) +
-                    (item.variant ? " · " + variantLabel(item, t) : "")}
-              </span>
-              {stars.includes(item.id) && <Star />}
-            </button>
-          ))}
-        </div>
+        {(!!due.length || !!groups.length) && (
+          <div className="groupActions">
+            {due.length > 0 && (
+              <button
+                aria-pressed={filter === "review"}
+                onClick={() => browse("review")}
+              >
+                {t("À revoir", "Review")} · {due.length}
+              </button>
+            )}
+            {groups.length > 0 && (
+              <select
+                aria-label={t("Mes groupes", "My groups")}
+                value={group?.id ?? ""}
+                onChange={(e) => browse(e.target.value || task.family)}
+              >
+                <option value="">{t("Mes groupes", "My groups")}</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name} · {g.ids.length}
+                  </option>
+                ))}
+              </select>
+            )}
+            {group && (
+              <button
+                aria-label={t("Modifier le groupe", "Edit group")}
+                onClick={() => open({ kind: "group", item: group })}
+              >
+                <Pencil />
+              </button>
+            )}
+          </div>
+        )}
+        {list.length > 0 && (
+          <CaseGrid
+            key={[
+              filter,
+              scoped && task.focus?.base,
+              scoped && task.family === "F2L" && task.focus?.slot,
+              length,
+            ].join(":")}
+            list={list}
+            task={task}
+            scoped={scoped}
+            ordered={!!group || filter === "review"}
+            review={filter === "review"}
+            stars={stars}
+            choose={(item) => choose(item, filter === "review")}
+            t={t}
+          />
+        )}
         {!list.length && (
           <p>
             {filter === "custom"
@@ -381,6 +312,7 @@ export function Library({
             <Star fill={favorite ? "currentColor" : "none"} />
           </button>
         </h2>
+        {!archived && <CaseStatus task={task} t={t} />}
         {task.focus ? (
           <FocusLabel task={task} t={t} />
         ) : task.custom ? (

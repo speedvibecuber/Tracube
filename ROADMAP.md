@@ -71,6 +71,9 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 
 ## Phase 2 · Apprentissage
 
+- [x] Classer les cas CFOP en cours, non appris ou appris par sélection multiple avec Maj + clic, au clavier ou au toucher. Inclure les statuts dans la sauvegarde et la restauration.
+- [x] Retrouver les cas en cours dans Entraînement et revenir à leur fiche. Partager la géométrie des autocollants et les couleurs entre le cube 3D, les schémas et les exercices.
+
 - [x] Proposer 24 exercices sur écran, dont prédiction PLL, OLL, CP et EO, rappel, transitions, inspection, XX-Cross et premières cibles Speffz. Vérifier les solutions, la relecture et le bilan local.
 - [ ] Étendre les cas avancés générés à des catalogues complets avec solutions optimisées. Vérifier les ateliers sur GAN physique.
 
@@ -95,6 +98,9 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [ ] Coaching sur plusieurs résolutions, comparaison synchronisée des replays, objectifs et programme quotidien.
 
 ## Phase 3 · Couverture et livraison
+
+- [x] Prévisualiser les sept widgets, dont le mélange actuel en 2D et 3D, avec activation directe par vignette.
+- [x] Ajouter un œil ASCII plein écran au dixième clic rapide sur le logo. Isoler les commandes du chrono et libérer les écouteurs à la fermeture.
 
 - [x] Intégrer le sélecteur des 17 épreuves, les icônes de Cubic Timer et les mélanges d’entraînement. Conserver les anciens temps dans la série 3×3.
 - [x] Filtrer la progression, les records et l’historique par épreuve. Ajouter une grande courbe interactive, la saisie des coups FMC et les séries Multi-Blind.
