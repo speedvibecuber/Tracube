@@ -3,7 +3,8 @@ import { Play, Pause, ChevronLeft, ChevronRight } from "lucide-react";
 import { apply } from "./cube";
 import { SplitPanel } from "./SplitPanel";
 import type { Task } from "./catalog";
-import { Cube } from "./Cube";
+import { LiveCube } from "./LiveCube";
+import { Timeline } from "./Timeline";
 import type { Attempt } from "./training";
 import { format } from "./timer";
 import { compareClocks, receptionMs, replayTimes } from "./timing";
@@ -63,33 +64,57 @@ export function Replay({
   attempt,
   t,
   run,
+  start = 0,
 }: {
+  start?: number;
   attempt: Attempt;
   t: Translate;
   run: (task: Task) => void;
 }) {
   const { moves, initial } = attempt;
   const offsets = useMemo(() => replayTimes(attempt), [attempt]);
-  const [pos, seek] = useState(0),
+  const [pos, seek] = useState(start),
     [speed, rate] = useState(1),
     [playing, play] = useState(false);
   const end = pos === moves.length;
+  const [base, setBase] = useState("");
+  // Absolute offsets keep playback in sync even if an animation frame is dropped.
   useEffect(() => {
-    if (!playing || end) return;
-    const interval = pos ? offsets[pos] - offsets[pos - 1] : 0;
-    const handle = setTimeout(() => {
-      seek(pos + 1);
-      if (pos + 1 === moves.length) play(false);
-    }, interval / speed);
-    return () => clearTimeout(handle);
-  }, [pos, speed, playing, moves, end, offsets]);
+    if (!playing) return;
+    const zero = performance.now(),
+      start = pos ? offsets[pos - 1] : 0;
+    let index = pos,
+      frame = 0;
+    function tick(now: number) {
+      const time = start + (now - zero) * speed;
+      const before = index;
+      while (index < moves.length && offsets[index] <= time) index++;
+      if (index !== before) seek(index);
+      if (index === moves.length) play(false);
+      else frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, speed, offsets, moves]);
   const go = (i: number) => {
     play(false);
     seek(i);
   };
   return (
     <section className="replay">
-      <Cube
+      <LiveCube
+        className="cube film"
+        duration={
+          playing
+            ? Math.min(
+                170,
+                Math.max(
+                  28,
+                  ((offsets[pos] - offsets[pos - 1] || 85) / speed) * 0.85,
+                ),
+              )
+            : 95
+        }
         label="3D"
         state={apply(
           moves.slice(0, pos).map((m) => m.move),
@@ -104,14 +129,7 @@ export function Replay({
           : (end && attempt.clock === "estimated" ? "≈ " : "") +
             format(pos ? offsets[pos - 1] : 0)}
       </div>
-      <input
-        aria-label={t("Curseur", "Seek")}
-        type="range"
-        min={0}
-        max={moves.length}
-        value={pos}
-        onChange={(e) => go(+e.target.value)}
-      />
+      <Timeline attempt={attempt} t={t} pos={pos} seek={go} base={base} />
       <div className="row">
         <button
           aria-label={t("Précédent", "Previous")}
@@ -150,7 +168,14 @@ export function Replay({
         </select>
       </div>
       {attempt.caseId === "3×3" && (
-        <SplitPanel attempt={attempt} t={t} seek={go} run={run} />
+        <SplitPanel
+          base={base}
+          onBase={setBase}
+          attempt={attempt}
+          t={t}
+          seek={go}
+          run={run}
+        />
       )}
       {attempt.source === "gan" && attempt.flow?.timed !== false && (
         <ClockReport attempt={attempt} t={t} />

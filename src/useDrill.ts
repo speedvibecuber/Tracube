@@ -16,11 +16,17 @@ import { GanSequence } from "./ganSequence";
 
 type Info = { battery?: number; firmware?: string; name?: string };
 export function useDrill(
-  save: (a: Attempt) => void,
+  onSave: (a: Attempt) => void,
   surface: "timer" | "exercise" | null,
   onLoss: (timed: boolean) => void,
   correctTiming: (attempt: Attempt) => void,
 ) {
+  // Bluetooth handlers live longer than any selected session or round.
+  const sink = useRef(onSave);
+  useLayoutEffect(() => {
+    sink.current = onSave;
+  });
+  const save = (a: Attempt) => sink.current(a);
   const current = useRef<Drill | null>(null);
   const sequence = useRef<GanSequence | null>(null);
   const latestGyro = useRef<number[]>(undefined);
@@ -274,6 +280,13 @@ export function useDrill(
     info,
     gyro,
     origin,
+    stop: () => {
+      const row = current.current?.stop(performance.now());
+      if (row) {
+        save(row);
+        refresh();
+      }
+    },
     recenter: resetGyro,
     connecting,
     help,

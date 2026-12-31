@@ -11,10 +11,10 @@ import {
   target,
   turn,
 } from "./cube";
-import { Timer, format } from "./timer";
+import { Timer, format, inspectionPenalty } from "./timer";
 import { average, eligible } from "./analysis";
 import { Drill, type Attempt } from "./training";
-import { attempts, backup, restore, variants } from "./storage";
+import { attempts, backup, restore, variants, sessions } from "./storage";
 import { normalize, Simulator } from "./adapters";
 
 const create = (strict = false, auf = false) => new Drill("gan", strict, auf);
@@ -236,4 +236,34 @@ it("round-trips variants atomically, rejects conflicting names and still reads v
       JSON.stringify({ version: 1, format: "tracube", attempts: [] }),
     ),
   ).toBe(0);
+});
+it("applies inspection penalties at exactly 15 and 17 seconds", () => {
+  expect([0, 14999.9, 15000, 16999, 17000].map(inspectionPenalty)).toEqual([
+    "ok",
+    "ok",
+    "+2",
+    "+2",
+    "DNF",
+  ]);
+});
+it("keeps a manually stopped GAN time and can start the next route", () => {
+  const d = create();
+  feed(d, [...setup, "R", "U"]);
+  const row = d.stop(now + 1200)!;
+  expect(row.penalty).toBe("DNF");
+  expect(row.ms).toBe(1201);
+  expect(row.manualStop).toBe(true);
+  expect(d.stop(now + 1300)).toBeUndefined();
+  d.restart(now + 1500);
+  expect(d.moves).toHaveLength(0);
+  expect(d.result).toBeUndefined();
+  expect(d.plan || d.route.length).toBeTruthy();
+});
+it("restores named sessions and attempts together and rejects a dangling reference", async () => {
+  const group = { id: crypto.randomUUID(), name: "Routines", created: 12345 };
+  const a = { ...run(), sessionId: group.id };
+  await expect(restore(backup([a]))).rejects.toThrow();
+  await restore(backup([a], [], [], [], undefined, [], [group]));
+  expect(await sessions.get(group.id)).toEqual(group);
+  expect((await attempts.get(a.id))?.sessionId).toBe(group.id);
 });

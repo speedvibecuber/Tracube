@@ -33,7 +33,7 @@ import { format } from "./timer";
 import { useWidgetDrag } from "./useWidgetDrag";
 import { Cube, CubeNet } from "./Cube";
 import { Trace } from "./Sillage";
-import { breakDown } from "./splits";
+import { Timeline } from "./Timeline";
 import { trend } from "./Studio";
 import {
   setStyle,
@@ -435,7 +435,8 @@ type Props = {
   state: string;
   step?: number;
   reset: () => void;
-  detail: (a: Attempt) => void;
+  detail: (a: Attempt, n?: number) => void;
+  last?: Attempt;
   history: () => void;
 
   t: Translate;
@@ -454,6 +455,7 @@ export function Desk({
   event,
   mix,
   manual,
+  last,
   gan,
   state,
   step,
@@ -492,7 +494,7 @@ export function Desk({
     [times, hasStats],
   );
 
-  const report = useMemo(() => gan && breakDown(gan), [gan]);
+  const recap = last ?? manual[0] ?? gan;
   function content(item: Widget) {
     const { id } = item;
     switch (id) {
@@ -547,25 +549,29 @@ export function Desk({
                 <span>Ao12</span>
               </div>
             )}
-            {manual.slice(0, item.limit ?? 10).map((a, i) => {
-              const ao = average(manual.slice(i, i + 5), 5);
-              const ao12 = average(manual.slice(i, i + 12), 12);
-              return (
-                <button
-                  className="recentRow"
-                  key={a.id}
-                  onClick={() => detail(a)}
-                >
-                  <span>{manual.length - i}</span>
-                  <span>
-                    {format(time(a))}
-                    {a.penalty === "+2" && "+"}
-                  </span>
-                  <span>{ao === undefined ? "—" : format(ao)}</span>
-                  <span>{ao12 === undefined ? "—" : format(ao12)}</span>
-                </button>
-              );
-            })}
+            <div className="timeList">
+              {manual
+                .slice(0, item.limit === 0 ? undefined : (item.limit ?? 50))
+                .map((a, i) => {
+                  const ao = average(manual.slice(i, i + 5), 5);
+                  const ao12 = average(manual.slice(i, i + 12), 12);
+                  return (
+                    <button
+                      className="recentRow"
+                      key={a.id}
+                      onClick={() => detail(a)}
+                    >
+                      <span>{manual.length - i}</span>
+                      <span>
+                        {format(time(a))}
+                        {a.penalty === "+2" && "+"}
+                      </span>
+                      <span>{ao === undefined ? "—" : format(ao)}</span>
+                      <span>{ao12 === undefined ? "—" : format(ao12)}</span>
+                    </button>
+                  );
+                })}
+            </div>
             {!manual.length && (
               <small>{t("Aucun temps", "No solves yet")}</small>
             )}
@@ -608,28 +614,46 @@ export function Desk({
           <>
             <button
               className="panelTitle"
-              disabled={!gan || !report}
-              onClick={() => gan && detail(gan)}
+              disabled={!recap}
+              onClick={() => recap && detail(recap)}
             >
               <Split />
               {labels.splits}
               <ChevronRight />
             </button>
-            {!report ? (
-              <small>
-                {t("Après un 3×3 connecté", "After a smart cube solve")}
-              </small>
-            ) : (
-              report.splits.map((s) => (
-                <div key={s.name} className="splitRow">
-                  <span>{s.name}</span>
-                  <span>
-                    {report.measured
-                      ? (report.interpolated ? "≈ " : "") + format(s.ms)
-                      : s.count + " HTM"}
-                  </span>
+            {recap ? (
+              <>
+                <div className="recap">
+                  <b>{format(time(recap))}</b>
+                  {recap.moves.length > 0 ? (
+                    <span>
+                      {recap.moves.length} HTM ·{" "}
+                      {recap.ms > 0
+                        ? ((recap.moves.length * 1000) / recap.ms).toFixed(2)
+                        : "—"}{" "}
+                      TPS
+                    </span>
+                  ) : (
+                    <span>{t("Sans capteur", "No sensor")}</span>
+                  )}
                 </div>
-              ))
+                {recap.moves.length > 0 ? (
+                  <Timeline
+                    attempt={recap}
+                    t={t}
+                    open={(n) => detail(recap, n)}
+                  />
+                ) : (
+                  <small>{recap.scramble.join(" ")}</small>
+                )}
+              </>
+            ) : (
+              <small>
+                {t(
+                  "Le dernier essai apparaîtra ici",
+                  "Your latest solve will appear here",
+                )}
+              </small>
             )}
           </>
         );

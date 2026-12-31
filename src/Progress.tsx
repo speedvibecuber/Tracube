@@ -1,3 +1,4 @@
+import { breakDown } from "./splits";
 import { useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, Timer } from "lucide-react";
 import type { Translate } from "./Replay";
@@ -221,7 +222,105 @@ function Chart({
   );
 }
 
+function Profile({ list, t }: { list: Attempt[]; t: Translate }) {
+  const stats = useMemo(() => {
+    const recent = list
+      .filter((a) => isFinite(time(a)) && a.ms > 0)
+      .slice(0, 50);
+    const sensed = recent.filter((a) => a.moves.length && !a.manualStop);
+    const total = recent.reduce((sum, a) => sum + time(a), 0);
+    const phases = new Map<
+      string,
+      { count: number; ms: number; turns: number }
+    >();
+    for (const a of sensed) {
+      const report = breakDown(a);
+      if (!report?.measured) continue;
+      for (const s of report.splits) {
+        if (!s.count || !s.ms || s.name === "AUF") continue;
+        const name = s.name.startsWith("F2L")
+          ? "F2L"
+          : s.name.replace("X-", "");
+        const item = phases.get(name) ?? { count: 0, ms: 0, turns: 0 };
+        item.count++;
+        item.ms += s.ms;
+        item.turns += s.count;
+        phases.set(name, item);
+      }
+    }
+    const ranked = [...phases]
+      .filter(([, v]) => v.count >= 3)
+      .map(([name, v]) => ({ name, rate: (v.turns * 1000) / v.ms }))
+      .sort((a, b) => b.rate - a.rate);
+    return {
+      ranked,
+      sensed: sensed.length,
+      tps:
+        sensed.reduce((sum, a) => sum + (a.moves.length * 1000) / a.ms, 0) /
+        sensed.length,
+      recent: recent.length,
+      mean: total / recent.length,
+      success: Math.round(
+        (100 * list.filter((a) => a.penalty !== "DNF").length) / list.length,
+      ),
+    };
+  }, [list]);
+  return (
+    <section className="solveProfile">
+      <h3>{t("Profil de la série", "Series profile")}</h3>
+      <div>
+        <span>
+          {t("Réussite", "Success")}
+          <b>{stats.success} %</b>
+        </span>
+        <span>
+          {t("Moyenne", "Mean")}
+          <b>{stats.recent ? format(stats.mean) : "—"}</b>
+        </span>
+        <span>
+          {t("TPS moyen", "Avg TPS")}
+          <b>{stats.sensed ? stats.tps.toFixed(2) : "—"}</b>
+        </span>
+      </div>
+      {stats.ranked.length >= 2 ? (
+        <>
+          {[stats.ranked[0], stats.ranked.at(-1)!].map((p, i) => (
+            <p key={p.name}>
+              {i
+                ? t("À travailler", "To improve")
+                : t("Point fort", "Strongest")}
+              <b>
+                {p.name} · {p.rate.toFixed(2)} TPS
+              </b>
+            </p>
+          ))}
+          <small>
+            {t(
+              "Cadence par étape, pauses comprises.",
+              "Phase speed including pauses.",
+            )}
+          </small>
+        </>
+      ) : (
+        <small>
+          {t(
+            "Un cube connecté permet de comparer la vitesse de chaque étape après plusieurs résolutions.",
+            "Use a smart cube to compare phase speed across solves.",
+          )}
+        </small>
+      )}
+      <small>
+        {t(
+          "Moyennes sur les derniers temps valides",
+          "Recent valid solves used for averages",
+        )}{" "}
+        · {stats.recent}
+      </small>
+    </section>
+  );
+}
 export function Progress({
+  session,
   event,
   series,
   detail,
@@ -232,6 +331,7 @@ export function Progress({
   openHistory,
 }: {
   event: EventID;
+  session: ReactNode;
   series: Series[];
   detail: (a: Attempt) => void;
   t: Translate;
@@ -246,6 +346,7 @@ export function Progress({
     available.find((s) => s.key === selected) ??
     available.find((s) => s.key === "manual") ??
     available.find((s) => s.key === "free") ??
+    available[0] ??
     series[0];
   const { list, label } = active;
   const [shown, more] = useState(50);
@@ -256,6 +357,7 @@ export function Progress({
         <ExportCsv all={list} t={t} />
       </div>
       <div className="seriesHead">
+        {session}
         <button onClick={change}>
           <EventIcon id={event} />
           {eventNames[event]}
@@ -301,13 +403,16 @@ export function Progress({
             {averages(list)}
           </div>
           <Chart list={list} detail={detail} t={t} />
-          <Stats list={list} t={t} />
-          {history(list.slice(0, shown), list.length)}
-          {list.length > shown && (
-            <button onClick={() => more(shown + 50)}>
-              {t("Voir plus", "Show more")}
-            </button>
-          )}
+          <div className="reportBody">
+            <Profile list={list} t={t} />
+            <Stats list={list} t={t} />
+            {history(list.slice(0, shown), list.length)}
+            {list.length > shown && (
+              <button onClick={() => more(shown + 50)}>
+                {t("Voir plus", "Show more")}
+              </button>
+            )}
+          </div>
         </article>
       )}
       <button className="border" onClick={openHistory}>

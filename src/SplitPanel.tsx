@@ -13,10 +13,19 @@ type Props = {
   t: Translate;
   run: (task: Task) => void;
   seek?: (pos: number) => void;
+  base?: string;
+  onBase?: (v: string) => void;
 };
-export function SplitPanel({ attempt, t, seek, run }: Props) {
+export function SplitPanel({
+  attempt,
+  t,
+  seek,
+  run,
+  base = "",
+  onBase,
+}: Props) {
   const [threshold, setThreshold] = useState(500);
-  const [base, setBase] = useState("");
+
   const [selected, select] = useState<number>();
   const report = useMemo(() => breakDown(attempt, base), [attempt, base]);
   const longest = useMemo(
@@ -45,7 +54,7 @@ export function SplitPanel({ attempt, t, seek, run }: Props) {
           aria-label={t("Couleur de la croix", "Cross colour")}
           value={base}
           onChange={(e) => {
-            setBase(e.target.value);
+            onBase?.(e.target.value);
             select(undefined);
           }}
         >

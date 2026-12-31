@@ -109,7 +109,7 @@ export function layout(mode: Preset, saved?: Widget[]): Widget[] {
             : mode === "simple"
               ? id === "means"
               : ["means", "recent", "net", "stats", "trend"].includes(id) ||
-                (id === "goals" && !order.length),
+                (["goals", "splits"].includes(id) && !order.length),
         accent:
           typeof item?.accent === "string" &&
           /^#[a-f0-9]{6}$/i.test(item.accent)

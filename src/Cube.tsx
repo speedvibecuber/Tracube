@@ -20,6 +20,7 @@ import { pairImage } from "./cfop";
 import { frames } from "./calibration";
 import type { Task } from "./catalog";
 
+export const AnimationEnabled = createContext(true);
 export const YellowTop = createContext(false);
 export const CubeModel = createContext("speed");
 const speedColors = [
@@ -131,17 +132,23 @@ export function Cube({
   const id = useId();
   const palette = useCubeColors();
   const display = pair ? pairImage(state, pair) : state;
-  const paint = (i: number) => palette[faces.indexOf(display[i])] ?? "#49505a";
+  const paint = (i: number) => palette[faces.indexOf(display[i])] ?? "#414047";
   const speed = useContext(CubeModel) === "speed";
   // Keep the calibrated GAN projection orthographic, including gyro changes.
   const perspective = speed && !front;
   const [[horizontal, vertical], set] = useState([0, 0]);
-  const slotAngle = pair
-    ? (pair.includes("B") ? Math.PI - 0.67 : 0.67) *
-      (pair.includes("R") ? -1 : 1)
-    : 0;
+  // Front is always F. Show the left wall for left slots, never rotate B to the front.
   const yaw =
-    horizontal + (pair ? slotAngle : front ? 0 : perspective ? 0.615 : -0.68);
+    horizontal +
+    (pair
+      ? pair.includes("L")
+        ? 0.61
+        : -0.61
+      : front
+        ? 0
+        : perspective
+          ? 0.615
+          : -0.68);
   const pitch =
     vertical +
     (pair ? 0.61 : front ? Math.PI / 12 : perspective ? 0.305 : 0.48);
@@ -282,6 +289,21 @@ export function Cube({
         </defs>
       )}
       {visibleFaces}
+      {pair && (
+        <g data-slot={pair} transform="translate(-2.41 -2.35)">
+          {["BL", "BR", "FL", "FR"].map((id, i) => (
+            <rect
+              key={id}
+              x={(i % 2) * 0.34}
+              y={Math.floor(i / 2) * 0.34}
+              width=".28"
+              height=".28"
+              rx=".06"
+              fill={pair === id ? "var(--accent)" : "#555460"}
+            />
+          ))}
+        </g>
+      )}
     </svg>
   );
 }
@@ -430,7 +452,7 @@ export function CubeNet({ state, label }: { state: string; label: string }) {
           {outlines.map((_, i) =>
             sticker(
               i,
-              palette[faces.indexOf(state[9 * face + i])] ?? "#49505a",
+              palette[faces.indexOf(state[9 * face + i])] ?? "#414047",
               speed,
             ),
           )}

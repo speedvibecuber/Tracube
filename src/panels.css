@@ -1,22 +1,5 @@
-/* The rails scroll independently. Keep their drag handles inside the gutter. */
-.app .desk .sequence[data-long="true"],
-.app .desk :is(aside, .topSlot, .bottomSlot, .sequence, .guided, .guideSpace),
-.app .widgetEditor :is(.inventory, .planPane) {
+.app .desk :is(.sequence, .guided, .guideSpace) {
   scrollbar-width: none;
-  overscroll-behavior: contain;
-}
-.app
-  .desk
-  :is(
-    aside,
-    .topSlot,
-    .bottomSlot,
-    .sequence,
-    .guided,
-    .guideSpace
-  )::-webkit-scrollbar,
-.app .widgetEditor :is(.inventory, .planPane)::-webkit-scrollbar {
-  display: none;
 }
 .app .desk :is(aside, .topSlot, .bottomSlot) {
   overflow-x: hidden;

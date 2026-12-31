@@ -8,7 +8,7 @@ Chronomètre multi-épreuve et atelier CFOP pour Chrome sur ordinateur. L’appl
 
 ## Chrono et widgets
 
-Le chrono s’ouvre sur un fond anthracite **Uni** avec l’accent Miel. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Uni** et **Accent → Miel**.
+Le chrono s’ouvre sur un fond sombre **Uni** avec l’accent Lilas. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Uni** et **Accent → Miel**.
 
 - Cliquer sur un coup du mélange pour voir la position correspondante. Cliquer à nouveau ou choisir **Fin** pour revenir au mélange complet. Faire glisser le cube pour le tourner et double-cliquer pour le recentrer. Le modèle **Speed** est sélectionné par défaut. **Widgets → Modèle du cube** permet de revenir au modèle **Classique** sur tous les écrans.
 - Maintenir la touche configurée ou les chiffres, puis relâcher au vert. Pendant la résolution, le chrono se recentre et les commandes s’effacent. Appuyer à nouveau pour arrêter. Un nouveau record déclenche une onde si les animations sont actives.
@@ -24,13 +24,25 @@ Le sélecteur d’épreuve au-dessus du mélange propose aussi le mélange du jo
 
 ### Personnalisation
 
-Le tiroir **Réglages** permet de choisir indépendamment la police du site et celle du chrono, parmi Sora (par défaut), Inter, Space Grotesk et JetBrains Mono. Le disque à côté de la liste des accents ouvre le sélecteur de couleur. Tracube adapte la luminosité des couleurs personnalisées pour conserver un contraste lisible.
+La page **Réglages** permet de choisir indépendamment la police du site et celle du chrono, parmi Sora (par défaut), Inter, Space Grotesk et JetBrains Mono. Le disque à côté de la liste des accents ouvre le sélecteur de couleur. Tracube adapte la luminosité des couleurs personnalisées pour conserver un contraste lisible.
 
-Dans **Décor → Fichier local**, choisir une image fixe (JPG, PNG, WebP ou AVIF) ou une vidéo (MP4 ou WebM compatible avec le navigateur). Le fichier reste en local dans IndexedDB et ne figure pas dans l’export JSON. Le bouton de corbeille du tiroir retire le fichier. Les vidéos sont muettes. À l’import, **Intensité** revient à 100 % et la photo est affichée en entier, avec ses proportions et ses couleurs d’origine. Choisir **Cadrage → Remplir l’écran** pour recadrer les bords.
+Dans **Décor → Personnalisé**, choisir une image fixe (JPG, PNG, WebP ou AVIF) ou une vidéo (MP4 ou WebM compatible avec le navigateur). Le fichier reste en local dans IndexedDB et ne figure pas dans l’export JSON. Le bouton de corbeille du tiroir retire le fichier. Les vidéos sont muettes. À l’import, **Intensité** revient à 100 % et la photo est affichée en entier, avec ses proportions et ses couleurs d’origine. Choisir **Cadrage → Remplir l’écran** pour recadrer les bords.
 
-**Réglages → Décor** permet aussi de sélectionner Relief, Brume, Soie, Sillage, Quartz, Lagune ou Braise. Les animations sont activées à la première ouverture, sauf si le système demande de réduire les mouvements. Les préférences enregistrées restent prioritaires. Le décor se met en pause pendant la résolution. La vidéo Sillage reste accessible depuis les réglages.
+Le fichier local est conservé sans réencodage jusqu’à 1 Gio selon l’espace disponible. Le fond **Uni** est utilisé pour les anciens décors prédéfinis. L’opacité et le flou des panneaux se règlent dans **Réglages → Widgets**. Le rendu Liquid Glass est facultatif.
 
-Essayer [Relief](https://speedvibecuber.github.io/Tracube/?style=relief), [Uni](https://speedvibecuber.github.io/Tracube/?style=plain), [Brume](https://speedvibecuber.github.io/Tracube/?style=mist), [Quartz](https://speedvibecuber.github.io/Tracube/?style=quartz), [Lagune](https://speedvibecuber.github.io/Tracube/?style=lagune) ou [Braise](https://speedvibecuber.github.io/Tracube/?style=braise) sans changer le décor mémorisé. Le script local `node scripts/lights.mjs` produit les trois dernières textures avec ImageMagick.
+### Inspection et sessions
+
+Relâcher Espace pour commencer les 15 secondes d’inspection. Maintenir à nouveau, puis relâcher au vert pour lancer le chrono. Le premier mouvement du GAN démarre le temps après le mélange. À partir de 15 secondes, la pénalité est de deux secondes. À partir de 17 secondes, le résultat est DNF. L’inspection se désactive dans **Réglages → Chrono**. Les épreuves à l’aveugle et FMC en sont exemptées.
+
+Cliquer sur **Principale** pour créer ou changer de session. Le chrono et la progression utilisent la même sélection. Les temps existants restent dans Principale. Dans la sauvegarde JSON, le champ facultatif `sessions` contient des objets `{id, name, created}` et chaque essai peut porter un `sessionId`. Les dates sont des millisecondes Unix. Les identifiants sont stables à l’export et à la restauration. Les comptes et la synchronisation mobile restent à définir.
+
+Le mode focus masque les panneaux. Avec un GAN, l’interface se réduit automatiquement au chrono et au cube pendant le solve. Un clic ou Espace arrête une résolution inachevée avec DNF. Les actions sous le temps permettent de modifier la pénalité ou de supprimer l’essai. La préparation suivante démarre automatiquement. Ouvrir **Détails** puis déplacer le curseur pour rejouer les coups enregistrés.
+
+### Duel en ligne
+
+Dans le chrono libre 3×3, cliquer sur les épées. Un joueur crée le duel et communique le code à l’autre. Chacun effectue le même mélange et utilise son chrono ou son GAN. L’hôte lance la prochaine manche après les deux résultats. La connexion est temporaire, sans classement public ni contrôle anti-triche.
+
+PeerJS Cloud fournit la signalisation WebRTC quand on crée ou rejoint un duel. Les joueurs échangent le mélange, le numéro de manche, les temps et les pénalités. Le pair peut voir l’adresse IP. Certains réseaux bloquent WebRTC. Fermer l’onglet ou quitter met fin à la partie. Le reste de l’application reste utilisable hors ligne.
 
 ### Raccourcis
 
@@ -214,11 +226,3 @@ IndexedDB est isolé par origine. Dans **Réglages → Sauvegarder**, enregistre
 ## Organisation
 
 Le moteur de cube, la machine d’état de l’exercice, le chrono, les adaptateurs, les calculs et Dexie sont dans des modules distincts de `src/`. Le rendu SVG projette les facettes dans l’espace et accepte une rotation à la souris. Les calculs de cette phase utilisent des permutations précalculées. Un Web Worker calcule les trajets en deux phases et réutilise ses tables entre les exercices.
-
-### Rendu de Brume
-
-`src/Mist.tsx` sépare les trois plans du paysage et deux couches de brume. Le navigateur anime la brume par transformation et opacité. La boucle JavaScript de parallaxe se met en veille dès que le déplacement est terminé. Les textures WebP locales ont des versions paysage et portrait et fonctionnent hors ligne. Pour les régénérer depuis la racine du dépôt, lancer `node scripts/landscape.mjs` avec ImageMagick et sa commande `convert`. La compilation ordinaire utilise les textures déjà incluses.
-
-### Rendu de Soie
-
-Le composant `Silk` dessine une première image sur Canvas 2D. Un Web Worker calcule ensuite les variations de lumière jusqu’à 30 fois par seconde, avec une seule image en cours de calcul et une surface limitée à environ 510 000 pixels. La parallaxe suit le pointeur au rythme de rafraîchissement de l’écran. Le rendu animé s’arrête pendant le maintien, le chronométrage et les exercices chronométrés, ainsi que lorsque l’onglet est masqué. Le chrono et le traitement des mouvements GAN utilisent leurs propres horloges. Le décor fonctionne hors ligne sans télécharger de vidéo.

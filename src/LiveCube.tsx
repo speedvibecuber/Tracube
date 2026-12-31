@@ -1,5 +1,12 @@
 import { useContext, useLayoutEffect, useRef } from "react";
-import { CubeModel, outlines, useCubeColors, Orientation } from "./Cube";
+import { pairImage } from "./cfop";
+import {
+  AnimationEnabled,
+  CubeModel,
+  outlines,
+  useCubeColors,
+  Orientation,
+} from "./Cube";
 import { faces, normals, stickers, down, right, turn, type Vec } from "./cube";
 
 const still = new Orientation();
@@ -152,7 +159,7 @@ function renderer(
       ctx.fillStyle = plastic;
       ctx.fillRect(-0.513, -0.513, 1.026, 1.026);
       ctx.translate((-index % 3) - 0.5, -Math.floor((index % 9) / 3) - 0.5);
-      ctx.fillStyle = palette[faces.indexOf(state[index])];
+      ctx.fillStyle = palette[faces.indexOf(state[index])] ?? "#414047";
       ctx.fill(tiles[index % 9]);
     }
   };
@@ -162,17 +169,27 @@ export function LiveCube({
   state,
   gyro = still,
   origin = identity,
-  motion,
+  motion: animate,
   label,
-  front,
+  front = false,
+  pair,
+  duration,
+  className = "liveCube",
 }: {
   state: string;
   gyro?: Orientation;
   origin?: number[];
-  motion: boolean;
+  motion?: boolean;
+  pair?: string;
+  duration?: number;
+  className?: string;
   label: string;
-  front: boolean;
+  front?: boolean;
 }) {
+  const enabled = useContext(AnimationEnabled);
+  const motion = animate ?? enabled;
+  const interval = useRef(duration);
+  interval.current = duration;
   const canvas = useRef<HTMLCanvasElement>(null);
   const update = useRef<(s: string) => void>(() => {});
   const speed = useContext(CubeModel) === "speed";
@@ -188,8 +205,27 @@ export function LiveCube({
     let q = relative(gyro.read(), origin),
       frame = 0,
       last = 0;
-    let yaw = front ? 0 : speed ? 0.615 : -0.68,
-      pitch = front ? Math.PI / 12 : speed ? 0.305 : 0.48;
+    const startYaw = pair
+      ? pair.includes("L")
+        ? 0.61
+        : -0.61
+      : front
+        ? 0
+        : speed
+          ? 0.615
+          : -0.68;
+    const startPitch = pair
+      ? 0.61
+      : front
+        ? Math.PI / 12
+        : speed
+          ? 0.305
+          : 0.48;
+    let yaw = startYaw,
+      pitch = startPitch;
+    let turnMs = 0,
+      painted = pair ? pairImage(current, pair) : current,
+      prior = painted;
     function wake() {
       if (!frame) frame = requestAnimationFrame(draw);
     }
@@ -204,15 +240,15 @@ export function LiveCube({
           : 1;
       q = normalized(q.map((v, i) => v + (sign * target[i] - v) * amount));
       last = now;
-      const t = move
-        ? Math.min(1, (now - started) / (move.endsWith("2") ? 112 : 76))
-        : 1;
+      const t = move ? Math.min(1, (now - started) / turnMs) : 1;
       if (t >= 1) move = undefined;
       render(
-        move ? previous : current,
+        move ? prior : painted,
         project(q, yaw, pitch),
         move,
-        1 - (1 - Math.max(0, t)) ** 2,
+        interval.current
+          ? Math.max(0, t) ** 2 * (3 - 2 * Math.max(0, t))
+          : 1 - (1 - Math.max(0, t)) ** 2,
       );
       if (move || amount < 1) wake();
     }
@@ -230,6 +266,9 @@ export function LiveCube({
       previous = current;
       current = next;
       move = motion ? singleTurn(previous, next) : undefined;
+      turnMs = interval.current ?? (move?.endsWith("2") ? 100 : 70);
+      prior = painted;
+      painted = pair ? pairImage(next, pair) : next;
       started = performance.now();
       wake();
     };
@@ -242,22 +281,30 @@ export function LiveCube({
       pitch += e.movementY / 100;
       wake();
     }
+    function home() {
+      yaw = startYaw;
+      pitch = startPitch;
+      wake();
+    }
+    node.addEventListener("dblclick", home);
     node.addEventListener("pointermove", drag);
     size();
     return () => {
       unsubscribe();
       observer.disconnect();
       cancelAnimationFrame(frame);
+      node.removeEventListener("dblclick", home);
       node.removeEventListener("pointermove", drag);
     };
-  }, [gyro, origin, speed, palette, motion, front]);
+  }, [gyro, origin, speed, palette, motion, front, pair]);
   useLayoutEffect(() => {
     startState.current = state;
     update.current(state);
   }, [state]);
   return (
     <canvas
-      className="liveCube"
+      className={className}
+      data-slot={pair}
       ref={canvas}
       role="img"
       aria-label={label}

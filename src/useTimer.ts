@@ -1,18 +1,22 @@
 import { useRef, useState, useEffect } from "react";
-import { Timer } from "./timer";
+import { Timer, inspectionPenalty } from "./timer";
 
 export function useTimer(
   disabled: boolean,
   delay: number,
   key: string,
-  finish: (ms: number) => void,
+  finish: (ms: number, penalty: ReturnType<typeof inspectionPenalty>) => void,
+  inspection = false,
 ) {
   const timer = useRef(new Timer()).current;
   const [phase, set] = useState<"idle" | "hold" | "ready" | "run">("idle");
+  const [inspecting, inspect] = useState<number>();
+  const penalty = useRef<ReturnType<typeof inspectionPenalty>>("ok");
   const timeout = useRef<number>(0);
   function reset() {
     clearTimeout(timeout.current);
     timer.held = timer.start = undefined;
+    inspect(undefined);
     set("idle");
   }
   function press() {
@@ -20,16 +24,29 @@ export function useTimer(
     const elapsed = timer.press(performance.now());
     if (elapsed !== undefined) {
       reset();
-      finish(elapsed);
+      finish(elapsed, penalty.current);
       return;
     }
+    if (inspection && inspecting === undefined) return;
     set("hold");
     timeout.current = window.setTimeout(() => set("ready"), delay);
   }
   function release() {
     if (timer.held === undefined) return;
     clearTimeout(timeout.current);
-    timer.release(performance.now(), delay);
+    const now = performance.now();
+    if (inspection && inspecting === undefined) {
+      timer.held = undefined;
+      inspect(now);
+      return;
+    }
+    timer.release(now, delay);
+    if (timer.start !== undefined) {
+      penalty.current = inspectionPenalty(
+        inspecting === undefined ? 0 : now - inspecting,
+      );
+      inspect(undefined);
+    }
     set(timer.start !== undefined ? "run" : "idle");
   }
   useEffect(() => {
@@ -69,5 +86,5 @@ export function useTimer(
   useEffect(() => {
     if (disabled) reset();
   }, [disabled]);
-  return { phase, start: timer.start, press, release, reset };
+  return { phase, inspecting, start: timer.start, press, release, reset };
 }

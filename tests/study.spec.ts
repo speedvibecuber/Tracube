@@ -4,6 +4,15 @@ import { faces } from "../src/cube";
 
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("tracube.options"))
+      localStorage.setItem(
+        "tracube.options",
+        JSON.stringify({ inspection: false }),
+      );
+  });
+});
 test("Shift-select, classify, filter and resume in training offline", async ({
   page: p,
   context,
@@ -112,7 +121,10 @@ test("gallery previews, visibility, model and correctly unfolded side rows", asy
       .evaluateAll((nodes) => nodes.map((el) => el.getAttribute("fill")));
   const model = await stickers(image);
   expect(model).toHaveLength(27);
-  expect(model).toEqual(await stickers(p.locator(".caseDetail .cube")));
+  await expect(p.locator(".caseDetail canvas.cube")).toHaveAttribute(
+    "data-model",
+    "classic",
+  );
   await p.getByRole("link", { name: "Entraînement" }).click();
   await button(p, "Prédiction · PLL").click();
   await expect(
@@ -248,7 +260,7 @@ test("studio adds above the clock, moves by selection and saves goals without sl
         nodes.every(
           (el) =>
             el.clientWidth >= el.scrollWidth &&
-            getComputedStyle(el).scrollbarWidth === "none",
+            getComputedStyle(el).overflowX === "hidden",
         ),
       ),
   ).toBe(true);

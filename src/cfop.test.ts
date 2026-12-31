@@ -60,7 +60,7 @@ it("preserves the cross and the three other pairs in each F2L preparation", () =
   }
 });
 
-it("keeps just the centres and the requested F2L pieces in each slot throughout the solution", () => {
+it("keeps the matching side walls and the requested F2L pieces in each slot throughout the solution", () => {
   for (const item of exercises.filter((t) => t.family === "F2L")) {
     const slot = item.focus!.slot!;
     const expected = [...slot, ...slot, "D"].sort();
@@ -70,10 +70,16 @@ it("keeps just the centres and the requested F2L pieces in each slot throughout 
       apply(item.solution, item.target),
     ]) {
       const mask = [...pairImage(state, slot)];
-      expect(mask.filter((_, i) => i % 9 === 4).join("")).toBe("URFDLB");
-      expect(mask.filter((c, i) => i % 9 !== 4 && c !== "?").sort()).toEqual(
-        expected,
-      );
+      expect(mask[4]).toBe("?");
+      expect(mask.filter((c) => c === "D")).toHaveLength(1);
+      expect(mask.every((c) => c === "?" || expected.includes(c))).toBe(true);
+      for (const face of slot) {
+        const offset = "URFDLB".indexOf(face) * 9;
+        if (state === item.target)
+          expect(
+            mask.slice(offset + 3, offset + 9).filter((c) => c === face).length,
+          ).toBeGreaterThanOrEqual(4);
+      }
     }
   }
 });

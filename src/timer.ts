@@ -21,3 +21,7 @@ export function format(ms: number) {
   const seconds = ((cs % 6000) / 100).toFixed(2);
   return min ? min + ":" + seconds.padStart(5, "0") : seconds;
 }
+
+export function inspectionPenalty(ms: number) {
+  return ms >= 17000 ? "DNF" : ms >= 15000 ? "+2" : "ok";
+}

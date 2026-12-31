@@ -2,6 +2,16 @@
 
 Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessitant un cube et la publication du site.
 
+## Chrono, suivi et duels
+
+- [x] Inspection par défaut, mode focus et enchaînement automatique avec le GAN. Arrêt manuel, correction et suppression sous le temps.
+- [x] Sessions locales nommées incluses dans les sauvegardes. Profil par série et graphique indépendant du défilement.
+- [x] Repères des quatre paires F2L, animation des couches du cube et reconstitution par étape avec curseur.
+- [x] Page des réglages, panneaux défilants, apparence personnalisable et vidéos locales jusqu’à 1 Gio.
+- [x] Duel 3×3 privé à deux joueurs, avec code et mélange commun via WebRTC.
+- [ ] Valider les performances sur un GAN i4 physique et les duels entre réseaux domestiques différents.
+- [ ] Définir avec l’application mobile le protocole de compte, les droits d’accès et la résolution des conflits avant toute synchronisation. Les données restent locales.
+
 ## Phase 1 · Chrono 3×3 et PLL T
 
 - [x] Chrono clavier et tactile, saisie, pénalités, historique IndexedDB et suppression annulable.

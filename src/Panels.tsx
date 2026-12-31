@@ -193,6 +193,18 @@ export function PanelData({
           value={recent === undefined ? "—" : format(recent)}
           progress={recent ? threshold / recent : 0}
         />
+        {data.length > 0 && (
+          <div className="dayInfo">
+            <div>
+              {t("Temps cumulé", "Total time")}
+              <b>{format(values.reduce((sum, v) => sum + v, 0))}</b>
+            </div>
+            <div>
+              Sub {seconds}
+              <b>{Math.round((100 * good) / data.length)} %</b>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -240,6 +252,9 @@ export function PanelData({
       [t("Médiane", "Median"), format(med)],
       [t("Écart type", "Std. dev."), format(deviation)],
       ["DNF", data.length - values.length],
+      ["+2", data.filter((a) => a.penalty === "+2").length],
+      [t("Valides", "Valid"), values.length],
+      [t("Total", "Total"), format(values.reduce((sum, v) => sum + v, 0))],
       [t("Meilleur", "Best"), format(low)],
       [t("Pire", "Worst"), format(high)],
     ];

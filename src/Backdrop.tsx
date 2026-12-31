@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Dexie, { type Table } from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ImagePlus, Trash2 } from "lucide-react";
@@ -42,6 +42,10 @@ export function LocalPicker({
         await media.delete("background");
         return;
       }
+      if (next.size > 1024 ** 3) {
+        warn(t("Ce fichier dépasse 1 Gio.", "This file exceeds 1 GiB."));
+        return;
+      }
       if (!allowed.includes(next.type)) throw Error();
       const url = URL.createObjectURL(next);
       try {
@@ -49,7 +53,8 @@ export function LocalPicker({
           const video = document.createElement("video");
           video.muted = true;
           await new Promise<void>((resolve, reject) => {
-            video.onloadeddata = () => resolve();
+            video.preload = "metadata";
+            video.onloadedmetadata = () => resolve();
             video.onerror = reject;
             video.src = url;
           });
@@ -103,8 +108,8 @@ export function LocalPicker({
         {error ||
           file?.name ||
           t(
-            "Stockage local · JPG, PNG, WebP, AVIF, MP4 ou WebM",
-            "Stored locally · JPG, PNG, WebP, AVIF, MP4 or WebM",
+            "JPG, PNG, WebP, AVIF, MP4 ou WebM · Original conservé localement, 1 Gio maximum selon l’espace disponible.",
+            "JPG, PNG, WebP, AVIF, MP4 or WebM · Original stored locally, up to 1 GiB subject to available space.",
           )}
       </small>
       {file?.type.startsWith("image/") && (
@@ -151,43 +156,10 @@ export function LocalBackdrop({ paused }: { paused: boolean }) {
   return (
     <div className="localBackdrop" aria-hidden>
       {file.type.startsWith("video/") ? (
-        <video src={url} ref={ref} muted playsInline loop preload="auto" />
+        <video src={url} ref={ref} muted playsInline loop preload="metadata" />
       ) : (
         <img src={url} alt="" />
       )}
     </div>
   );
 }
-
-// Two phases of the same topographic drawing drift independently. Only
-// the parent layers move. SVG paths do not change between animation frames.
-const lines = Array.from({ length: 42 }, (_, i) => {
-  const s = i / 41;
-  return (
-    <path
-      key={i}
-      opacity={Math.sin(Math.PI * s) ** 0.7}
-      d={`M-120 ${100 + s * 300}
- C 120 ${120 + s * 410} ${165 + s * 260} ${785 - s * 85} ${555 + s * 285} ${718 + s * 180}
- S 1340 ${744 - s * 320} 1700 ${940 - s * 220}`}
-    />
-  );
-});
-export const Relief = memo(function Relief({ paused }: { paused: boolean }) {
-  return (
-    <div className="relief" aria-hidden data-paused={paused}>
-      {[0, 1].map((n) => (
-        <svg
-          key={n}
-          viewBox="0 0 1600 960"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.15"
-          preserveAspectRatio="none"
-        >
-          {lines}
-        </svg>
-      ))}
-    </div>
-  );
-});

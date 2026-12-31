@@ -25,6 +25,8 @@ export type Move = {
   recovered: boolean;
 };
 export type Attempt = {
+  sessionId?: string;
+  manualStop?: boolean;
   event?: import("./events").EventID;
   multi?: string[][];
   score?: number;
@@ -107,6 +109,7 @@ export class Drill {
     this.yellow = yellow;
   }
   route: string[];
+  guidePath?: string[];
   flow?: Infinite;
   plan?: RoutePlan;
   feedback?: "face" | "direction";
@@ -170,6 +173,7 @@ export class Drill {
       return;
     }
     this.route = moves;
+    this.guidePath = moves;
     this.plan = undefined;
   }
   startAt(state: string, now: number) {
@@ -375,6 +379,27 @@ export class Drill {
       );
     }
   }
+  stop(now: number) {
+    if (
+      !this.synced ||
+      this.result ||
+      !this.moves.length ||
+      this.paused ||
+      this.flow ||
+      this.calibration
+    )
+      return;
+    const row = this.finish("ok");
+    // A user stop before the solved state is a DNF, never an inferred hardware record.
+    this.pendingTimes = this.pendingTimes.filter((a) => a.id !== row.id);
+    return (this.result = {
+      ...row,
+      manualStop: true,
+      ms: Math.max(0, now - this.moves[0].at),
+      clock: "manual",
+      penalty: "DNF",
+    });
+  }
   interrupt(reason: "lost" | "disconnect" | "cancel") {
     this.synced = false;
     if (this.flow || this.calibration || this.paused) return;
@@ -427,6 +452,7 @@ export class Drill {
     this.moves = [];
     this.assisted = false;
     this.preparation = [];
+    this.guidePath = undefined;
     this.preparedFrom = this.state;
     this.flow = task.flow ? new Infinite(task.flow, task.seed) : undefined;
     if (this.flow) {

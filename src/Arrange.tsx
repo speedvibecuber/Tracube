@@ -214,7 +214,7 @@ export function Preferences({
     id === "last"
       ? [5, 12, 20, 50]
       : id === "recent"
-        ? [5, 10, 20, 50]
+        ? [5, 10, 20, 50, 100, 500]
         : [12, 50, 100, 500, 0];
   return (
     <details className="tune">
@@ -284,7 +284,7 @@ export function Preferences({
                   : id === "trend"
                     ? 50
                     : id === "recent"
-                      ? 10
+                      ? 50
                       : 0)
               }
               onChange={(e) => patch({ limit: Number(e.target.value) })}

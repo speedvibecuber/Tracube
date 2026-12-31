@@ -1,36 +1,3 @@
-/* The fabric stays outside the timer's layout and fades during a solve. */
-.silk {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  transition: opacity 0.4s ease;
-}
-.silk canvas {
-  position: absolute;
-  inset: -3%;
-  width: 106%;
-  height: 106%;
-  will-change: transform;
-}
-:root[data-theme="light"] .silk canvas {
-  filter: invert(1);
-  opacity: 0.45;
-}
-@media (prefers-color-scheme: light) {
-  :root[data-theme="system"] .silk canvas {
-    filter: invert(1);
-    opacity: 0.45;
-  }
-}
-.app:not([data-page="timer"]) .silk {
-  opacity: 0.42;
-}
-.app.running .silk,
-.app.solving .silk {
-  opacity: 0.13;
-}
 header {
   pointer-events: none;
   z-index: 2;

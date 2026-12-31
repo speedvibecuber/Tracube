@@ -12,6 +12,7 @@ import {
   History,
 } from "lucide-react";
 import { Cube, CubeNet, Diagram, FaceIcon } from "./Cube";
+import { LiveCube } from "./LiveCube";
 import { pairImage } from "./cfop";
 import { findCase, type Task } from "./catalog";
 import { caseName } from "./custom";
@@ -295,7 +296,9 @@ function Practice({
               />
             ) : (
               <>
-                <Cube
+                <LiveCube
+                  className="cube film"
+                  duration={135}
                   pair={slot}
                   key={q.initial}
                   state={position}
@@ -466,7 +469,9 @@ export function Academy({
   queue,
   current,
   choose,
+  labOpen,
 }: {
+  labOpen: boolean;
   queue: Task[];
   current: string;
   choose: (item: Task) => void;
@@ -475,6 +480,7 @@ export function Academy({
   tools: ReactNode;
 }) {
   const [mode, pick] = useState<Workout>();
+  const [lab, showLab] = useState(false);
   const [method, switchMethod] = useState<Method>("CFOP");
   const [example, preview] = useState<ReturnType<typeof question>>();
   const allowed: Workout[] = methods[method];
@@ -507,11 +513,16 @@ export function Academy({
         {!archive && method === "CFOP" && (
           <button
             className="jumpCube"
-            onClick={() =>
-              document
-                .querySelector(".trainingStart")
-                ?.scrollIntoView({ block: "start" })
-            }
+            aria-pressed={lab || labOpen}
+            onClick={() => {
+              showLab(!lab);
+              if (!lab)
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector(".trainingStart")
+                    ?.scrollIntoView({ block: "nearest" }),
+                );
+            }}
           >
             {t("Avec un cube", "With a cube")}
           </button>
@@ -581,7 +592,11 @@ export function Academy({
               </button>
             ))}
           </div>
-          <div className="academySplit" key={method}>
+          <div
+            className="academySplit"
+            data-lab={!!(lab || labOpen || example)}
+            key={method}
+          >
             <div className="lessons">
               {groups
                 .map((set) => set.filter((id) => allowed.includes(id)))
@@ -627,7 +642,10 @@ export function Academy({
                                     caseName(item)
                                   }
                                   title={caseName(item)}
-                                  onClick={() => choose(item)}
+                                  onClick={() => {
+                                    showLab(true);
+                                    choose(item);
+                                  }}
                                 >
                                   <Diagram
                                     task={item}
@@ -649,43 +667,45 @@ export function Academy({
                 </section>
               )}
             </div>
-            <section className="trainingStart">
-              {example ? (
-                <>
-                  <h2>{names[allowed[0]]}</h2>
-                  <article className="start">
-                    {method === "2×2" ? (
-                      <PuzzleView
-                        t={t}
-                        event="222"
-                        net={false}
-                        alg={"z2 " + inverse(example.solution).join(" ")}
-                      />
-                    ) : (
-                      <Cube
-                        state={example.initial}
-                        pair={
-                          allowed[0] === "pair"
-                            ? findCase(example.name).focus?.slot
-                            : undefined
-                        }
-                        label={names[allowed[0]]}
-                      />
-                    )}
-                    <small>{example.prompt}</small>
-                    <button
-                      className="primary"
-                      onClick={() => pick(allowed[0])}
-                    >
-                      {t("Commencer", "Start")}
-                      <ArrowRight />
-                    </button>
-                  </article>
-                </>
-              ) : (
-                children
-              )}
-            </section>
+            {(lab || labOpen || example) && (
+              <section className="trainingStart">
+                {example ? (
+                  <>
+                    <h2>{names[allowed[0]]}</h2>
+                    <article className="start">
+                      {method === "2×2" ? (
+                        <PuzzleView
+                          t={t}
+                          event="222"
+                          net={false}
+                          alg={"z2 " + inverse(example.solution).join(" ")}
+                        />
+                      ) : (
+                        <Cube
+                          state={example.initial}
+                          pair={
+                            allowed[0] === "pair"
+                              ? findCase(example.name).focus?.slot
+                              : undefined
+                          }
+                          label={names[allowed[0]]}
+                        />
+                      )}
+                      <small>{example.prompt}</small>
+                      <button
+                        className="primary"
+                        onClick={() => pick(allowed[0])}
+                      >
+                        {t("Commencer", "Start")}
+                        <ArrowRight />
+                      </button>
+                    </article>
+                  </>
+                ) : (
+                  children
+                )}
+              </section>
+            )}
           </div>
         </>
       )}

@@ -24,7 +24,13 @@ export const pairPieces = (base: string, slot: string) =>
   });
 // Follow both cubies by their sticker colours, including when twisted or flipped.
 export function pairImage(state: string, slot: string) {
-  const relevant = new Set<number>([4, 13, 22, 31, 40, 49]);
+  // Keep the two matching side walls of the first layers as landmarks.
+  const relevant = new Set<number>();
+  for (const face of slot) {
+    const offset = 9 * faces.indexOf(face);
+    for (let i = 3; i < 9; i++)
+      if (state[offset + i] === face) relevant.add(offset + i);
+  }
   const targets = pairPieces("D", slot);
   for (const [i, set] of [edges, corners].entries()) {
     const key = letters(targets[i]);

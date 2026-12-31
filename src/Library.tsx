@@ -19,7 +19,7 @@ import { CollectionEditor, type Editor } from "./CollectionEditor";
 import { caseName, groupTasks, type StudyGroup } from "./custom";
 import { findCase, type Task, type Personal } from "./catalog";
 import { CaseGrid, CaseStatus } from "./Learning";
-import { Cube } from "./Cube";
+import { LiveCube } from "./LiveCube";
 import type { Translate } from "./Replay";
 import type { Attempt } from "./training";
 import { schedule, time, eligible } from "./analysis";
@@ -358,7 +358,9 @@ export function Library({
             pause={() => play(false)}
           />
         )}
-        <Cube
+        <LiveCube
+          className="cube film"
+          duration={playing ? 350 / speed : 160}
           key={task.id}
           pair={task.family === "F2L" ? task.focus?.slot : undefined}
           label={caseName(task)}

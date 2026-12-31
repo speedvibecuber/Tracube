@@ -1,44 +1,4 @@
-import { useLayoutEffect, useRef, memo } from "react";
-import { useParallax, followPointer } from "./parallax";
 import { format } from "./timer";
-export const styles = ["quartz", "lagune", "braise"];
-export const audition = new URLSearchParams(location.search).get("style") ?? "";
-export const Lights = memo(function Lights({ paused }: { paused: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const pointer = useParallax(paused);
-  useLayoutEffect(() => {
-    if (paused) return;
-    const p = pointer.current;
-    let frame = 0,
-      previous = 0;
-    function tick(now: number) {
-      frame = 0;
-      followPointer(p, previous ? Math.min(now - previous, 50) : 16);
-      previous = now;
-      ref.current!.style.transform = `translate3d(${p.x * 3}px,${p.y * 1.5}px,0)`;
-      if (Math.abs(p.x - p.targetX) + Math.abs(p.y - p.targetY) > 0.002) wake();
-      else previous = 0;
-    }
-    function wake() {
-      if (!frame) frame = requestAnimationFrame(tick);
-    }
-    wake();
-    window.addEventListener("pointermove", wake);
-    window.addEventListener("blur", wake);
-    document.documentElement.addEventListener("pointerleave", wake);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", wake);
-      document.documentElement.removeEventListener("pointerleave", wake);
-      window.removeEventListener("blur", wake);
-    };
-  }, [paused, pointer]);
-  return (
-    <div className="lights" ref={ref} data-paused={paused} aria-hidden>
-      <div />
-    </div>
-  );
-});
 export function trend(times: number[], n: number) {
   const window: number[] = [];
   let best: number | undefined, current: number | undefined;

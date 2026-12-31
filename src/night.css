@@ -1,0 +1,889 @@
+/* Shared palette. The user's accent and the OS light variant remain independent. */
+:root {
+  --bg: light-dark(#f3f2f7, #121118);
+  --base: light-dark(#fff, #201e29);
+  --ink: light-dark(#251f31, #f5f3fd);
+  --muted: light-dark(#625c72, #a9a5bd);
+  --dim: color-mix(in srgb, var(--ink) 43%, transparent);
+  --line: color-mix(in srgb, var(--ink) 10%, transparent);
+  --quiet: color-mix(in srgb, var(--ink) 5%, transparent);
+  --soft: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.app {
+  --panelColor: color-mix(in srgb, var(--base) var(--cardAlpha), transparent);
+}
+.app header nav,
+.app .presets {
+  background: var(--quiet);
+  padding: 4px;
+  gap: 3px;
+  border-radius: 14px;
+}
+.app header nav a,
+.app .tools button,
+.app .timerTools button,
+.app .presets button,
+.focusSwitch,
+.app .methodTabs button,
+.app .afterSolve button {
+  border-radius: 10px;
+  transition:
+    background 0.19s,
+    color 0.19s;
+}
+.app header nav a,
+.app .tools button {
+  padding: 10px;
+}
+.app header nav [aria-current],
+.app .chosen,
+.app .presets [aria-pressed="true"],
+.app .resultActions [aria-pressed="true"],
+.app .focusSwitch[aria-pressed="true"],
+.app .methodTabs [aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.app header nav a:hover,
+.app .tools button:hover,
+.app .timerTools button:hover,
+.app .afterSolve button:hover,
+.app .sessionList button:hover,
+.app .preferencesPage aside button:hover {
+  background: var(--quiet);
+  color: var(--ink);
+}
+.app .tools .utility {
+  gap: 3px;
+}
+.app .timerTools {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.app .sessionSwitch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+}
+.sessionSwitch span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app .sessionSwitch svg:first-child {
+  display: none;
+}
+.app button.sessionSwitch svg {
+  width: 13px;
+  height: 13px;
+}
+.app .digits span {
+  text-shadow: 0 6px 40px color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.app .guided .doneMove {
+  color: var(--accent);
+  opacity: 0.8;
+}
+.app .home .scramble .guided strong {
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 0.24em;
+  box-shadow: 0 2px var(--accent);
+}
+.app .guided > span {
+  white-space: normal;
+}
+.app .guided {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.app .desk .center {
+  text-align: center;
+}
+.app .afterSolve,
+.app .resultActions,
+.sessionList form,
+.battleLobby form,
+.battleLobby > div,
+.recap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.app .afterSolve {
+  margin-top: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 1.35;
+  max-width: 100%;
+  z-index: 3;
+}
+.app .afterSolve .resultActions {
+  padding: 3px;
+  background: var(--quiet);
+  border-radius: 12px;
+  gap: 0;
+}
+.app .afterSolve button {
+  font: inherit;
+  padding: 6px 9px;
+}
+.app .afterSolve > button {
+  max-width: 240px;
+  padding: 4px 8px;
+}
+.app .afterSolve svg {
+  width: 15px;
+  height: 15px;
+}
+.app .resultActions button:last-child:hover {
+  color: #ff818a;
+}
+.app .inspection {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  color: var(--accent);
+}
+.inspection i {
+  position: absolute;
+  inset: 0 0 auto;
+  background: currentColor;
+  height: 6px;
+  transform-origin: left;
+  transform: scaleX(var(--left));
+  box-shadow: 0 1px 18px currentColor;
+  will-change: transform;
+}
+.inspection[data-alert="soon"] {
+  color: #ffbe72;
+}
+.inspection[data-alert="late"] {
+  color: #ff7085;
+}
+.inspection span,
+.inspection b {
+  margin-top: 10px;
+  font: 550 12px var(--ui);
+}
+.inspection b {
+  font: 650 18px var(--numbers);
+  font-variant-numeric: tabular-nums;
+}
+.app[data-inspection="true"] header nav {
+  visibility: hidden;
+}
+.app .stopZone {
+  position: fixed;
+  inset: 0;
+  background: none !important;
+  border: none;
+  z-index: 20;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+  cursor: default;
+}
+.app[data-focus="true"]
+  :is(
+    header,
+    .liveTools,
+    .trace,
+    .toast,
+    .linkedStage button,
+    .widget .handle,
+    .widget .fold,
+    .caseInputs
+  ),
+.app[data-focus="true"] footer > :not(.leftActions),
+.app[data-focus="true"] footer .leftActions > :not(.focusSwitch),
+.app[data-focus="true"]:is(.running, .solving)
+  :is(footer, .scramble, .afterSolve, .roundChip) {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.app[data-focus="true"]:is(.running, .solving) .scramble {
+  display: none;
+}
+.app[data-focus="true"] .home.desk {
+  --rail: 0px;
+  width: 100%;
+}
+.app[data-focus="true"] .deskCore {
+  width: 100%;
+  margin: auto;
+}
+.app[data-focus="true"][data-smart] .desk .midSlot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3svh;
+}
+.app[data-focus="true"][data-smart] .home.desk .above {
+  order: 2;
+  position: relative;
+  inset: auto;
+  opacity: 1;
+  visibility: visible;
+  width: 100%;
+  height: auto;
+  transform: none;
+}
+.app[data-focus="true"][data-smart] .home.desk .above .linkedStage {
+  height: min(32svh, 48vw);
+  width: min(32svh, 48vw);
+}
+.app[data-focus="true"] .desk .below {
+  display: none;
+}
+.app[data-focus="true"] .focusSwitch {
+  position: fixed;
+  bottom: 24px;
+  right: var(--pad);
+  z-index: 2;
+}
+.app .roundChip {
+  color: var(--accent);
+  font-size: 13px;
+  gap: 8px;
+}
+.battleButton b {
+  font-size: 11px;
+}
+.battleLobby,
+.sessionList {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  padding: 12px 0;
+}
+.sessionList > button {
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+  padding: 12px 14px;
+  justify-content: flex-start;
+}
+.sessionList > button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+}
+.sessionList small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.sessionList form,
+.battleLobby form {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+:is(.sessionList, .battleLobby) input {
+  padding: 12px 15px;
+  min-width: 0;
+  flex: 1;
+  background: var(--quiet);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+}
+.battleLobby code {
+  font: 550 22px Mono;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+.battleLobby > div span {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  font-size: 13px;
+  background: var(--quiet);
+  border-radius: 12px;
+  padding: 20px 4px;
+}
+.battleLobby b {
+  font: 600 24px var(--numbers);
+  color: var(--ink);
+}
+/* Settings are a page with one independent scrolling pane. */
+.app .preferencesPage {
+  display: grid;
+  grid-template-columns: minmax(150px, 200px) minmax(0, 1fr);
+  align-self: stretch;
+  width: min(940px, 94vw);
+  margin: 2svh auto 0;
+  gap: 4vw;
+  grid-template-rows: minmax(0, 1fr);
+  text-align: left;
+}
+.preferencesPage aside {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: stretch;
+}
+.preferencesPage h1 {
+  font-size: 24px;
+  margin: 0 0 24px;
+  padding: 0 13px;
+}
+.app .preferencesPage aside button {
+  padding: 11px 13px;
+  border-radius: 9px;
+  font-size: 14px;
+  justify-content: flex-start;
+}
+.app .preferencesPage aside button:last-child {
+  color: var(--accent);
+}
+.preferencesPage .preferences,
+.app .reportBody,
+.app .desk :is(aside, .topSlot, .bottomSlot),
+.app .widgetEditor :is(.inventory, .planPane),
+.app .dialogBody,
+.app .timeList {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+.app .preferencesPage .preferences {
+  overflow: auto;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: clamp(14px, 2.4vw, 36px);
+  gap: 16px;
+  background: var(--base);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  scroll-padding-top: 18px;
+}
+.app .preferencesPage .preferences > * {
+  flex: none;
+}
+.app .preferencesPage .preferences h3 {
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  padding-top: 20px;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.app .preferencesPage :is(label, button, select) {
+  font-size: 14px;
+  min-height: 32px;
+}
+.app .preferencesPage label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.app .preferencesPage select {
+  max-width: 60%;
+}
+.preferencesPage :is(.mediaPicker, .shortcuts) {
+  width: 100%;
+}
+.app .preferencesPage small,
+.battleLobby small {
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
+}
+.app .preferencesPage input[type="range"] {
+  max-width: 45%;
+  accent-color: var(--accent);
+}
+/* The desktop. Keep the drag and collapse controls outside the scrolling content. */
+.app .desk aside {
+  min-height: 0;
+  overscroll-behavior: auto;
+}
+.app
+  :is(.desk, .compactWidgets)
+  .widget[data-surface="true"][data-flat="false"]:not([data-mini="true"]) {
+  background: var(--panelColor);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 20px #0000000c;
+  backdrop-filter: blur(var(--cardBlur));
+  border-radius: 16px;
+}
+.app[data-glass="true"]
+  :is(.desk, .compactWidgets)
+  .widget[data-surface="true"][data-flat="false"]:not([data-mini="true"]),
+.app[data-glass="true"] .drawer:has(.widgetEditor) {
+  background:
+    linear-gradient(148deg, #ffffff0e, transparent 35%, #afa3ff08),
+    color-mix(in srgb, var(--panelColor) 68%, transparent);
+  box-shadow:
+    inset 1px 1px 1px #fff3,
+    inset -1px -1px 1px #fff1,
+    0 12px 42px #0002;
+  backdrop-filter: blur(var(--cardBlur)) saturate(1.45);
+}
+.app .widget {
+  --aqua: #63d5c8;
+  --skyline: #a6a4ff;
+}
+.app .timeList {
+  max-height: 42svh;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: auto;
+}
+.app .timeList button:hover {
+  background: var(--quiet);
+  color: var(--ink);
+}
+.app .timeList button:first-child span:nth-child(2) {
+  color: var(--accent);
+}
+.app .widget .panelTitle {
+  width: 100%;
+}
+.app .widget .miniMetrics > div {
+  background: var(--quiet);
+  border-radius: 8px;
+}
+.app .drawer:has(.widgetEditor) {
+  background: color-mix(in srgb, var(--base) 96%, var(--ink));
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 90px #0005;
+}
+.app .widgetEditor .widgetChoice {
+  flex: none;
+  padding: 12px;
+  background: var(--quiet);
+  border: 1px solid transparent;
+  border-radius: 13px;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.app .widgetEditor .widgetChoice:has(.widgetInfo input:checked) {
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  border-color: color-mix(in srgb, var(--accent) 23%, transparent);
+}
+.app .widgetEditor .inventory {
+  padding-right: 7px;
+  gap: 9px;
+}
+.app .widgetEditor .widgetSample {
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.app .widgetEditor .mapDesk {
+  background: var(--bg);
+  border-radius: 14px;
+}
+.app .widgetEditor .mapZone {
+  border-radius: 11px;
+}
+.app .widgetEditor .mapTime {
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 10px;
+}
+.app .widgetEditor .planPane > * {
+  flex: none;
+}
+.app .widgetEditor .presets {
+  display: flex;
+  gap: 4px;
+}
+.app .widgetEditor button {
+  transition:
+    background 0.19s,
+    color 0.19s;
+}
+.app .widgetEditor .widgetInfo {
+  align-items: center;
+}
+.app .widgetEditor .widgetControls {
+  flex-wrap: wrap;
+}
+.recap {
+  justify-content: space-between;
+  margin: 10px 0;
+  font-size: 11px;
+}
+.recap b {
+  font: 550 1.65em var(--numbers);
+  color: var(--ink);
+}
+.app canvas.film {
+  aspect-ratio: 1;
+  max-width: 100%;
+  touch-action: none;
+  cursor: grab;
+  object-fit: contain;
+}
+.app .timeline {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 0 0;
+}
+.timeline .track {
+  display: flex;
+  height: 7px;
+  position: relative;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+}
+.track > i {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 2px;
+}
+.app .timeline input[type="range"] {
+  position: absolute;
+  margin: 0;
+  inset: -10px 0;
+  width: 100%;
+  height: 27px;
+  appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+}
+.timeline input::-webkit-slider-thumb {
+  appearance: none;
+  height: 20px;
+  width: 5px;
+  border-radius: 4px;
+  background: var(--ink);
+  box-shadow: 0 1px 6px #0008;
+}
+.timeline input::-moz-range-thumb {
+  height: 20px;
+  width: 5px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+.app .segments {
+  display: grid;
+  gap: 3px;
+}
+.app .segments button {
+  display: grid;
+  grid-template-columns: 86px 60px minmax(0, 1fr);
+  padding: 7px 8px;
+  text-align: left;
+  border-radius: 8px;
+  gap: 8px;
+  font: 500 12px var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.app .segments button > span {
+  color: var(--ink);
+  border-left: 3px solid var(--phase);
+  padding-left: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app .segments small {
+  font: 450 13px/1.6 Mono;
+  white-space: normal;
+}
+.app .segments b {
+  font-weight: 500;
+}
+.app .segments button:is(:hover, [aria-current="true"]) {
+  background: var(--quiet);
+}
+.segments .now {
+  color: var(--accent);
+  background: var(--soft);
+}
+.widget .timeline .segments {
+  grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+}
+.app .widget .segments button {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font: 500 11px var(--ui);
+  padding: 5px 0;
+}
+.app .widget .segments b {
+  font: 550 13px var(--numbers);
+}
+.app .jumpCube {
+  display: flex;
+}
+.app .academySplit[data-lab="false"] {
+  display: block;
+  min-height: 0;
+}
+.app .academySplit[data-lab="false"] .lessons {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-content: start;
+}
+.app .academySplit[data-lab="false"] .lessons > section {
+  background: color-mix(in srgb, var(--base) 65%, transparent);
+  border-radius: 16px;
+  padding: 20px;
+}
+.app .academySplit .lessons h2 {
+  color: var(--ink);
+  font: 550 15px var(--ui);
+  margin: 0 0 14px;
+}
+.app .academySplit .lessons section > div > button {
+  border-radius: 10px;
+  background: var(--quiet);
+  color: var(--muted);
+  transition:
+    color 0.18s,
+    background 0.18s;
+}
+.app .academySplit .lessons section > div > button:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+.app .methodTabs button {
+  padding: 8px 12px;
+}
+.methodTabs [aria-pressed="true"]::after {
+  display: none;
+}
+.app .sub.progress article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 31%);
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  gap: 14px 26px;
+  padding: 0;
+}
+.app .sub.progress article > .row {
+  grid-column: 1/-1;
+}
+.app .progress .plot {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+  background: color-mix(in srgb, var(--base) 65%, transparent);
+  border-radius: 16px;
+  padding: 16px;
+}
+.app .progress .curve {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  margin: 20px 18px 37px 54px;
+}
+.app .reportBody {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding-right: 6px;
+  text-align: left;
+}
+.solveProfile {
+  background: var(--base);
+  padding: 16px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+.solveProfile > div,
+.solveProfile p {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.solveProfile span {
+  display: grid;
+  gap: 6px;
+}
+.solveProfile b {
+  font: 550 16px var(--numbers);
+  color: var(--ink);
+}
+.solveProfile > div {
+  margin: 14px 0;
+}
+.solveProfile small {
+  display: block;
+  font: 450 11px/1.6 var(--ui);
+}
+.solveProfile p b {
+  font-size: 13px;
+  color: var(--accent);
+}
+@media (max-width: 960px) {
+  .app .sub.progress article {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .app .progress .plot {
+    padding: 8px;
+  }
+  .app .progress .curve {
+    margin: 10px 20px 28px 46px;
+  }
+  .app .progress .reading {
+    margin: 0;
+  }
+  .app .progress .plotTools button {
+    font-size: 12px;
+  }
+  .app .progress .seriesHead {
+    flex-wrap: wrap;
+  }
+  .app .sub.progress {
+    row-gap: 8px;
+    margin-top: 0;
+  }
+}
+@media (max-width: 800px) {
+  .app .widgetEditor :is(.inventory, .planPane) {
+    touch-action: auto;
+    overscroll-behavior: auto;
+  }
+  .app .academySplit[data-lab="false"] .lessons {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .app .academySplit[data-lab="false"] .lessons > section {
+    padding: 13px;
+  }
+  .app .preferencesPage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .app .preferencesPage aside {
+    flex-direction: row;
+    overflow-x: auto;
+    white-space: nowrap;
+    align-items: center;
+  }
+  .preferencesPage h1 {
+    display: none;
+  }
+  .app .preferencesPage aside button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .app .preferencesPage label {
+    font-size: 12px;
+  }
+  .app .preferencesPage select {
+    font-size: 12px;
+  }
+  .app .tools button,
+  .app header nav a {
+    padding: 7px;
+  }
+  .app .tools,
+  .app .tools .utility {
+    gap: 1px;
+  }
+  .app .sessionSwitch {
+    max-width: 96px;
+    font-size: 11px;
+  }
+  .app .timerTools .sessionSwitch {
+    padding-inline: 3px;
+  }
+  .app .afterSolve {
+    gap: 3px;
+    margin-top: 4px;
+  }
+  .app .afterSolve button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 480px) {
+  .app header {
+    gap: 3px;
+    padding-inline: 8px;
+  }
+  .app header nav a,
+  .app .tools button {
+    padding: 6px;
+  }
+  .app header nav svg.lucide,
+  .app .tools svg.lucide {
+    width: 17px;
+    height: 17px;
+  }
+  .app .brand {
+    padding: 0;
+  }
+  .app .timerTools {
+    gap: 2px;
+  }
+  .app .segments button {
+    grid-template-columns: 68px 46px minmax(0, 1fr);
+    gap: 4px;
+  }
+  .app .methodTabs {
+    gap: 3px;
+  }
+}
+.dayInfo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.dayInfo div {
+  display: grid;
+  gap: 4px;
+  padding: 0.7em 0.5em;
+  background: var(--quiet);
+  border-radius: 8px;
+  font-size: 0.81em;
+  text-align: center;
+}
+.dayInfo b {
+  font: 550 1.24em var(--numbers);
+  color: var(--ink);
+}
+.app .leftActions {
+  display: flex;
+  align-items: center;
+}
+.app .leftActions .focusSwitch {
+  padding: 7px;
+}
+@media (max-width: 640px) {
+  .app .leftActions {
+    gap: 0;
+  }
+  .app .leftActions .focusSwitch {
+    padding: 5px;
+  }
+  .app .leftActions .addTime {
+    padding: 6px;
+  }
+  .app[data-smart] .leftActions .focusSwitch[aria-pressed="false"] {
+    position: fixed;
+    left: var(--pad);
+    top: calc(var(--bar) + 2px);
+    z-index: 3;
+  }
+}

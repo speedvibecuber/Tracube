@@ -8,7 +8,7 @@ export function time(a: Attempt) {
     : a.ms + (a.penalty === "+2" ? 2000 : 0);
 }
 export function timingIssue(a: Attempt) {
-  if (a.source !== "gan") return;
+  if (a.source !== "gan" || a.manualStop) return;
   const clock = measureGan(a.moves).clock;
   if (clock === "estimated") return "estimated";
   if (a.ms > 0 && clock !== "unavailable") return;

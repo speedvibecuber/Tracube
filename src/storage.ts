@@ -21,6 +21,18 @@ db.version(2).stores({ variants: "[caseId+name]" });
 db.version(3).stores({ customCases: "id", studyGroups: "id" });
 db.version(4).stores({ triggers: "" });
 db.version(5).stores({ learning: "id" });
+db.version(6).stores({ sessions: "id,created" });
+export type Session = { id: string; name: string; created: number };
+export const sessions: Table<Session, string> = db.table("sessions");
+const validSession = (s: Session) =>
+  s &&
+  typeof s.id === "string" &&
+  s.id.length > 0 &&
+  s.id.length <= 80 &&
+  typeof s.name === "string" &&
+  s.name.trim().length > 0 &&
+  s.name.length <= 48 &&
+  Number.isFinite(s.created);
 export const levels = ["learning", "new", "learned"] as const;
 export type Level = (typeof levels)[number];
 export type LearningRecord = { id: string; level: Level; updated: number };
@@ -47,11 +59,13 @@ export function backup(
   groups: StudyGroup[] = [],
   triggerRules?: Trigger[],
   progress?: LearningRecord[],
+  namedSessions?: Session[],
 ) {
   return JSON.stringify({
     format: "tracube",
     version: 1,
     attempts: rows,
+    sessions: namedSessions,
     variants: personal,
     cases,
     groups,
@@ -63,6 +77,13 @@ const finite = (n: unknown) =>
   typeof n === "number" && Number.isFinite(n) && n >= 0;
 function valid(a: Attempt) {
   if (!a || typeof a !== "object" || !Array.isArray(a.scramble)) return false;
+  if (
+    a.sessionId !== undefined &&
+    (typeof a.sessionId !== "string" || !a.sessionId || a.sessionId.length > 80)
+  )
+    return false;
+  if (a.manualStop !== undefined && typeof a.manualStop !== "boolean")
+    return false;
   if (a.flow !== undefined || a.caseId === infiniteId) {
     if (typeof a.initial !== "string") return false;
     try {
@@ -202,6 +223,9 @@ export async function restore(data: string) {
     payload?.format !== "tracube" ||
     payload.version !== 1 ||
     !Array.isArray(payload.attempts) ||
+    (payload.sessions !== undefined &&
+      (!Array.isArray(payload.sessions) ||
+        !payload.sessions.every(validSession))) ||
     (payload.progress !== undefined && !Array.isArray(payload.progress)) ||
     (payload.triggerRules !== undefined &&
       !validTriggers(payload.triggerRules)) ||
@@ -216,8 +240,31 @@ export async function restore(data: string) {
     throw Error("Invalid backup");
   return db.transaction(
     "rw",
-    [attempts, variants, customCases, studyGroups, triggers, learning],
+    [
+      attempts,
+      variants,
+      customCases,
+      studyGroups,
+      triggers,
+      learning,
+      sessions,
+    ],
     async () => {
+      for (const session of payload.sessions ?? []) {
+        const local = await sessions.get(session.id);
+        if (local && local.name !== session.name)
+          throw Error("Session conflict");
+        if (!local) await sessions.add(session);
+      }
+      const idsOfSessions = new Set(
+        await sessions.toCollection().primaryKeys(),
+      );
+      if (
+        payload.attempts.some(
+          (a: Attempt) => a.sessionId && !idsOfSessions.has(a.sessionId),
+        )
+      )
+        throw Error("Missing session");
       if (payload.triggerRules) {
         const imported: Trigger[] = payload.triggerRules;
         const current = await triggers.get("order");
