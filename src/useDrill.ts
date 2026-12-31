@@ -211,7 +211,7 @@ export function useDrill(
   function resync(strict: boolean, auf: boolean, task: Task) {
     stopSequence();
     const d = new Drill("gan", strict, auf, task);
-    d.sensorFaces = current.current?.sensorFaces;
+    d.alignSensor(current.current ?? undefined);
     d.paused = current.current?.paused ?? false;
     current.current = d;
     pending.current = d;
@@ -262,7 +262,9 @@ export function useDrill(
       simulate(d.strict, d.auf, task ?? d.task);
     else if (!d.synced) resync(d.strict, d.auf, task ?? d.task);
     else {
+      const priorFrame = d.sensorFaces;
       const cancelled = d.restart(performance.now(), task);
+      if (priorFrame !== d.sensorFaces) resetGyro();
       if (cancelled) save(cancelled);
       refresh();
     }

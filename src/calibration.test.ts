@@ -1,8 +1,11 @@
+import { freeTask } from "./catalog";
 import { expect, it } from "vitest";
 import { calibrationSteps, frames } from "./calibration";
 import {
   apply,
   fromSensor,
+  flipFrame,
+  yellowFrame,
   inverse,
   faces,
   pll,
@@ -168,4 +171,30 @@ it("warns about a strict deviation without rejecting the first half of a double 
   expect(d.result).toBeUndefined();
   expect(d.restart(100)?.status).toBe("cancel");
   expect(d.offSequence).toBe(false);
+});
+
+it("keeps the raw GAN position when alternating yellow-up drills and white-up solves", () => {
+  const d = new Drill("gan", true);
+  d.alignSensor();
+  expect(d.sensorFaces).toBe(yellowFrame);
+  const raw = (move: string) =>
+    yellowFrame[faces.indexOf(move[0])] + move.slice(1);
+  const snapshot = apply(setup.map(raw));
+  d.startAt(snapshot, 10);
+  expect(d.state).toBe(target);
+  expect(d.readyAt).toBe(10);
+  const task = d.task;
+  d.repeat(12, freeTask(["F"]));
+  expect(d.sensorFaces).toBeUndefined();
+  expect(d.state).toBe(snapshot);
+  d.repeat(15, task);
+  expect(d.sensorState).toBe(snapshot);
+  expect(d.state).toBe(target);
+  pll.forEach((move, i) => d.feed(sample(raw(move), i)));
+  expect(d.result?.status).toBe("ok");
+  expect(d.result?.moves.map((m) => m.move)).toEqual(pll);
+  for (const frame of frames) {
+    expect(frames).toContain(flipFrame(frame));
+    expect(flipFrame(flipFrame(frame))).toBe(frame);
+  }
 });

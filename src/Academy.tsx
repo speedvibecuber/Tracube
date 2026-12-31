@@ -12,6 +12,7 @@ import {
   History,
 } from "lucide-react";
 import { Cube, CubeNet, Diagram, FaceIcon } from "./Cube";
+import { pairImage } from "./cfop";
 import { findCase, type Task } from "./catalog";
 import { caseName } from "./custom";
 import { PuzzleView } from "./Session";
@@ -104,6 +105,7 @@ function Practice({
   close: () => void;
 }) {
   const [q, set] = useState(() => example ?? question(mode, t));
+  const slot = mode === "pair" ? findCase(q.name).focus?.slot : undefined;
   const [raw, type] = useState("");
   const [error, warn] = useState(false);
   const [answer, show] = useState<{ ok: boolean; value: string; ms: number }>();
@@ -284,18 +286,25 @@ function Practice({
                 t={t}
                 event="222"
                 net={false}
-                alg={inverse(q.solution)
-                  .concat(q.solution.slice(0, solutions))
-                  .join(" ")}
+                alg={
+                  "z2 " +
+                  inverse(q.solution)
+                    .concat(q.solution.slice(0, solutions))
+                    .join(" ")
+                }
               />
             ) : (
               <>
                 <Cube
+                  pair={slot}
                   key={q.initial}
                   state={position}
                   label={t("Position à étudier", "Study position")}
                 />
-                <CubeNet state={position} label={t("Six faces", "Six faces")} />
+                <CubeNet
+                  state={slot ? pairImage(position, slot) : position}
+                  label={t("Six faces", "Six faces")}
+                />
               </>
             )}
           </div>
@@ -650,10 +659,18 @@ export function Academy({
                         t={t}
                         event="222"
                         net={false}
-                        alg={inverse(example.solution).join(" ")}
+                        alg={"z2 " + inverse(example.solution).join(" ")}
                       />
                     ) : (
-                      <Cube state={example.initial} label={names[allowed[0]]} />
+                      <Cube
+                        state={example.initial}
+                        pair={
+                          allowed[0] === "pair"
+                            ? findCase(example.name).focus?.slot
+                            : undefined
+                        }
+                        label={names[allowed[0]]}
+                      />
                     )}
                     <small>{example.prompt}</small>
                     <button

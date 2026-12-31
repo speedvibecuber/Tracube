@@ -78,13 +78,19 @@ import {
   allCases,
   type Task,
 } from "./catalog";
-import { variantKey, variantLabel, personalVariant, twoLook } from "./variants";
+import {
+  forCase,
+  variantKey,
+  variantLabel,
+  personalVariant,
+  twoLook,
+} from "./variants";
 import { customTask, caseName, groupTasks } from "./custom";
 import { Learning, CaseStatus } from "./Learning";
 import { Library } from "./Library";
 import { PairingPanel } from "./PairingHelp";
 import { Guide } from "./Guide";
-import { Cube, CubeModel } from "./Cube";
+import { Cube, CubeModel, YellowTop } from "./Cube";
 import { Desk, ModelPicker, WidgetEditor } from "./Desk";
 import {
   readLayouts,
@@ -128,6 +134,7 @@ import "./finish.css";
 import "./session.css";
 import "./study.css";
 import "./workspace.css";
+import "./panels.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -144,7 +151,8 @@ const defaults = {
   multiCount: 3,
   uiFont: "sora",
   clockFont: "sora",
-  intensity: 80,
+  intensity: 100,
+  fillPhoto: false,
 
   cubeModel: "speed",
   sceneryVersion: 2,
@@ -346,15 +354,19 @@ function App() {
   const [modal, open] = useState<Modal>(null),
     [selected, select] = useState<Attempt>();
   const [step, seekMix] = useState<number>();
-  const { event } = prefs;
+  const [timerCase, setTimerCase] = useState<Task>();
+  const event = timerCase ? "333" : prefs.event;
   const session = useSession(event, prefs.multiCount);
-  const { mix, shuffle, gan } = session;
+  const { shuffle, gan } = session;
+  const mix = timerCase?.scramble ?? session.mix;
   const rules = useLiveQuery(() => triggers.get("order")) ?? initialTriggers;
   const [last, show] = useState<Attempt>();
   const [pending, holdScore] = useState<number>();
   const scored = event === "333fm" || event === "333mbf";
   function changeEvent(id: EventID) {
-    if (id !== event) {
+    if (id !== event || timerCase) {
+      setTimerCase(undefined);
+      chooseGroup(undefined);
       change({ event: id });
       show(undefined);
       seekMix(undefined);
@@ -448,8 +460,9 @@ function App() {
     ? (tasks.find((item) => item.id === study.id) ?? study)
     : study;
   const free = useMemo(() => freeTask(gan), [gan]);
+  const timerTask = timerCase ?? free;
   const choice =
-    page === 0 ? free : selection.id === freeId ? study : selection;
+    page === 0 ? timerTask : selection.id === freeId ? study : selection;
   const stored = useLiveQuery(() =>
     attempts.orderBy("date").reverse().toArray(),
   );
@@ -462,8 +475,13 @@ function App() {
     const manual = eventRows.filter((a) => manualFor(a, event));
     const groups = new Map<string, Attempt[]>();
     for (const a of eventRows) {
-      if (a.source !== "gan" || !eligible(a)) continue;
-      const id = (a.caseId ?? defaultId) + "|" + variantKey(a);
+      if ((!a.caseId && a.source !== "gan") || !eligible(a)) continue;
+      const id =
+        (a.source === "gan" ? "gan" : "manual") +
+        "|" +
+        (a.caseId ?? defaultId) +
+        "|" +
+        variantKey(a);
       if (!groups.has(id)) groups.set(id, []);
       groups.get(id)!.push(a);
     }
@@ -481,7 +499,10 @@ function App() {
           a?.section?.name ?? a?.custom?.name ?? a?.caseId ?? defaultId;
         return {
           key: a.caseId === freeId ? "free" : key,
-          label: id + (a?.variant ? " · " + variantLabel(a, t) : "") + " · GAN",
+          label:
+            id +
+            (a?.variant ? " · " + variantLabel(a, t) : "") +
+            (a.source === "gan" ? " · GAN" : t(" · Manuel", " · Manual")),
           list,
         };
       }),
@@ -516,6 +537,12 @@ function App() {
       id: crypto.randomUUID(),
       date: Date.now(),
       source,
+      ...(timerCase && {
+        caseId: timerCase.id,
+        variant: timerCase.variant,
+        personal: timerCase.personal,
+        custom: timerCase.custom,
+      }),
       ms,
       penalty: "ok",
       moves: [],
@@ -541,7 +568,7 @@ function App() {
       open((current) => (current === "entry" ? null : current));
     }
     holdScore(undefined);
-    session.generate();
+    if (!timerCase) session.generate();
   }
   const [browse, setBrowse] = useState(false);
   const items = layouts[layouts.current];
@@ -549,7 +576,9 @@ function App() {
     event === "333" && items.some((w) => w.id === "connected" && w.visible);
   const surface =
     page === 0 && sensorEnabled
-      ? "timer"
+      ? timerCase
+        ? "exercise"
+        : "timer"
       : page === 1 && !browse
         ? "exercise"
         : null;
@@ -564,6 +593,10 @@ function App() {
 
   useEffect(() => {
     if (page !== 1) setBrowse(false);
+    else if (timerCase) {
+      setTimerCase(undefined);
+      show(undefined);
+    }
   }, [page]);
   const device = useDrill(
     save,
@@ -589,20 +622,31 @@ function App() {
   );
   const { d, info, message } = device;
   const smart =
-    surface === "timer" && d?.synced && d.task.id === freeId ? d : null;
-  const exercise = surface === "exercise" && d?.task.id !== freeId;
+    page === 0 &&
+    sensorEnabled &&
+    d?.synced &&
+    d.task.id === timerTask.id &&
+    variantKey(d.task) === variantKey(timerTask)
+      ? d
+      : null;
+  const exercise =
+    page === 1 && surface === "exercise" && d?.task.id !== freeId;
   const trained = exercise || !!smart;
   // Only a smart 3×3 on the timer owns the keyboard and the live clock.
   // Pausing the widget keeps the transport alive for the next session.
   useLayoutEffect(() => {
     if (page !== 0 || !d?.synced || event !== "333") return;
+    if (timerCase) {
+      if (sensorEnabled && !smart) device.repeat(timerCase);
+      return;
+    }
     if (d.task.id !== freeId && (d.source === "gan" || sensorEnabled)) {
       enableTracking();
       device.repeat(free);
     } else if (smart && d.task.scramble.join(" ") !== gan.join(" ")) {
       device.repeat(free);
     }
-  }, [page, d, d?.synced, event, gan, sensorEnabled, !!smart]);
+  }, [page, d, d?.synced, event, gan, timerCase, sensorEnabled, !!smart]);
 
   const timer = useTimer(
     !mix.length || !!modal || page !== 0 || !!smart,
@@ -696,7 +740,13 @@ function App() {
     navigate(n);
   }
   const task =
-    page === 1 && d?.task.id === freeId ? choice : (d?.task ?? choice);
+    page === 0
+      ? timerTask
+      : page === 1 && d?.task.id === freeId
+        ? choice
+        : (d?.task ?? choice);
+  const yellow =
+    page === 2 || (page === 1 && !task.section) || (page === 0 && !!timerCase);
   const [pauseFlow, setPauseFlow] = useState(false);
   const flow = d?.flow;
   const flowPaused = !!modal || pauseFlow || !trained;
@@ -722,6 +772,7 @@ function App() {
     (group) => group.id === groupId && group.ids.includes(task.id),
   );
   function simulation(item = choice) {
+    if (page === 0 && timerCase && item.id === timerCase.id) enableTracking();
     if (item.id === freeId) {
       enableTracking();
       shuffle(item.scramble);
@@ -729,22 +780,39 @@ function App() {
     setPauseFlow(false);
     setSelection(item);
     device.simulate(strict, auf, item);
-    go(item.id === freeId ? 0 : 1);
+    go(item.id === freeId || (page === 0 && timerCase?.id === item.id) ? 0 : 1);
     hint(false);
   }
   async function connect() {
-    if (choice.id === freeId) enableTracking();
+    if (page === 0) enableTracking();
     setSelection(choice);
     await device.connect(strict, auf, choice);
   }
   function smartScramble() {
     if (!d?.synced) return open("connect");
     enableTracking();
-    if (d.task.id !== freeId || d.task.scramble.join(" ") !== gan.join(" "))
-      changeCase(free);
+    if (
+      d.task.id !== timerTask.id ||
+      variantKey(d.task) !== variantKey(timerTask) ||
+      d.task.scramble.join(" ") !== timerTask.scramble.join(" ")
+    )
+      device.repeat(timerTask);
+    go(0);
+  }
+  function beginCase(item: Task, group?: string) {
+    setTimerCase(item);
+    changeCase(item, group);
+    if (d?.synced) enableTracking();
+    show(undefined);
+    seekMix(undefined);
     go(0);
   }
   function changeCase(item: Task, group?: string) {
+    if (page === 0 && timerCase) {
+      setTimerCase(item.family === freeId ? undefined : item);
+      show(undefined);
+      seekMix(undefined);
+    }
     setBrowse(false);
     setPauseFlow(false);
     chooseGroup(group);
@@ -779,6 +847,7 @@ function App() {
     return (
       <select
         className="casePicker"
+        disabled={solving}
         aria-label={t("Exercice", "Exercise")}
         value={task.id}
         onChange={(e) => {
@@ -793,7 +862,7 @@ function App() {
           e.target.blur();
         }}
       >
-        <option value={infiniteId}>{infiniteId}</option>
+        {page !== 0 && <option value={infiniteId}>{infiniteId}</option>}
         {task.section && <option value={task.id}>{caseName(task)}</option>}
         {task.custom && !tasks.some((c) => c.id === task.id) && (
           <option value={task.id}>{caseName(task)}</option>
@@ -819,7 +888,8 @@ function App() {
   function practice(a: Attempt) {
     const item = a.flow
       ? infiniteTask(a.flow, a)
-      : a.caseId === freeId || a.source === "keyboard" || a.source === "entry"
+      : a.caseId === freeId ||
+          (!a.caseId && (a.source === "keyboard" || a.source === "entry"))
         ? freeTask(a.scramble)
         : a.section
           ? sectionTask(a.scramble, a.section)!
@@ -830,6 +900,14 @@ function App() {
               : a.variant === "two-look"
                 ? twoLook(a.caseId ?? defaultId)
                 : findCase(a.caseId);
+    if (
+      item.id !== freeId &&
+      !item.flow &&
+      !item.section &&
+      (page !== 1 || !d?.synced)
+    )
+      return beginCase(item);
+    if (item.id === freeId) setTimerCase(undefined);
     if (d?.result?.id === a.id && d.synced) repeat();
     else if (!d && a.source === "sim") {
       chooseGroup(undefined);
@@ -861,7 +939,7 @@ function App() {
   }, [page, modal, device.connecting]);
   useEffect(() => {
     if (d?.source === "gan" && d.synced && modal === "connect") {
-      go(d.task.id === freeId ? 0 : 1);
+      go(d.task.id === freeId || page === 0 ? 0 : 1);
       hint(false);
     }
     // React only to a new connection. Opening the device menu must leave it open.
@@ -916,7 +994,7 @@ function App() {
                 : e.code === keys.fullscreen
                   ? toggleFullscreen
                   : e.code === keys.mix
-                    ? smart
+                    ? smart || timerCase
                       ? nextCase
                       : session.generate
                     : null;
@@ -974,15 +1052,11 @@ function App() {
     );
   }
   const rows = useMemo(() => {
+    if (page === 0 && timerCase) return all.filter(forCase(timerCase));
     if (!trained) return manual;
-    const key = variantKey(task);
-    return all.filter(
-      (a) =>
-        a.source === d?.source &&
-        (a.caseId ?? defaultId) === task.id &&
-        variantKey(a) === key,
-    );
-  }, [trained, manual, all, d?.source, task]);
+    const matches = forCase(task);
+    return all.filter((a) => a.source === d?.source && matches(a));
+  }, [trained, manual, all, d?.source, task, page, timerCase]);
   function resultTime(a: Attempt) {
     const score =
       a.score === undefined
@@ -1043,8 +1117,8 @@ function App() {
     );
   }
   const displayRows = useMemo(
-    () => (smart ? rows.filter(eligible) : manual),
-    [smart, rows, manual],
+    () => (smart || timerCase ? rows.filter(eligible) : manual),
+    [smart, timerCase, rows, manual],
   );
   const best = useMemo(
     () => displayRows.reduce((pb, a) => Math.min(pb, time(a)), Infinity),
@@ -1064,7 +1138,11 @@ function App() {
           ? b.source === "gan" &&
             (a.caseId ?? defaultId) === (b.caseId ?? defaultId) &&
             variantKey(a) === variantKey(b)
-          : manualFor(b, eventOf(a))),
+          : a.caseId
+            ? b.source !== "gan" &&
+              b.caseId === a.caseId &&
+              variantKey(a) === variantKey(b)
+            : manualFor(b, eventOf(a))),
     );
     const pb = previous.reduce((v, b) => Math.min(v, time(b)), Infinity);
     if (isFinite(pb) && Math.floor(time(a) / 10) < Math.floor(pb / 10))
@@ -1077,17 +1155,33 @@ function App() {
     return () => clearTimeout(id);
   }, [record]);
   function averages(list: Attempt[], showBest = false) {
+    const hidden = showBest
+      ? (items.find((w) => w.id === "means")?.hidden ?? [])
+      : [];
+    const values = showBest ? list.map(time).filter(Number.isFinite) : [];
     return (
       <div className="means">
-        {([5, 12] as const).map((n) => {
-          const val = average(list, n);
-          return (
-            <div key={n}>
-              Ao{n} <b>{val === undefined ? "—" : format(val)}</b>
-            </div>
-          );
-        })}
-        {showBest && (
+        {([5, 12] as const)
+          .filter((n) => !hidden.includes("Ao" + n))
+          .map((n) => {
+            const val = average(list, n);
+            return (
+              <div key={n}>
+                Ao{n} <b>{val === undefined ? "—" : format(val)}</b>
+              </div>
+            );
+          })}
+        {showBest && !hidden.includes("Mean") && (
+          <div>
+            {t("Moyenne", "Mean")}
+            <b>
+              {values.length
+                ? format(values.reduce((a, b) => a + b) / values.length)
+                : "—"}
+            </b>
+          </div>
+        )}
+        {showBest && !hidden.includes("Best") && (
           <div>
             <Trophy />
             <span className="bestLabel">{t("Meilleur", "Best")}</span>
@@ -1177,8 +1271,8 @@ function App() {
     <>
       <p>
         {caseName(task)} · {task.variant && variantLabel(task, t) + " · "}
-        {task.flow
-          ? t("Blanc en haut, vert devant.", "White up, green front.")
+        {yellow
+          ? t("Jaune en haut, vert devant.", "Yellow up, green front.")
           : t(
               "Blanc en haut, vert devant. Vous pouvez partir d’un cube déjà mélangé.",
               "White up, green front. You can start with a scrambled cube.",
@@ -1356,7 +1450,7 @@ function App() {
       <div className="liveTools">
         {recenter}
         {smart.state === solved &&
-          !smart.sensorFaces &&
+          !smart.calibrated &&
           !smart.result &&
           !solving &&
           !smart.calibration && (
@@ -1368,19 +1462,21 @@ function App() {
     </div>
   );
   const deskProps = {
+    layouts,
     connected:
       liveView ||
-      (event === "333" ? (
-        <button className="linkCube" onClick={smartScramble}>
-          <Bluetooth />
-          {t("Connecter un cube", "Connect a cube")}
-        </button>
-      ) : (
-        <button onClick={() => changeEvent("333")}>
-          <Bluetooth />
-          3×3
-        </button>
-      )),
+      (!timerCase &&
+        (event === "333" ? (
+          <button className="linkCube" onClick={smartScramble}>
+            <Bluetooth />
+            {t("Connecter un cube", "Connect a cube")}
+          </button>
+        ) : (
+          <button onClick={() => changeEvent("333")}>
+            <Bluetooth />
+            3×3
+          </button>
+        ))),
     tracking: !!smart,
     items,
     update: (next: Widget[]) =>
@@ -1390,15 +1486,18 @@ function App() {
     manual: displayRows,
     gan:
       event === "333" && items.some((w) => w.id === "splits" && w.visible)
-        ? all.find(
-            (a) => a.source === "gan" && a.caseId === freeId && eligible(a),
+        ? (timerCase ? rows : all).find(
+            (a) =>
+              a.source === "gan" &&
+              (timerCase || a.caseId === freeId) &&
+              eligible(a),
           )
         : undefined,
     step,
     reset: () => seekMix(undefined),
     state:
       !localCube(event) || step === undefined
-        ? free.target
+        ? timerTask.target
         : apply(mix.slice(0, step)),
     history: () => open("history"),
     detail,
@@ -1411,11 +1510,13 @@ function App() {
     <div
       className={"app " + (running ? "running" : solving ? "solving" : "")}
       data-page={routes[page]}
+      data-case={page === 0 ? timerCase?.id : undefined}
       data-smart={smart?.source}
       data-calibrating={!!smart?.calibration}
       data-font={prefs.uiFont}
       data-digits={prefs.clockFont}
       data-sky={sky}
+      data-fill={prefs.fillPhoto}
       style={{ "--strength": prefs.intensity / 100 } as React.CSSProperties}
       data-studio={studio ? sky : undefined}
       onClick={(e) => {
@@ -1543,16 +1644,40 @@ function App() {
           <div className="scramble" inert={running}>
             <div className="timerTools">
               {" "}
-              <button
-                className="mode"
-                title={titles.mode}
-                disabled={solving}
-                onClick={() => open("mode")}
-              >
-                <EventIcon id={event} />
-                <strong>{eventNames[event]}</strong>
-                <ChevronDown />
-              </button>
+              {timerCase ? (
+                <div className="caseToolbar">
+                  <button
+                    disabled={solving}
+                    title={t("Revenir au chrono libre", "Back to free timer")}
+                    onClick={() => changeEvent(prefs.event)}
+                  >
+                    <X />
+                  </button>
+                  {picker()}
+                  {task.variant && <small>{variantLabel(task, t)}</small>}
+                  <button
+                    disabled={solving}
+                    title={t("Fiche du cas", "Case details")}
+                    onClick={() => {
+                      setSelection(task);
+                      go(2);
+                    }}
+                  >
+                    <LibraryBig />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  className="mode"
+                  title={titles.mode}
+                  disabled={solving}
+                  onClick={() => open("mode")}
+                >
+                  <EventIcon id={event} />
+                  <strong>{eventNames[event]}</strong>
+                  <ChevronDown />
+                </button>
+              )}
               {smart ? (
                 <button
                   className="linkedAction activeLink"
@@ -1608,15 +1733,41 @@ function App() {
                 >
                   {copied ? <Check /> : <Copy />}
                 </button>
-                <button
-                  title={t("Nouveau mélange", "New scramble")}
-                  disabled={solving}
-                  onClick={smart ? nextCase : session.generate}
-                >
-                  <Shuffle />
-                </button>
+                {!(timerCase && smart?.result) && (
+                  <button
+                    title={
+                      timerCase
+                        ? t("Cas suivant", "Next case")
+                        : t("Nouveau mélange", "New scramble")
+                    }
+                    disabled={solving}
+                    onClick={smart || timerCase ? nextCase : session.generate}
+                  >
+                    {timerCase ? <ChevronRight /> : <Shuffle />}
+                  </button>
+                )}
               </div>
             </div>{" "}
+            {timerCase && !smart?.calibration && (
+              <div className="caseContext">
+                {groupIndicator}
+                <span>
+                  <i />
+                  {t("Jaune en haut", "Yellow up")}
+                </span>
+                <span>
+                  <i />
+                  {t("Vert devant", "Green front")}
+                </span>
+                <button
+                  title={t("Temps de ce cas", "Case history")}
+                  onClick={() => open("history")}
+                >
+                  {rows.length} {t("temps", "solves")}
+                  <ChevronRight />
+                </button>
+              </div>
+            )}
             <div
               className={smart?.calibration ? "timerCalibration" : "sequence"}
               data-long={mix.length > 38 || event === "sq1"}
@@ -1625,6 +1776,7 @@ function App() {
               {smart ? (
                 smart.calibration ? (
                   <CalibrationGuide
+                    yellow={yellow}
                     calibration={smart.calibration}
                     skip={device.skipCalibration}
                     t={t}
@@ -1729,6 +1881,38 @@ function App() {
               </div>
             </section>
           </Desk>
+          {timerCase && !smart && (
+            <div className="caseInputs" inert={running}>
+              {!d?.synced ? (
+                <>
+                  <button onClick={() => open("connect")}>
+                    <Bluetooth />
+                    {t("Connecter", "Connect")}
+                  </button>
+                  <button onClick={() => simulation()}>
+                    <Keyboard />
+                    {sources.sim}
+                  </button>
+                </>
+              ) : (
+                <button onClick={smartScramble}>
+                  <Bluetooth />
+                  {t("Reprendre", "Resume")}
+                </button>
+              )}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={strict}
+                  onChange={(e) => {
+                    if (d) d.strict = e.target.checked;
+                    change({ strict: e.target.checked });
+                  }}
+                />
+                {t("Séquence stricte", "Strict sequence")}
+              </label>
+            </div>
+          )}
           {smart && (smart.result || simulatorKeys) && (
             <div className="smartBottom">
               {smart.result ? (
@@ -1742,7 +1926,9 @@ function App() {
                     {t("Répéter", "Repeat")}
                   </button>
                   <button className="primary" onClick={nextCase}>
-                    {t("Mélange suivant", "Next scramble")}
+                    {timerCase
+                      ? t("Cas suivant", "Next case")
+                      : t("Mélange suivant", "Next scramble")}
                     <ChevronRight />
                   </button>
                 </>
@@ -1882,7 +2068,11 @@ function App() {
           {(task.focus || task.section) && <FocusLabel task={task} t={t} />}
           <article className="start">
             {!device.help && !task.flow && (
-              <Cube state={task.target} label={caseName(task)} />
+              <Cube
+                state={task.target}
+                pair={task.family === "F2L" ? task.focus?.slot : undefined}
+                label={caseName(task)}
+              />
             )}
             {d?.synced && d.task.id === freeId ? (
               <button className="primary" onClick={() => changeCase(task)}>
@@ -1959,7 +2149,7 @@ function App() {
                   {info.name || "GAN"}
                   {info.battery !== undefined && " · " + info.battery + " %"}
                   {device.origin && " · Gyro"}
-                  {d.sensorFaces && " · " + t("Faces calibrées", "Calibrated")}
+                  {d.calibrated && " · " + t("Faces calibrées", "Calibrated")}
                 </small>
               )}
               {!d.calibration &&
@@ -1974,7 +2164,7 @@ function App() {
                 {recenter}
                 {!d.calibration &&
                   d.state === solved &&
-                  !d.sensorFaces &&
+                  !d.calibrated &&
                   !solving &&
                   !d.result && (
                     <button className="reset" onClick={device.calibrate}>
@@ -1985,6 +2175,7 @@ function App() {
               <section className="guide">
                 {d.calibration ? (
                   <CalibrationGuide
+                    yellow={yellow}
                     calibration={d.calibration}
                     skip={device.skipCalibration}
                     t={t}
@@ -2084,8 +2275,12 @@ function App() {
                           "Simulation excluded from statistics",
                         )
                       : t(
-                          "Blanc en haut, vert devant",
-                          "White up, green front",
+                          yellow
+                            ? "Jaune en haut, vert devant"
+                            : "Blanc en haut, vert devant",
+                          yellow
+                            ? "Yellow up, green front"
+                            : "White up, green front",
                         )}
                   </small>
                 )}
@@ -2132,8 +2327,7 @@ function App() {
           t={t}
           attempts={all}
           start={(group) => {
-            changeCase(libraryTask, group?.id);
-            go(1);
+            beginCase(libraryTask, group?.id);
           }}
         />
       )}
@@ -2344,7 +2538,7 @@ function App() {
                   ? eventNames[event] +
                     " · " +
                     t("Tous les essais", "All attempts")
-                  : trained
+                  : trained || timerCase
                     ? caseName(task)
                     : eventNames[event]}
               </small>
@@ -2388,7 +2582,9 @@ function App() {
                   <button
                     className="primary"
                     onClick={() =>
-                      d.task.id === freeId ? smartScramble() : go(1)
+                      page === 0 || d.task.id === freeId
+                        ? smartScramble()
+                        : go(1)
                     }
                   >
                     {t("Reprendre", "Resume")} · {caseName(d.task)}
@@ -2609,7 +2805,16 @@ function App() {
                   </option>
                 </select>
               </label>
-              {sky === "personal" && <LocalPicker t={t} />}
+              {sky === "personal" && (
+                <LocalPicker
+                  t={t}
+                  fill={prefs.fillPhoto}
+                  onFill={(fillPhoto) => change({ fillPhoto })}
+                  onImport={() =>
+                    change({ intensity: 100, waves: true, fillPhoto: false })
+                  }
+                />
+              )}
               {sky !== "plain" && prefs.waves && (
                 <label>
                   {t("Intensité", "Intensity")}
@@ -2812,7 +3017,17 @@ function App() {
   );
   return (
     <CubeModel.Provider value={prefs.cubeModel}>
-      <Learning.Provider value={{ level, mark }}>{app}</Learning.Provider>
+      <YellowTop.Provider
+        value={
+          modal === "detail" && selected
+            ? !!selected.caseId &&
+              selected.caseId !== freeId &&
+              !selected.section
+            : yellow
+        }
+      >
+        <Learning.Provider value={{ level, mark }}>{app}</Learning.Provider>
+      </YellowTop.Provider>
     </CubeModel.Provider>
   );
 }

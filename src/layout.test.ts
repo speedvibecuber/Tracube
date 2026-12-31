@@ -9,6 +9,8 @@ describe("timer widgets", () => {
       "cube",
       "recent",
       "splits",
+      "distribution",
+      "last",
     ]);
     expect(
       move(left, "cube", "center").find((w) => w.id === "cube")?.lane,
@@ -30,7 +32,7 @@ describe("timer widgets", () => {
       { id: "old" },
     ] as unknown as Widget[];
     const items = layout("full", saved);
-    expect(items).toHaveLength(8);
+    expect(items).toHaveLength(13);
     expect(items[0]).toMatchObject({ id: "stats", lane: "right", size: 125 });
     expect(items[1]).toMatchObject({
       id: "recent",
@@ -90,4 +92,23 @@ it("keeps a single central preview when the live cube displaces the net", () => 
   const items = move(layout("full"), "connected", "bottom");
   expect(items.find((w) => w.id === "net")?.lane).toBe("right");
   expect(layout("full", items)).toEqual(items);
+});
+
+it("reserves the upper space independently and honours saved previews, goals and pins", () => {
+  const defaults = layout("full");
+  expect(defaults.find((w) => w.id === "cube")?.visible).toBe(false);
+  const placed = move(defaults, "goals", "top");
+  const item = placed.find((w) => w.id === "goals")!;
+  Object.assign(item, {
+    seconds: 10.8,
+    quota: 40,
+    accent: "#ffa775",
+    pinned: true,
+  });
+  placed.find((w) => w.id === "cube")!.visible = true;
+  const restored = layout("full", placed);
+  expect(restored.find((w) => w.id === "goals")).toEqual(item);
+  expect(restored.find((w) => w.id === "net")?.lane).toBe("bottom");
+  expect(restored.find((w) => w.id === "cube")?.visible).toBe(true);
+  expect(move(restored, "recent", "top")).toBe(restored);
 });

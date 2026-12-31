@@ -70,7 +70,7 @@ test("gallery previews, visibility, model and correctly unfolded side rows", asy
   await p.goto("./");
   await button(p, "Widgets").click();
   const editor = p.locator(".widgetEditor");
-  await expect(editor.locator(".widgetSample")).toHaveCount(8);
+  await expect(editor.locator(".widgetSample")).toHaveCount(13);
   const activated = editor.locator("[data-panel=splits]");
   await activated.locator("label").click({ position: { x: 26, y: 22 } });
   await expect(activated.getByRole("checkbox")).toBeChecked();
@@ -92,11 +92,11 @@ test("gallery previews, visibility, model and correctly unfolded side rows", asy
     .evaluateAll((nodes) => nodes.map((el) => el.getAttribute("fill")));
   const state = findCase("PLL T").target;
   const colors = [
-    "#ffffff",
-    "#ff404c",
-    "#12ca86",
     "#ffda1d",
     "#ff8720",
+    "#12ca86",
+    "#ffffff",
+    "#ff404c",
     "#3577ff",
   ];
   expect(caseColors).toEqual(
@@ -149,4 +149,113 @@ test("the tenth rapid logo click opens a pointer-driven eye, isolated from the c
   await expect(eye).toHaveCount(0);
   await expect(p.getByTestId("timer")).toHaveText("0.00");
   await expect(p.getByTitle("Historique")).toHaveCount(0);
+});
+
+test("practice opens a yellow-up timer with an independent, persistent clock and history per case", async ({
+  page: p,
+}) => {
+  await p.goto("./#library");
+  await button(p, "PLL T").click();
+  await button(p, "Travailler ce cas").click();
+  await expect(p).toHaveURL(/#timer$/);
+  const timer = p.locator(".app[data-page=timer]");
+  await expect(timer).toHaveAttribute("data-case", "PLL T");
+  await expect(timer.locator(".caseContext")).toContainText("Jaune en haut");
+  await expect(timer.locator(".caseContext")).toContainText("Vert devant");
+  const sequence = () => timer.locator(".moveTrack button").allTextContents();
+  expect(await sequence()).toEqual(findCase("PLL T").scramble);
+  const enter = async (seconds: string) => {
+    await p.getByTitle("Saisie manuelle").click();
+    await p.locator("input[name=seconds]").fill(seconds);
+    await button(p, "Enregistrer").click();
+    await expect(p.getByTestId("timer")).toHaveText(seconds);
+  };
+  await enter("2.83");
+  expect(await sequence()).toEqual(findCase("PLL T").scramble);
+  await expect(p.getByTitle("Temps de ce cas")).toHaveText("1 temps");
+  const select = p.getByLabel("Exercice");
+  await select.selectOption("PLL H");
+  await expect(p.getByTitle("Temps de ce cas")).toHaveText("0 temps");
+  await expect(p.getByTestId("timer")).toHaveText("0.00");
+  await enter("3.01");
+  await select.selectOption("PLL T");
+  await p.getByTitle("Temps de ce cas").click();
+  await expect(p.locator(".history b")).toHaveText(["2.83"]);
+  await p.keyboard.press("Escape");
+  await p.getByTitle("Revenir au chrono libre").click();
+  await expect(timer.locator(".caseContext")).toHaveCount(0);
+  await expect(timer.locator("button.recentRow")).toHaveCount(0);
+  await p.reload();
+  await p.getByRole("link", { name: "Bibliothèque" }).click();
+  await button(p, "PLL H").click();
+  await button(p, "Travailler ce cas").click();
+  await expect(timer.locator("button.recentRow")).toHaveCount(1);
+  await expect(timer.locator("button.recentRow")).toContainText("3.01");
+  await p.keyboard.down("Space");
+  await expect(p.locator(".center.ready")).toBeVisible();
+  await p.keyboard.up("Space");
+  await expect(timer.locator(".center.run")).toBeVisible();
+  await p.keyboard.press("Space");
+  await expect(p.getByTitle("Temps de ce cas")).toHaveText("2 temps");
+  await select.selectOption("PLL T");
+  await expect(p.getByTitle("Temps de ce cas")).toHaveText("1 temps");
+});
+
+test("studio adds above the clock, moves by selection and saves goals without sliders", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  await expect(p.locator(".bottomSlot .cubeNet")).toBeVisible();
+  await expect(p.locator(".desk [data-widget=cube]")).toHaveCount(0);
+  await button(p, "Widgets").click();
+  const map = p.locator(".mapDesk");
+  await expect(p.locator(".widgetEditor input[type=range]")).toHaveCount(0);
+  await map.locator("[data-place=top] .addHere").click();
+  await p
+    .locator(".addList")
+    .getByRole("button", { name: "Distribution" })
+    .click();
+  await map
+    .locator("[data-place=top]")
+    .getByRole("button", { name: "Distribution" })
+    .click();
+  await map.locator("[data-place=left] .addHere").click();
+  await expect(map.locator("[data-place=left]")).toContainText("Distribution");
+  await map
+    .locator("[data-place=right]")
+    .getByRole("button", { name: "Objectifs" })
+    .click();
+  await map.locator("[data-place=top] .addHere").click();
+  const goals = p.locator("[data-panel=goals]");
+  await goals.locator("summary").click();
+  await goals.getByLabel("Résolutions par jour").fill("38");
+  await goals.getByLabel("Seuil (s)").fill("12.5");
+  await goals.getByRole("button", { name: "#83e6ce" }).click();
+  await p.keyboard.press("Escape");
+  await p.reload();
+  const top = p.locator(".topSlot");
+  await expect(top).toContainText("0 / 38");
+  await expect(top).toContainText("Sub 12.5 s");
+  await expect(top.locator(".widget")).toHaveCSS("--accent", "#83e6ce");
+  await expect(p.locator("aside [data-widget=distribution]")).toBeVisible();
+  expect((await top.boundingBox())!.y).toBeLessThan(
+    (await p.getByTestId("timer").boundingBox())!.y,
+  );
+  expect(
+    await p
+      .locator("aside,.topSlot,.bottomSlot")
+      .evaluateAll((nodes) =>
+        nodes.every(
+          (el) =>
+            el.clientWidth >= el.scrollWidth &&
+            getComputedStyle(el).scrollbarWidth === "none",
+        ),
+      ),
+  ).toBe(true);
+  await p.setViewportSize({ width: 360, height: 700 });
+  await button(p, "Widgets").click();
+  await expect(map).toBeVisible();
+  expect(await map.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
 });

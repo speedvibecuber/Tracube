@@ -295,8 +295,8 @@ export function InfinitePanel({
                   ? t("En pause", "Paused")
                   : !flow.cross
                     ? t(
-                        "Rétablissez la croix jaune.",
-                        "Restore the yellow cross.",
+                        "Rétablissez la croix blanche.",
+                        "Restore the white cross.",
                       )
                     : flow.blocked
                       ? t(

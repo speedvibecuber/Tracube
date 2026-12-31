@@ -16,7 +16,17 @@ const allowed = [
   "video/mp4",
   "video/webm",
 ];
-export function LocalPicker({ t }: { t: Translate }) {
+export function LocalPicker({
+  t,
+  onImport,
+  fill,
+  onFill,
+}: {
+  t: Translate;
+  onImport: () => void;
+  fill: boolean;
+  onFill: (value: boolean) => void;
+}) {
   const file = useLiveQuery(() => media.get("background"));
   const [error, warn] = useState("");
   const [busy, working] = useState(false);
@@ -52,6 +62,7 @@ export function LocalPicker({ t }: { t: Translate }) {
         URL.revokeObjectURL(url);
       }
       await media.put(next, "background");
+      onImport();
     } catch {
       warn(failed);
     } finally {
@@ -96,6 +107,18 @@ export function LocalPicker({ t }: { t: Translate }) {
             "Stored locally · JPG, PNG, WebP, AVIF, MP4 or WebM",
           )}
       </small>
+      {file?.type.startsWith("image/") && (
+        <label>
+          {t("Cadrage", "Framing")}
+          <select
+            value={fill ? "cover" : "contain"}
+            onChange={(e) => onFill(e.target.value === "cover")}
+          >
+            <option value="contain">{t("Image entière", "Whole image")}</option>
+            <option value="cover">{t("Remplir l’écran", "Fill screen")}</option>
+          </select>
+        </label>
+      )}
     </div>
   );
 }

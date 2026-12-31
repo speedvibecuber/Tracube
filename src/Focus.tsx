@@ -1,5 +1,5 @@
 import { useCubeColors } from "./Cube";
-import { faces } from "./cube";
+import { faces, yellowFrame } from "./cube";
 import { rings, slots } from "./cfop";
 import type { Task } from "./catalog";
 import type { Translate } from "./Replay";
@@ -22,17 +22,17 @@ export function FocusLabel({ task, t }: { task: Task; t: Translate }) {
       </small>
     );
   const { base, slot } = task.focus!;
-  const color = colorName(base, t);
+  const color = colorName(yellowFrame[faces.indexOf(base)], t);
   return (
     <small className="focusLabel">
       {task.family === "F2L"
         ? t(
             "Insérez la paire " +
               slot +
-              " en préservant la croix jaune et les trois autres paires.",
+              " en préservant la croix blanche et les trois autres paires.",
             "Insert the " +
               slot +
-              " pair, preserving the yellow cross and the other three pairs.",
+              " pair, preserving the white cross and the other three pairs.",
           )
         : task.family === "X-Cross"
           ? t("Croix et paire", "Cross and pair") +
@@ -74,7 +74,9 @@ export function FocusControls({
     <div className="focusControls">
       <span>{pairs ? t("Emplacement", "Slot") : t("Couleur", "Colour")}</span>
       {choices.map((label) => {
-        const title = pairs ? label : colorName(label, t);
+        const title = pairs
+          ? label
+          : colorName(yellowFrame[faces.indexOf(label)], t);
         return (
           <button
             key={label}

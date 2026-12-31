@@ -3,10 +3,12 @@ import { calibrationSteps, type Calibration } from "./calibration";
 import type { Translate } from "./Replay";
 
 export function CalibrationGuide({
+  yellow = false,
   calibration,
   skip,
   t,
 }: {
+  yellow?: boolean;
   calibration: Calibration;
   skip: () => void;
   t: Translate;
@@ -65,10 +67,15 @@ export function CalibrationGuide({
         )}
       </div>
       <small>
-        {t(
-          "Vert face à vous, blanc légèrement visible au-dessus.",
-          "Green facing you, with a little white visible on top.",
-        )}
+        {yellow
+          ? t(
+              "Vert face à vous, jaune légèrement visible au-dessus.",
+              "Green facing you, with a little yellow visible on top.",
+            )
+          : t(
+              "Vert face à vous, blanc légèrement visible au-dessus.",
+              "Green facing you, with a little white visible on top.",
+            )}
       </small>
       <div className="calibrationAction">
         <button className="border" onClick={skip}>

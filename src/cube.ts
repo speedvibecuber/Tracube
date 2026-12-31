@@ -111,6 +111,11 @@ export function scramble(random = Math.random) {
   return result;
 }
 
+// Half turn about F. Both the top/bottom and left/right centres change.
+export const yellowFrame = "DLFURB";
+export const flipFrame = (frame = faces) =>
+  [...yellowFrame].map((f) => frame[faces.indexOf(f)]).join("");
+
 // A fresh GAN snapshot is expressed in the sensor frame. Rotate both
 // sticker positions and colour names back into the calibrated frame.
 export function fromSensor(state: string, frame = faces) {

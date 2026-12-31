@@ -65,9 +65,17 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Intégrer la mascotte dessinée, le décor animé Relief, les fonds locaux, les polices et les accents personnalisés. [Revue simulée de l’interface](REVUE-INTERFACE.md).
 - [x] Placer le mélange du jour et Infinite F2L dans Session libre. Ajouter le patron à 54 facettes, la réduction des widgets et le repère d’insertion au glisser-déposer.
 
+### Chrono par cas et disposition
+
+- [x] Harmoniser les algorithmes, rappels et prédictions avec le jaune en haut et le vert devant. Suivre la paire F2L en masquant les autres pièces.
+- [x] Ouvrir le chrono depuis la fiche, conserver le mélange et séparer les résultats par cas et par variante. Garder le blanc en haut en 3×3 libre.
+- [x] Ajouter le plan interactif, les alignements, la place au-dessus du chrono et cinq widgets de statistiques. Supprimer le défilement horizontal. Garder le patron 2D par défaut et rendre la vue 3D facultative.
+- [x] Afficher les images importées en entier, sans filtre et à pleine intensité. Proposer le recadrage en option.
+- [ ] Confirmer le passage du 3×3 libre aux cas jaunes puis le retour avec un GAN i4 physique.
+
 ### Recette logicielle
 
-119 tests Vitest et 47 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+126 tests Vitest et 57 scénarios Playwright. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 
@@ -106,7 +114,7 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [x] Permettre d’attribuer sept touches et signaler les conflits.
 - [ ] Mesurer la fluidité sur téléphone et vérifier les transitions chrono, clavier et exercices avec un GAN i4 physique.
 
-- [x] Prévisualiser les huit widgets, dont le mélange actuel en 2D et 3D, avec activation directe par vignette.
+- [x] Prévisualiser les treize widgets, dont le mélange actuel en 2D et 3D, avec activation directe par vignette.
 - [x] Ajouter un œil ASCII plein écran au dixième clic rapide sur le logo. Isoler les commandes du chrono et libérer les écouteurs à la fermeture.
 
 - [x] Intégrer le sélecteur des 17 épreuves, les icônes de Cubic Timer et les mélanges d’entraînement. Conserver les anciens temps dans la série 3×3.
@@ -116,6 +124,6 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [ ] Compléter la validation réglementaire WCA, l’inspection de compétition, les mélanges et formats officiels.
 - [x] Ajouter les courbes, la médiane, l’écart interquartile, la Mo3 et les Ao50/100/1000 par série. [Exporter toutes les tentatives en CSV](README.md#progression-et-csv).
 - [ ] Import csTimer avec aperçu et annulation, sessions avancées, rappels de sauvegarde et personnalisation.
-- [x] [Huit widgets du chrono](README.md#chrono-et-widgets) réorganisables, redimensionnables et épinglables, avec mémorisation séparée des dispositions Simple et Complet et accès tactile aux panneaux.
+- [x] [Treize widgets du chrono](README.md#chrono-et-widgets) réorganisables, redimensionnables et épinglables, avec mémorisation séparée des dispositions Simple et Complet et accès tactile aux panneaux.
 - [ ] Étendre ces réglages aux écrans des exercices connectés avec mémorisation par type d’entraînement.
 - [ ] Finaliser installation hors ligne et recette de déploiement.

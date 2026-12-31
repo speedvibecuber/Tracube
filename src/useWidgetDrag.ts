@@ -33,7 +33,7 @@ function locate(
     const rect = zone.getBoundingClientRect();
     if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom)
       continue;
-    if (lane === "bottom")
+    if (lane === "bottom" || lane === "top")
       return {
         lane,
         position: 1,

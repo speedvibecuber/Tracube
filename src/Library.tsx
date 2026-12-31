@@ -13,7 +13,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { apply } from "./cube";
-import { variantKey, twoLook, personalVariant } from "./variants";
+import { forCase, variantKey, twoLook, personalVariant } from "./variants";
 import { VariantPicker } from "./VariantPicker";
 import { CollectionEditor, type Editor } from "./CollectionEditor";
 import { caseName, groupTasks, type StudyGroup } from "./custom";
@@ -22,7 +22,7 @@ import { CaseGrid, CaseStatus } from "./Learning";
 import { Cube } from "./Cube";
 import type { Translate } from "./Replay";
 import type { Attempt } from "./training";
-import { schedule } from "./analysis";
+import { schedule, time, eligible } from "./analysis";
 import { format } from "./timer";
 
 export function Library({
@@ -157,7 +157,16 @@ export function Library({
     setStars(next);
     localStorage.setItem("tracube.favorites", JSON.stringify(next));
   };
-  const results = (review?.times ?? []).slice().sort((a, b) => a - b);
+  const results = useMemo(
+    () =>
+      attempts
+        .filter(forCase(task))
+        .filter(eligible)
+        .map(time)
+        .filter(Number.isFinite)
+        .sort((a, b) => a - b),
+    [attempts, task],
+  );
   const mid = Math.floor(results.length / 2);
   const median = results.length
     ? (results[mid] + results[Math.floor((results.length - 1) / 2)]) / 2
@@ -351,6 +360,7 @@ export function Library({
         )}
         <Cube
           key={task.id}
+          pair={task.family === "F2L" ? task.focus?.slot : undefined}
           label={caseName(task)}
           state={apply(task.solution.slice(0, step), task.target)}
         />
@@ -462,13 +472,13 @@ export function Library({
           <ArrowRight />
         </button>
         <small>
-          GAN · {results.length} {t("temps", "times")} ·{" "}
-          {t("Médiane", "Median")} {median === undefined ? "—" : format(median)}
+          {results.length} {t("temps", "times")} · {t("Médiane", "Median")}{" "}
+          {median === undefined ? "—" : format(median)}
         </small>
         {review && review.total > 0 && (
           <small className="reviewNote">
-            {review.passed} / {review.total} {t("réussis", "successful")} ·{" "}
-            {t("Révision", "Review")}{" "}
+            GAN · {review.passed} / {review.total} {t("réussis", "successful")}{" "}
+            · {t("Révision", "Review")}{" "}
             {review.due <= Date.now()
               ? t("maintenant", "now")
               : new Date(review.due).toLocaleDateString(t("fr", "en"), {

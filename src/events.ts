@@ -46,7 +46,11 @@ export const isEvent = (id: unknown): id is EventID =>
 export const eventOf = (a: Attempt) => a.event ?? "333";
 export const localCube = (id: EventID) => id === "333" || id === "333oh";
 export function manualFor(a: Attempt, id: EventID) {
-  return (a.source === "entry" || a.source === "keyboard") && eventOf(a) === id;
+  return (
+    !a.caseId &&
+    (a.source === "entry" || a.source === "keyboard") &&
+    eventOf(a) === id
+  );
 }
 export const puzzle = {
   "333": "3x3x3",

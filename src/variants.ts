@@ -1,6 +1,8 @@
+import type { Attempt } from "./training";
 import { apply, simplify, solved, validMove, turn } from "./cube";
 import {
   catalog,
+  defaultId,
   findCase,
   oriented,
   type Task,
@@ -132,4 +134,14 @@ export function variantLabel(
       ? t("Deux temps", "Two-look")
       : t("Direct", "One-look"))
   );
+}
+
+// Early smart-cube recordings predate case IDs and were exclusively PLL T.
+// Keyboard and typed entries without IDs belong to the free timer.
+export function forCase(task: Task) {
+  const key = variantKey(task);
+  return (a: Attempt) =>
+    (a.caseId ??
+      (a.source === "gan" || a.source === "sim" ? defaultId : undefined)) ===
+      task.id && variantKey(a) === key;
 }

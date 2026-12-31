@@ -165,8 +165,8 @@ export function VariantPicker({
               </label>
               <small>
                 {t(
-                  "Blanc en haut, vert devant. Séparez les tours par des espaces. La solution sera vérifiée sur le cas affiché.",
-                  "White up, green front. Separate turns with spaces. The solution will be checked against the displayed case.",
+                  "Jaune en haut, vert devant. Séparez les tours par des espaces. La solution sera vérifiée sur le cas affiché.",
+                  "Yellow up, green front. Separate turns with spaces. The solution will be checked against the displayed case.",
                 )}
               </small>
             </>

@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { exercises, rings, atFocus } from "./cfop";
+import { exercises, rings, atFocus, pairImage } from "./cfop";
 import { apply, solved, turn } from "./cube";
 import { Drill } from "./training";
 
@@ -57,5 +57,23 @@ it("preserves the cross and the three other pairs in each F2L preparation", () =
     ).toEqual([task.focus!.slot]);
     expect(atFocus(task, turn(solved, "U"))).toBe(true);
     expect(atFocus(task, turn(solved, "R"))).toBe(false);
+  }
+});
+
+it("keeps just the centres and the requested F2L pieces in each slot throughout the solution", () => {
+  for (const item of exercises.filter((t) => t.family === "F2L")) {
+    const slot = item.focus!.slot!;
+    const expected = [...slot, ...slot, "D"].sort();
+    for (const state of [
+      item.target,
+      apply(item.solution.slice(0, 2), item.target),
+      apply(item.solution, item.target),
+    ]) {
+      const mask = [...pairImage(state, slot)];
+      expect(mask.filter((_, i) => i % 9 === 4).join("")).toBe("URFDLB");
+      expect(mask.filter((c, i) => i % 9 !== 4 && c !== "?").sort()).toEqual(
+        expected,
+      );
+    }
   }
 });

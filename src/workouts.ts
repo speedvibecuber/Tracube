@@ -231,7 +231,7 @@ export function question(mode: Workout, t: Translate): Question {
     ).flat();
     const keep = ring.pairs.slice(4 - count);
     const name =
-      t("Croix jaune", "Yellow cross") +
+      t("Croix blanche", "White cross") +
       (count ? " + " + keep.map((p) => p.slot).join(" + ") : "");
     return exercise(
       name,

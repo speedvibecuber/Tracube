@@ -212,8 +212,8 @@ export function CollectionEditor({
                 ) : (
                   <small>
                     {t(
-                      "Blanc en haut, vert devant. La préparation est l’inverse de la solution. Le cube doit finir résolu.",
-                      "White up, green front. The setup reverses your solution. Finish with a solved cube.",
+                      "Jaune en haut, vert devant. La préparation est l’inverse de la solution. Le cube doit finir résolu.",
+                      "Yellow up, green front. The setup reverses your solution. Finish with a solved cube.",
                     )}
                   </small>
                 )}

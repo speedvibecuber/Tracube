@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { apply, faces, scramble, turn } from "./cube";
+import { apply, faces, yellowFrame, scramble, turn } from "./cube";
 import { edges, corners } from "./cubies";
 import { colorName } from "./Focus";
 import { format } from "./timer";
 import type { Translate } from "./Replay";
 
-import { useCubeColors } from "./Cube";
+import { useCubeColors, YellowTop } from "./Cube";
 const choice = <T,>(set: T[]) => set[Math.floor(Math.random() * set.length)];
 const net = [
   [1, 0],
@@ -37,6 +37,7 @@ export function makeQuestion(mode: string, length: number) {
 }
 export function Vision({ t }: { t: Translate }) {
   const colors = useCubeColors();
+  const names = useContext(YellowTop) ? yellowFrame : faces;
   const [mode, select] = useState("color");
   const [length, setLength] = useState(3);
   const [q, set] = useState(() => makeQuestion(mode, length));
@@ -131,7 +132,7 @@ export function Vision({ t }: { t: Translate }) {
             role="img"
             aria-label={q.corner
               .map((c, i) =>
-                !done && i === q.hidden ? "?" : colorName(faces[c], t),
+                !done && i === q.hidden ? "?" : colorName(names[c], t),
               )
               .join(" · ")}
           >
@@ -166,7 +167,7 @@ export function Vision({ t }: { t: Translate }) {
               <button key={c} disabled={done} onClick={() => respond(c)}>
                 <kbd>{i ? "→" : "←"}</kbd>
                 <i style={{ background: colors[c] }} />
-                {colorName(faces[c], t)}
+                {colorName(names[c], t)}
               </button>
             ))}
           </div>
@@ -246,7 +247,7 @@ export function Vision({ t }: { t: Translate }) {
               : samePiece
                 ? t("Bonne pièce, autre face", "Right piece, wrong face")
                 : t("Réponse", "Answer")}{" "}
-            · {color ? colorName(faces[correct], t) : label(correct)}
+            · {color ? colorName(names[correct], t) : label(correct)}
           </b>
           <button className="primary" onClick={() => next()}>
             {t("Suivant", "Next")}

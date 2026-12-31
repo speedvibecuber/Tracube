@@ -6,6 +6,7 @@ import { Calibration } from "./calibration";
 import {
   faces,
   fromSensor,
+  flipFrame,
   inverse,
   apply,
   simplify,
@@ -87,6 +88,24 @@ export class Drill {
   sensorState = solved;
   sensorFaces?: string;
   calibration?: Calibration;
+  calibrated = false;
+  // The driver sends absolute face names. Keep the raw snapshot intact when
+  // switching between the WCA frame and a yellow-up algorithm.
+  private yellow?: boolean;
+  alignSensor(previous?: Drill) {
+    if (previous) {
+      this.sensorFaces = previous.sensorFaces;
+      this.calibrated = previous.calibrated;
+      this.yellow = previous.yellow;
+    }
+    const yellow = this.task.family !== "3×3" && !this.task.section;
+    if (yellow !== !!this.yellow) {
+      this.sensorFaces = flipFrame(this.sensorFaces);
+      if (!this.calibrated && !yellow) this.sensorFaces = undefined;
+      this.state = fromSensor(this.sensorState, this.sensorFaces);
+    }
+    this.yellow = yellow;
+  }
   route: string[];
   flow?: Infinite;
   plan?: RoutePlan;
@@ -189,7 +208,7 @@ export class Drill {
     if (
       !this.synced ||
       this.state !== solved ||
-      this.sensorFaces ||
+      this.calibrated ||
       this.result ||
       this.moves.length
     )
@@ -309,6 +328,7 @@ export class Drill {
       if (!this.calibration.accept(event.move)) return;
       this.state = turn(this.state, expected);
       if (this.calibration.complete) {
+        this.calibrated = true;
         this.sensorFaces = this.calibration.frame;
         this.calibration = undefined;
         this.repeat(event.at);
@@ -399,6 +419,7 @@ export class Drill {
   repeat(now: number, task: Task = this.task) {
     this.movedWhilePaused = false;
     this.task = task;
+    if (this.yellow !== undefined) this.alignSensor();
     this.mistakes = 0;
     this.feedback = undefined;
     this.plan = undefined;

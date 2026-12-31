@@ -1,8 +1,16 @@
+import { PanelData } from "./Panels";
+import { Arrange, Preferences } from "./Arrange";
+
 import { PuzzleView } from "./Session";
 import { localCube, type EventID } from "./events";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import {
   Bluetooth,
+  Target,
+  ChartColumn,
+  ChartNoAxesColumn,
+  Layers,
+  ChartBar,
   ArrowDown,
   ArrowUp,
   Minus,
@@ -28,6 +36,7 @@ import { Trace } from "./Sillage";
 import { breakDown } from "./splits";
 import { trend } from "./Studio";
 import {
+  setStyle,
   canPlace,
   layout,
   preview,
@@ -42,6 +51,11 @@ import type { Attempt } from "./training";
 
 function names(t: Translate) {
   return {
+    goals: t("Objectifs", "Goals"),
+    distribution: t("Distribution", "Distribution"),
+    summary: t("Bilan de série", "Summary"),
+    ladder: t("Paliers", "Time thresholds"),
+    last: t("Temps récents", "Recent bars"),
     cube: t("Aperçu 3D", "3D preview"),
     means: t("Moyennes", "Averages"),
     recent: t("Derniers temps", "Recent solves"),
@@ -69,6 +83,11 @@ const icons = {
   trend: ChartNoAxesCombined,
   splits: Split,
   connected: Bluetooth,
+  goals: Target,
+  distribution: ChartColumn,
+  summary: Layers,
+  ladder: ChartBar,
+  last: ChartNoAxesColumn,
 };
 
 export function ModelPicker({
@@ -147,6 +166,28 @@ function WidgetSample({ id, source }: { id: Panel; source: PreviewProps }) {
           ))}
         </span>
       );
+    case "goals":
+    case "ladder":
+      return (
+        <span className="sampleMeter">
+          {[80, 45, 65].map((n) => (
+            <i key={n} style={{ width: n + "%" }} />
+          ))}
+        </span>
+      );
+    case "last":
+    case "distribution":
+      return (
+        <span className="sampleBars">
+          {(id === "last"
+            ? [54, 61, 83, 42, 68, 88, 60, 74, 51]
+            : [15, 28, 58, 77, 91, 65, 41, 20, 6]
+          ).map((v, i) => (
+            <i key={i} style={{ height: v + "%" }} />
+          ))}
+        </span>
+      );
+    case "summary":
     case "stats":
       return (
         <span className="sampleTable">
@@ -190,6 +231,11 @@ export function WidgetEditor({
   const items = layouts[mode];
   const labels = names(t);
   const descriptions = {
+    goals: t("Volume et temps cible du jour", "Daily count and time targets"),
+    distribution: t("Répartition par durée", "Time histogram"),
+    summary: t("Médiane, dispersion et DNF", "Median, spread and DNFs"),
+    ladder: t("Part des temps sous chaque seuil", "Solve rates by threshold"),
+    last: t("Un bâton par résolution", "One bar per solve"),
     cube: t("Mélange interactif", "Interactive scramble"),
     means: t("Ao5, Ao12 et meilleur temps", "Ao5, Ao12 and personal best"),
     recent: t("Historique de la session", "Session history"),
@@ -209,148 +255,175 @@ export function WidgetEditor({
     left: t("Gauche", "Left"),
     center: t("Centre", "Centre"),
     right: t("Droite", "Right"),
+    top: t("Au-dessus du chrono", "Above timer"),
     bottom: t("Sous le chrono", "Below timer"),
   };
   const update = (next: Widget[]) => save({ ...layouts, [mode]: next });
   return (
     <div className="widgetEditor">
-      <div className="presets">
-        {(["simple", "full"] as const).map((id) => (
+      <div className="planPane">
+        <div className="presets">
+          {(["simple", "full"] as const).map((id) => (
+            <button
+              key={id}
+              aria-pressed={id === mode}
+              onClick={() => save({ ...layouts, current: id })}
+            >
+              {id === "simple" ? "Simple" : t("Complet", "Full")}
+            </button>
+          ))}
           <button
-            key={id}
-            aria-pressed={id === mode}
-            onClick={() => save({ ...layouts, current: id })}
+            title={t("Réinitialiser cette disposition", "Reset this layout")}
+            onClick={() =>
+              save(
+                setStyle(
+                  { ...layouts, [mode]: layout(mode) },
+                  { left: "start", right: "start", flat: false },
+                ),
+              )
+            }
           >
-            {id === "simple" ? "Simple" : t("Complet", "Full")}
+            <RotateCcw />
           </button>
-        ))}
-        <button
-          title={t("Réinitialiser cette disposition", "Reset this layout")}
-          onClick={() => update(layout(mode))}
-        >
-          <RotateCcw />
-        </button>
+        </div>
+        <Arrange
+          key={mode}
+          layouts={layouts}
+          save={save}
+          labels={labels}
+          lanes={lanes}
+          t={t}
+        />
+        {children}
       </div>
-      {children}
-      <div className="galleryIntro">
-        <span>
-          {t("Affichés", "Visible")} · {items.filter((w) => w.visible).length}/
-          {items.length}
-        </span>
-        <span>{t("Temps d’exemple", "Sample times")}</span>
-      </div>
-      {items.map((item) => {
-        const { id, lane, pinned, size, visible } = item;
-        const label = labels[id];
-        const patch = (p: Partial<Widget>) =>
-          update(items.map((w) => (w.id === id ? { ...w, ...p } : w)));
-        const siblings = items.filter((w) => w.visible && w.lane === lane);
-        const index = siblings.indexOf(item);
-        return (
-          <div key={id} className="widgetChoice" data-panel={id}>
-            <div className="widgetInfo">
-              <label>
-                <span className="widgetSample" aria-hidden>
-                  <WidgetSample id={id} source={source} />
-                </span>
-                <span className="widgetCaption">
-                  {label}
-                  <small>
-                    {visible && item.minimized
-                      ? t("Réduit", "Minimized")
-                      : descriptions[id]}
-                  </small>
-                </span>
-                <input
-                  type="checkbox"
-                  aria-label={label}
-                  checked={visible}
-                  disabled={pinned}
-                  onChange={() =>
-                    patch({ visible: !visible, minimized: false })
-                  }
-                />
-              </label>
+      <div className="inventory" key={mode}>
+        <div className="galleryIntro">
+          <span>
+            {t("Affichés", "Visible")} · {items.filter((w) => w.visible).length}
+            /{items.length}
+          </span>
+          <span>{t("Temps d’exemple", "Sample times")}</span>
+        </div>
+        {items.map((item) => {
+          const { id, lane, pinned, size, visible } = item;
+          const label = labels[id];
+          const patch = (p: Partial<Widget>) =>
+            update(items.map((w) => (w.id === id ? { ...w, ...p } : w)));
+          const siblings = items.filter((w) => w.visible && w.lane === lane);
+          const index = siblings.indexOf(item);
+          return (
+            <div key={id} className="widgetChoice" data-panel={id}>
+              <div className="widgetInfo">
+                <label>
+                  <span className="widgetSample" aria-hidden>
+                    <WidgetSample id={id} source={source} />
+                  </span>
+                  <span className="widgetCaption">
+                    {label}
+                    <small>
+                      {visible && item.minimized
+                        ? t("Réduit", "Minimized")
+                        : descriptions[id]}
+                    </small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    aria-label={label}
+                    checked={visible}
+                    disabled={pinned}
+                    onChange={() =>
+                      patch({ visible: !visible, minimized: false })
+                    }
+                  />
+                </label>
+                {visible && (
+                  <button
+                    aria-expanded={!item.minimized}
+                    title={toggleLabel(item, t, label)}
+                    onClick={() => patch({ minimized: !item.minimized })}
+                  >
+                    {item.minimized ? <ChevronDown /> : <Minus />}
+                  </button>
+                )}
+                {visible && (
+                  <button
+                    aria-pressed={pinned}
+                    title={t("Épingler", "Pin") + " · " + label}
+                    onClick={() => patch({ pinned: !pinned })}
+                  >
+                    <Pin />
+                  </button>
+                )}
+              </div>
               {visible && (
-                <button
-                  aria-expanded={!item.minimized}
-                  title={toggleLabel(item, t, label)}
-                  onClick={() => patch({ minimized: !item.minimized })}
-                >
-                  {item.minimized ? <ChevronDown /> : <Minus />}
-                </button>
+                <div className="widgetControls">
+                  <select
+                    aria-label={t("Position", "Position") + " · " + label}
+                    value={lane}
+                    disabled={pinned}
+                    onChange={(e) =>
+                      update(move(items, id, e.target.value as Lane))
+                    }
+                  >
+                    {(Object.keys(lanes) as Lane[])
+                      .filter((l) => canPlace(id, l, items))
+                      .map((l) => (
+                        <option key={l} value={l}>
+                          {lanes[l]}
+                        </option>
+                      ))}
+                  </select>
+                  {(lane === "left" || lane === "right") && (
+                    <>
+                      <button
+                        disabled={pinned || index <= 0}
+                        title={t("Monter", "Move up") + " · " + label}
+                        onClick={() =>
+                          update(move(items, id, lane, siblings[index - 1].id))
+                        }
+                      >
+                        <ArrowUp />
+                      </button>
+                      <button
+                        disabled={pinned || index === siblings.length - 1}
+                        title={t("Descendre", "Move down") + " · " + label}
+                        onClick={() =>
+                          update(move(items, id, lane, siblings[index + 2]?.id))
+                        }
+                      >
+                        <ArrowDown />
+                      </button>
+                    </>
+                  )}
+                  <select
+                    disabled={pinned}
+                    aria-label={t("Taille", "Size") + " · " + label}
+                    value={size}
+                    onChange={(e) => patch({ size: Number(e.target.value) })}
+                  >
+                    {Array.from({ length: 11 }, (_, n) => 75 + 5 * n).map(
+                      (n) => (
+                        <option key={n} value={n}>
+                          {n}%
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </div>
               )}
-              {visible && (
-                <button
-                  aria-pressed={pinned}
-                  title={t("Épingler", "Pin") + " · " + label}
-                  onClick={() => patch({ pinned: !pinned })}
-                >
-                  <Pin />
-                </button>
+              {visible && !["cube", "net", "connected"].includes(id) && (
+                <Preferences item={item} patch={patch} t={t} label={label} />
               )}
             </div>
-            {visible && (
-              <div className="widgetControls">
-                <select
-                  aria-label={t("Position", "Position") + " · " + label}
-                  value={lane}
-                  disabled={pinned}
-                  onChange={(e) =>
-                    update(move(items, id, e.target.value as Lane))
-                  }
-                >
-                  {(Object.keys(lanes) as Lane[])
-                    .filter((l) => canPlace(id, l, items))
-                    .map((l) => (
-                      <option key={l} value={l}>
-                        {lanes[l]}
-                      </option>
-                    ))}
-                </select>
-                {lane !== "center" && lane !== "bottom" && (
-                  <>
-                    <button
-                      disabled={pinned || index <= 0}
-                      title={t("Monter", "Move up") + " · " + label}
-                      onClick={() =>
-                        update(move(items, id, lane, siblings[index - 1].id))
-                      }
-                    >
-                      <ArrowUp />
-                    </button>
-                    <button
-                      disabled={pinned || index === siblings.length - 1}
-                      title={t("Descendre", "Move down") + " · " + label}
-                      onClick={() =>
-                        update(move(items, id, lane, siblings[index + 2]?.id))
-                      }
-                    >
-                      <ArrowDown />
-                    </button>
-                  </>
-                )}
-                <input
-                  type="range"
-                  min="75"
-                  max="125"
-                  step="5"
-                  disabled={pinned}
-                  aria-label={t("Taille", "Size") + " · " + label}
-                  value={size}
-                  onChange={(e) => patch({ size: Number(e.target.value) })}
-                />
-                <output>{size}%</output>
-              </div>
-            )}
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }
 
 type Props = {
+  layouts: Layouts;
   connected: ReactNode;
   tracking: boolean;
   items: Widget[];
@@ -373,6 +446,7 @@ type Props = {
 };
 
 export function Desk({
+  layouts,
   connected,
   tracking,
   items,
@@ -395,6 +469,7 @@ export function Desk({
 }: Props) {
   const { drag, handle, commit } = useWidgetDrag(items, update, running);
   const target = drag?.target;
+  const style = layouts.style?.[layouts.current];
   const hasLive = items.some(
     (w) => w.id === "connected" && w.lane === "center" && w.visible,
   );
@@ -416,12 +491,10 @@ export function Desk({
         : [],
     [times, hasStats],
   );
-  const samples = useMemo(
-    () => times.filter(Number.isFinite).slice(0, 20),
-    [times],
-  );
+
   const report = useMemo(() => gan && breakDown(gan), [gan]);
-  function content({ id, size }: Widget) {
+  function content(item: Widget) {
+    const { id } = item;
     switch (id) {
       case "connected":
         return connected;
@@ -470,11 +543,13 @@ export function Desk({
               <div className="recentRow">
                 <span>#</span>
                 <span>{t("Temps", "Time")}</span>
-                <span>ao5</span>
+                <span>Ao5</span>
+                <span>Ao12</span>
               </div>
             )}
-            {manual.slice(0, Math.round(size / 10)).map((a, i) => {
+            {manual.slice(0, item.limit ?? 10).map((a, i) => {
               const ao = average(manual.slice(i, i + 5), 5);
+              const ao12 = average(manual.slice(i, i + 12), 12);
               return (
                 <button
                   className="recentRow"
@@ -487,6 +562,7 @@ export function Desk({
                     {a.penalty === "+2" && "+"}
                   </span>
                   <span>{ao === undefined ? "—" : format(ao)}</span>
+                  <span>{ao12 === undefined ? "—" : format(ao12)}</span>
                 </button>
               );
             })}
@@ -496,7 +572,10 @@ export function Desk({
           </>
         );
       case "stats":
-        if (!summary.length) return null;
+        if (!summary.length)
+          return (
+            <small>{t("Dès le premier temps", "After the first solve")}</small>
+          );
         return (
           <table>
             <thead>
@@ -518,18 +597,12 @@ export function Desk({
           </table>
         );
       case "trend":
-        return (
-          samples.length > 1 && (
-            <a
-              className="trace"
-              href="#progress"
-              title={labels.trend}
-              aria-label={labels.trend}
-            >
-              <Trace times={samples} />
-            </a>
-          )
-        );
+      case "goals":
+      case "summary":
+      case "ladder":
+      case "last":
+      case "distribution":
+        return <PanelData item={item} manual={manual} t={t} />;
       case "splits":
         return (
           <>
@@ -571,11 +644,25 @@ export function Desk({
     return (
       <section
         className="widget"
+        data-flat={!!style?.flat}
+        data-surface={[
+          "stats",
+          "trend",
+          "recent",
+          "splits",
+          "goals",
+          "distribution",
+          "summary",
+          "ladder",
+          "last",
+        ].includes(w.id)}
         key={w.id}
         data-widget={w.id}
         data-mini={w.minimized}
         data-moving={drag?.id === w.id}
-        style={{ "--scale": w.size / 100 } as CSSProperties}
+        style={
+          { "--scale": w.size / 100, "--accent": w.accent } as CSSProperties
+        }
       >
         {!compact && !w.pinned && (
           <span
@@ -610,6 +697,21 @@ export function Desk({
             <Minus />
           )}
         </button>
+        {!w.minimized &&
+          [
+            "trend",
+            "summary",
+            "ladder",
+            "goals",
+            "distribution",
+            "stats",
+            "last",
+          ].includes(w.id) && (
+            <div className="dataTitle">
+              <Icon />
+              {label}
+            </div>
+          )}
         {w.id === "cube" ? (
           <div className="cameraSlot" hidden={w.minimized}>
             {body}
@@ -630,17 +732,11 @@ export function Desk({
     return (
       <div className="compactWidgets">
         {[...panels("left"), ...panels("right")].map(widget)}
-        {panels("left")
-          .concat(panels("right"))
-          .every(
-            (w) =>
-              (w.id === "trend" && samples.length < 2) ||
-              (w.id === "stats" && !summary.length),
-          ) && (
+        {!panels("left").length && !panels("right").length && (
           <small>
             {t(
-              "Les statistiques et la courbe apparaissent avec les premiers temps.",
-              "Statistics and the chart appear after your first solves.",
+              "Ajoutez des widgets dans les colonnes de gauche ou de droite.",
+              "Add widgets to the left or right columns.",
             )}
           </small>
         )}
@@ -649,10 +745,16 @@ export function Desk({
   const center = panels("center");
   return (
     <>
-      <aside inert={running} {...laneEvents("left")}>
+      <aside data-align={style?.left} inert={running} {...laneEvents("left")}>
         {panels("left").map(widget)}
       </aside>
       <div className="deskCore">
+        <div className="topSlot" inert={running} {...laneEvents("top")}>
+          {panels("top").map(widget)}
+          {drag && canPlace(drag.id, "top", items) && !panels("top").length && (
+            <small>{t("Au-dessus du chrono", "Above timer")}</small>
+          )}
+        </div>
         <div className="midSlot" {...laneEvents("center")}>
           <div className="above" inert={running}>
             {center
@@ -673,7 +775,7 @@ export function Desk({
             )}
         </div>
       </div>
-      <aside inert={running} {...laneEvents("right")}>
+      <aside data-align={style?.right} inert={running} {...laneEvents("right")}>
         {panels("right").map(widget)}
       </aside>
       {drag && target && (
@@ -689,19 +791,21 @@ export function Desk({
         >
           <span>
             {labels[drag.id]} ·{" "}
-            {target.lane === "bottom"
-              ? t("Sous le chrono", "Below timer")
-              : target.lane === "center"
-                ? drag.id === "means"
-                  ? t("Moyennes", "Averages")
-                  : center.some((w) => preview(w.id) && w.id !== drag.id)
-                    ? t("Échanger les aperçus", "Swap previews")
-                    : t("Au-dessus du chrono", "Above timer")
-                : (target.lane === "left"
-                    ? t("Gauche", "Left")
-                    : t("Droite", "Right")) +
-                  " " +
-                  target.position}
+            {target.lane === "top"
+              ? t("Au-dessus du chrono", "Above timer")
+              : target.lane === "bottom"
+                ? t("Sous le chrono", "Below timer")
+                : target.lane === "center"
+                  ? drag.id === "means"
+                    ? t("Moyennes", "Averages")
+                    : center.some((w) => preview(w.id) && w.id !== drag.id)
+                      ? t("Échanger les aperçus", "Swap previews")
+                      : t("Au-dessus du chrono", "Above timer")
+                  : (target.lane === "left"
+                      ? t("Gauche", "Left")
+                      : t("Droite", "Right")) +
+                    " " +
+                    target.position}
           </span>
         </div>
       )}

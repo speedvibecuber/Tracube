@@ -6,8 +6,13 @@ export type Panel =
   | "stats"
   | "trend"
   | "splits"
-  | "connected";
-export type Lane = "left" | "center" | "right" | "bottom";
+  | "connected"
+  | "goals"
+  | "distribution"
+  | "summary"
+  | "ladder"
+  | "last";
+export type Lane = "left" | "center" | "right" | "top" | "bottom";
 export type Widget = {
   id: Panel;
   lane: Lane;
@@ -15,9 +20,26 @@ export type Widget = {
   size: number;
   pinned: boolean;
   minimized: boolean;
+  accent?: string;
+  limit?: number;
+  seconds?: number;
+  quota?: number;
+  hidden?: string[];
 };
 export type Preset = "simple" | "full";
-export type Layouts = Record<Preset, Widget[]> & { current: Preset };
+export type Align = "start" | "center" | "end";
+type Style = { left?: Align; right?: Align; flat?: boolean };
+export type Layouts = Record<Preset, Widget[]> & {
+  current: Preset;
+  style?: Partial<Record<Preset, Style>>;
+};
+export function setStyle(layouts: Layouts, patch: Style): Layouts {
+  const id = layouts.current;
+  return {
+    ...layouts,
+    style: { ...layouts.style, [id]: { ...layouts.style?.[id], ...patch } },
+  };
+}
 const defaults: [Panel, Lane][] = [
   ["cube", "center"],
   ["means", "center"],
@@ -27,6 +49,11 @@ const defaults: [Panel, Lane][] = [
   ["trend", "right"],
   ["splits", "left"],
   ["connected", "center"],
+  ["goals", "right"],
+  ["distribution", "left"],
+  ["summary", "right"],
+  ["ladder", "right"],
+  ["last", "left"],
 ];
 
 export function preview(id: Panel) {
@@ -34,8 +61,8 @@ export function preview(id: Panel) {
 }
 export function canPlace(id: Panel, lane: Lane, items: Widget[] = []) {
   return (
-    (lane === "bottom" &&
-      !items.some((w) => w.lane === "bottom" && w.id !== id && w.pinned)) ||
+    ((lane === "bottom" || lane === "top") &&
+      !items.some((w) => w.lane === lane && w.id !== id && w.pinned)) ||
     lane === "left" ||
     lane === "right" ||
     (lane === "center" &&
@@ -81,7 +108,28 @@ export function layout(mode: Preset, saved?: Widget[]): Widget[] {
             ? item.visible
             : mode === "simple"
               ? id === "means"
-              : id !== "splits" && id !== "connected",
+              : ["means", "recent", "net", "stats", "trend"].includes(id) ||
+                (id === "goals" && !order.length),
+        accent:
+          typeof item?.accent === "string" &&
+          /^#[a-f0-9]{6}$/i.test(item.accent)
+            ? item.accent
+            : undefined,
+        limit:
+          item && [5, 10, 12, 20, 25, 50, 100, 500, 0].includes(item.limit!)
+            ? item.limit
+            : undefined,
+        seconds:
+          item?.seconds && Number.isFinite(item.seconds) && item.seconds > 0
+            ? item.seconds
+            : undefined,
+        quota:
+          item?.quota && Number.isInteger(item.quota) && item.quota > 0
+            ? item.quota
+            : undefined,
+        hidden: Array.isArray(item?.hidden)
+          ? item.hidden.filter((v) => typeof v === "string")
+          : undefined,
         minimized: !migrate && item?.minimized === true,
         pinned: item?.pinned === true,
       };
@@ -89,8 +137,9 @@ export function layout(mode: Preset, saved?: Widget[]): Widget[] {
     .sort((a, b) => index(a.id) - index(b.id));
   const centered = result.filter((w) => preview(w.id) && w.lane === "center");
   if (centered.length > 1) centered[1].lane = "right";
-  for (const w of result.filter((w) => w.lane === "bottom").slice(1))
-    w.lane = "right";
+  for (const slot of ["top", "bottom"])
+    for (const w of result.filter((w) => w.lane === slot).slice(1))
+      w.lane = "right";
   return result;
 }
 
@@ -101,7 +150,18 @@ export function readLayouts(): Layouts {
   } catch {
     saved = null;
   }
+  const align = (v?: Align): Align =>
+    v === "end" || v === "center" ? v : "start";
+  const style = (s?: Style) => ({
+    left: align(s?.left),
+    right: align(s?.right),
+    flat: s?.flat === true,
+  });
   return {
+    style: {
+      simple: style(saved?.style?.simple),
+      full: style(saved?.style?.full),
+    },
     current: saved?.current === "simple" ? "simple" : "full",
     simple: layout("simple", saved?.simple),
     full: layout("full", saved?.full),
@@ -114,8 +174,8 @@ export function move(items: Widget[], id: Panel, lane: Lane, before?: Panel) {
   const item = items.find((w) => w.id === id);
   if (!item || item.pinned || !canPlace(id, lane, items) || before === id)
     return items;
-  if (lane === "bottom") {
-    const other = items.find((w) => w.id !== id && w.lane === "bottom");
+  if (lane === "bottom" || lane === "top") {
+    const other = items.find((w) => w.id !== id && w.lane === lane);
     if (other) {
       const occupiesPreview =
         item.lane === "center" &&

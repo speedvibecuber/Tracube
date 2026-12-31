@@ -1,9 +1,23 @@
 import { twoLook } from "../src/variants";
 import { test, expect, type Page } from "@playwright/test";
-import { inverse, setup, pll, solved, apply } from "../src/cube";
+import {
+  inverse,
+  setup,
+  pll,
+  solved,
+  apply,
+  faces,
+  yellowFrame,
+  fromSensor,
+} from "../src/cube";
 import { findCase } from "../src/catalog";
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).click();
+async function enableCube(p: Page) {
+  await click(p, "Widgets");
+  await p.locator("[data-panel=cube]").getByRole("checkbox").check();
+  await p.keyboard.press("Escape");
+}
 async function wavePosition(p: Page) {
   return p
     .locator(".waves path")
@@ -142,6 +156,7 @@ test("denied or unavailable Bluetooth with a working fallback", async ({
 });
 test("scramble, camera, library and JSON transfer", async ({ page: p }) => {
   await p.goto("./");
+  await enableCube(p);
   const seq = p.locator(".sequence span"),
     initial = await seq.innerText();
   await p.getByTitle("Nouveau mélange").click();
@@ -182,6 +197,7 @@ for (const [width, height] of [
       p.on("pageerror", (e) => errors.push(e.message));
       await p.setViewportSize({ width, height });
       await p.goto("./");
+      await enableCube(p);
       await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
       for (const lang of ["fr", "en"])
         for (const theme of ["light", "dark"]) {
@@ -292,8 +308,8 @@ test("Mist and Sillage preferences and real session trend", async ({
   }
   await expect(p.locator(".record")).toHaveText("Nouveau record");
   await expect(p.locator(".record .pulse")).toBeVisible();
-  await expect(p.locator(".means b")).toHaveText(["—", "—", "20.50"]);
-  await expect(p.locator(".spark")).toBeVisible();
+  await expect(p.locator(".means b")).toHaveText(["—", "—", "21.16", "20.50"]);
+  await expect(p.locator(".seriesPlot svg")).toBeVisible();
   await p.locator(".trace").click();
   await expect(p.locator("h1")).toHaveText("Progression");
   await expect(p.locator(".history button")).toHaveCount(2);
@@ -620,15 +636,21 @@ test("GAN i4 fixture handles gyro, burst snapshots, replay and reconnect", async
   await expect(p.locator("article").last().locator(".count")).toHaveText("1");
   await p.getByRole("link", { name: "Entraînement" }).click();
   const mixed = apply(["B", "L", "F2", "D"]);
-  await p.evaluate((state) => {
-    Object.assign(window, { initialState: state });
-  }, mixed);
+  await p.evaluate(
+    (state) => {
+      Object.assign(window, { initialState: state });
+    },
+    fromSensor(mixed, yellowFrame),
+  );
   await click(p, "Connecter un GAN");
   const path = await readGuide(p);
   expect(apply(path, mixed)).toBe(apply(setup));
-  await send(path.flatMap((m) => (m.endsWith("2") ? [m[0], m[0]] : [m])));
+  const raw = (m: string) => yellowFrame[faces.indexOf(m[0])] + m.slice(1);
+  await send(
+    path.map(raw).flatMap((m) => (m.endsWith("2") ? [m[0], m[0]] : [m])),
+  );
   await expect(p.getByText(/Prêt ·/)).toBeVisible();
-  await send(pll);
+  await send(pll.map(raw));
   await expect(p.getByText("Validé")).toBeVisible();
 });
 
@@ -773,10 +795,18 @@ async function pairedCube(p: Page, advertises = true, timer = false) {
         cubeTimestamp: number | null;
         localTimestamp: number | null;
       };
+  const raw = (move: string) =>
+    move.length === 54
+      ? fromSensor(move, yellowFrame)
+      : yellowFrame[faces.indexOf(move[0])] + move.slice(1);
   return (moves: Item[]) =>
     p.evaluate(
       (seq) => (window as unknown as { turns: (s: Item[]) => void }).turns(seq),
-      moves,
+      timer
+        ? moves
+        : moves.map((v) =>
+            typeof v === "string" ? raw(v) : { ...v, move: raw(v.move) },
+          ),
     );
 }
 
@@ -972,7 +1002,7 @@ test("two-look pauses at the verified intermediate state and follows the next ca
   await expect(p.getByText("Validé")).toBeVisible();
   await p.keyboard.press("Shift+Enter");
   await expect(p.getByLabel("Exercice")).toHaveValue("OLL 2");
-  await expect(p.locator(".mode")).toContainText("Deux temps");
+  await expect(p.locator(".caseToolbar")).toContainText("Deux temps");
 });
 
 test("personal GAN variant stays separate and replayable after deletion", async ({
@@ -1023,7 +1053,7 @@ test("personal GAN variant stays separate and replayable after deletion", async 
     .locator(".history button")
     .click();
   await click(p, "Travailler ce cas");
-  await expect(p.locator(".start")).toContainText("Inverse");
+  await expect(p.locator(".caseToolbar")).toContainText("Inverse");
 });
 
 test("the local profile and history drawer keep their data after reload", async ({
@@ -1057,6 +1087,7 @@ test("portrait and landscape keep the timer centred, with pointer controls and f
 }) => {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto("./");
+  await enableCube(p);
   await p.evaluate(() => document.fonts.ready);
   const digits = p.getByTestId("timer");
   for (const [width, height] of [
@@ -1293,7 +1324,7 @@ test("cross colour, X-Cross and F2L slots remain available in strict training", 
   await expect(p.locator(".diagramGrid button")).toHaveCount(12);
   await p.getByLabel("Longueur de la solution").selectOption("5");
   await expect(p.locator(".diagramGrid button")).toHaveCount(4);
-  await click(p, "Cross U 05");
+  await click(p, "Cross D 05");
   await expect(p.locator(".focusLabel")).toContainText("Blanc");
   await click(p, "X-Cross");
   await expect(
@@ -1518,6 +1549,7 @@ test("three opt-in backgrounds scrub the same daily scramble and keep the defaul
   for (const style of ["quartz", "lagune", "braise"]) {
     await p.setViewportSize({ width: 1440, height: 900 });
     await p.goto("./?style=" + style);
+    await enableCube(p);
     await click(p, "3×3");
     await click(p, "Mélange du jour");
     const track = p.locator(".moveTrack button");
@@ -1567,6 +1599,7 @@ test("widget layout, model and independent presets survive offline and mobile", 
 }) => {
   await p.setViewportSize({ width: 1440, height: 900 });
   await p.goto("./");
+  await enableCube(p);
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   const cube = p.locator(".benchCube .cube");
   await expect(cube).toHaveAttribute("data-model", "speed");
@@ -1580,7 +1613,7 @@ test("widget layout, model and independent presets survive offline and mobile", 
   await editor.getByLabel("Modèle du cube").selectOption("classic");
   await editor.getByLabel("Position · Derniers temps").selectOption("right");
   await editor.getByTitle("Monter · Derniers temps").click();
-  await editor.getByLabel("Taille · Aperçu 3D").press("ArrowLeft");
+  await editor.getByLabel("Taille · Aperçu 3D").selectOption("95");
   await editor.getByTitle("Épingler · Aperçu 3D").click();
   await expect(editor.getByLabel("Taille · Aperçu 3D")).toBeDisabled();
   await editor.getByLabel("Statistiques", { exact: true }).uncheck();
@@ -1606,13 +1639,14 @@ test("widget layout, model and independent presets survive offline and mobile", 
   await p.keyboard.press("Escape");
   await click(p, "Widgets");
   await editor.getByTitle("Réinitialiser cette disposition").click();
+  await editor.locator("[data-panel=cube]").getByRole("checkbox").check();
   await expect(editor.getByLabel("Taille · Aperçu 3D")).toBeEnabled();
   await expect(editor.getByLabel("Position · Derniers temps")).toHaveValue(
     "left",
   );
   await editor.getByLabel("Modèle du cube").selectOption("speed");
-  await editor.getByLabel("Taille · Aperçu 3D").fill("125");
-  await editor.getByLabel("Taille · Moyennes").fill("125");
+  await editor.getByLabel("Taille · Aperçu 3D").selectOption("125");
+  await editor.getByLabel("Taille · Moyennes").selectOption("125");
   await p.keyboard.press("Escape");
   for (const [width, height] of [
     [320, 568],
@@ -1672,6 +1706,7 @@ test("2D net follows each scramble step and folds without losing the layout", as
 }) => {
   await p.setViewportSize({ width: 1366, height: 768 });
   await p.goto("./");
+  await enableCube(p);
   await expect(p.locator(".quickPlay")).toHaveCount(0);
   const net = p.locator(".cubeNet");
   const side = p.locator(".bottomSlot [data-widget=net]");
@@ -1742,6 +1777,18 @@ test("appearance changes persist offline and keep local media separate from solv
     .locator(".mediaPicker input")
     .setInputFiles("public/lights/lagune.webp");
   await expect(p.locator(".localBackdrop img")).toBeVisible();
+  await expect(p.getByRole("slider", { name: "Intensité" })).toHaveValue("100");
+  await expect(p.locator(".wall")).toHaveCSS("opacity", "1");
+  await expect(p.locator(".localBackdrop img")).toHaveCSS("filter", "none");
+  await expect(p.locator(".localBackdrop img")).toHaveCSS(
+    "object-fit",
+    "contain",
+  );
+  await p.getByLabel("Cadrage").selectOption("cover");
+  await expect(p.locator(".localBackdrop img")).toHaveCSS(
+    "object-fit",
+    "cover",
+  );
   await p.getByRole("slider", { name: "Intensité" }).fill("50");
   await p.keyboard.press("Escape");
   await context.setOffline(true);
@@ -1811,10 +1858,10 @@ test("event selector, independent history and interactive averages survive reloa
   await expect(p.locator(".moveTrack button").first()).toBeVisible({
     timeout: 20000,
   });
-  for (const area of [".above", ".bottomSlot"])
-    await expect(p.locator(area + " twisty-player")).toBeVisible({
-      timeout: 15000,
-    });
+  await expect(p.locator(".above twisty-player")).toHaveCount(0);
+  await expect(p.locator(".bottomSlot twisty-player")).toBeVisible({
+    timeout: 15000,
+  });
 });
 test("move groups edit, override an overlap, persist and leave the raw moves intact", async ({
   page: p,

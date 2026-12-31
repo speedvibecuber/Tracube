@@ -22,6 +22,23 @@ export const pairPieces = (base: string, slot: string) =>
     const key = [...(slot + (i ? base : ""))].sort().join("");
     return set.find((piece) => letters(piece) === key)!;
   });
+// Follow both cubies by their sticker colours, including when twisted or flipped.
+export function pairImage(state: string, slot: string) {
+  const relevant = new Set<number>([4, 13, 22, 31, 40, 49]);
+  const targets = pairPieces("D", slot);
+  for (const [i, set] of [edges, corners].entries()) {
+    const key = letters(targets[i]);
+    const piece = set.find(
+      (indices) =>
+        indices
+          .map((j) => state[j])
+          .sort()
+          .join("") === key,
+    );
+    piece?.forEach((index) => relevant.add(index));
+  }
+  return [...state].map((c, i) => (relevant.has(i) ? c : "?")).join("");
+}
 const solvedAt = (state: string, mask: number[]) =>
   mask.every((i) => state[i] === solved[i]);
 // A pair is identified by its two side centres, independent of cube orientation.
