@@ -358,7 +358,11 @@ function App() {
       go(4);
     }
   }
-  const [practiceTask, practiceChoice] = useState<Task>(() => findCase());
+  const [practiceTask, practiceChoice] = useState<Task>(() =>
+    page === 1 && new URLSearchParams(location.search).get("atelier") === "f2l"
+      ? infiniteTask(prefs.infinite)
+      : findCase(),
+  );
 
   const logoClicks = useRef<number[]>([]);
   const [modal, open] = useState<Modal>(null),
@@ -733,6 +737,7 @@ function App() {
   const running = phase === "run",
     active = phase !== "idle" || timer.inspecting !== undefined;
   const solving = trained && !!d?.moves.length && !d.result && !d.paused;
+  const countdown = useRef<HTMLSpanElement>(null);
   const inspecting =
     smart && !smart.calibration && !smart.moves.length && inspection
       ? smart.readyAt
@@ -904,7 +909,8 @@ function App() {
     go(0);
   }
   function changeCase(item: Task, group?: string) {
-    if (item.id !== freeId) practiceChoice(item);
+    if (item.id !== freeId && (page === 1 || item.flow || item.section))
+      practiceChoice(item);
     if (page === 0 && timerCase) {
       setTimerCase(item.family === freeId ? undefined : item);
       show(undefined);
@@ -1691,7 +1697,7 @@ function App() {
         </div>
       )}
       {page === 0 && inspecting !== undefined && (
-        <Inspection start={inspecting} t={t} />
+        <Inspection start={inspecting} digits={countdown} t={t} />
       )}
       {stopConnected && (
         <button
@@ -2030,7 +2036,9 @@ function App() {
                 onPointerCancel={timer.reset}
                 onPointerUp={timer.release}
               >
-                {!solving && !active && last?.clock === "unavailable" ? (
+                {inspecting !== undefined ? (
+                  <span ref={countdown} className="countdown" />
+                ) : !solving && !active && last?.clock === "unavailable" ? (
                   <span>—</span>
                 ) : (
                   <>
@@ -2204,7 +2212,10 @@ function App() {
       {page === 1 && (browse || !d || !d.synced || d.task.id === freeId) && (
         <Academy
           labOpen={
-            device.connecting || !!task.section || task.id === infiniteId
+            device.connecting ||
+            !!message ||
+            !!task.section ||
+            task.id === infiniteId
           }
           t={t}
           queue={tasks.filter((item) => level(item.id) === "learning")}
@@ -2268,7 +2279,13 @@ function App() {
                 {t("Travailler ce cas", "Practice this case")}
               </button>
             ) : browse && d?.synced ? (
-              <button className="primary" onClick={() => setBrowse(false)}>
+              <button
+                className="primary"
+                onClick={() => {
+                  if (d.task.id !== task.id) changeCase(task);
+                  else setBrowse(false);
+                }}
+              >
                 <Bluetooth />
                 {t("Reprendre", "Resume")} · {caseName(task)}
               </button>

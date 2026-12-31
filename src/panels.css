@@ -369,6 +369,8 @@
   backdrop-filter: blur(7px);
 }
 .app .drawer:has(.widgetEditor) .dialogBody {
+  /* Size the two scroll panes from the dialog, not the height of all cards. */
+  height: 100%;
   padding: 18px 22px 22px;
   gap: 14px;
   overflow: hidden;
@@ -376,7 +378,8 @@
 }
 .app .widgetEditor {
   display: grid;
-  grid-template-columns: 1.04fr 1fr;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 22px;
   min-height: 0;
   padding: 0;

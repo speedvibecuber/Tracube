@@ -212,52 +212,10 @@
   opacity: var(--strength);
   transition: opacity 0.42s var(--ease);
 }
-.relief,
 .localBackdrop {
   position: absolute;
   inset: 0;
   transition: opacity 0.46s var(--ease);
-}
-.relief {
-  background:
-    radial-gradient(
-      ellipse 66% 45% at 1% 96%,
-      color-mix(in srgb, var(--accent) 6%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 52% 56% at 102% 30%,
-      color-mix(in srgb, var(--accent) 4%, transparent),
-      transparent
-    );
-  color: color-mix(in srgb, var(--accent) 56%, var(--muted));
-}
-.relief svg {
-  position: absolute;
-  inset: -5%;
-  width: 110%;
-  height: 110%;
-  opacity: 0.22;
-  mask-image: radial-gradient(ellipse 68% 63% at 0% 93%, #000, transparent 95%);
-  animation: float-lines 28s ease-in-out infinite alternate;
-}
-.relief svg + svg {
-  rotate: 180deg;
-  opacity: 0.19;
-  mask-image: radial-gradient(ellipse 54% 54% at 0 74%, #000, transparent);
-  animation-duration: 35s;
-  animation-delay: -13s;
-}
-.relief[data-paused="true"] svg {
-  animation-play-state: paused;
-}
-@keyframes float-lines {
-  from {
-    transform: translate(-1%, -1%);
-  }
-  to {
-    transform: translate(1%, 1.8%) scale(1.02);
-  }
 }
 .app[data-fill="false"] .localBackdrop img {
   object-fit: contain;
@@ -267,9 +225,6 @@
   height: 100%;
   object-fit: cover;
   display: block;
-}
-.app:not([data-page="timer"]) .relief {
-  opacity: 0.42;
 }
 .app:is(.running, .solving):not([data-sky="personal"]) .wall {
   opacity: calc(var(--strength) * 0.12);

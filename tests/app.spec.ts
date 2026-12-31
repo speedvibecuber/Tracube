@@ -68,7 +68,10 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
   await p.keyboard.press("KeyH");
   await expect(p.locator(".history button")).toHaveCount(2);
   await p.locator(".history button").first().click();
-  await click(p, "+2");
+  await p
+    .getByRole("dialog")
+    .getByRole("button", { name: "+2", exact: true })
+    .click();
   await p.getByTitle("Supprimer").click();
   await click(p, "Annuler");
   await p.keyboard.press("KeyH");
@@ -411,6 +414,7 @@ test("GAN i4 fixture handles gyro, burst snapshots, replay and reconnect", async
   await p.keyboard.press("Escape");
   await click(p, "GAN");
   await click(p, "Déconnecter");
+  await click(p, "Avec un cube");
   await expect(
     p.getByRole("button", { name: "Connecter un GAN" }),
   ).toBeVisible();
@@ -418,6 +422,7 @@ test("GAN i4 fixture handles gyro, burst snapshots, replay and reconnect", async
   await p.getByLabel("Série").selectOption({ index: 1 });
   await expect(p.locator("article").last().locator(".count")).toHaveText("1");
   await p.getByRole("link", { name: "Entraînement" }).click();
+  await click(p, "Avec un cube");
   const mixed = apply(["B", "L", "F2", "D"]);
   await p.evaluate(
     (state) => {
@@ -666,10 +671,12 @@ test.describe("Remembering a GAN", () => {
       await p.evaluate(() => localStorage.getItem("tracube.gan.fixture")),
     ).toBe("01:02:03:04:05:06");
     await p.reload();
+    await click(p, "Avec un cube");
     await click(p, "Connecter un GAN");
     await expect(p.locator(".guided")).toBeVisible();
     await click(p, "GAN");
     await click(p, "Oublier ce cube");
+    await click(p, "Avec un cube");
     await click(p, "Connecter un GAN");
     await expect(address).toBeVisible();
   });
@@ -740,7 +747,9 @@ test("GAN silent finish uses a single early snapshot and remains correctable", a
   await expect(p.locator(".readout")).toHaveText("≈ 1.30");
   await p.keyboard.press("Enter");
   await send([setup[0]]);
-  const guide = setup.slice(1).join(" ");
+  const guide = setup.join(" ");
+  await expect(p.locator(".guided .doneMove")).toHaveText(setup[0]);
+  await expect(p.locator(".guided strong")).toHaveText(setup[1]);
   await expect(p.locator(".guided")).toHaveText(guide);
   const serial = setup.length + pll.length;
   const late = {
@@ -1370,6 +1379,8 @@ test("piece tracking gives immediate colour feedback and a reversible replay for
     await expect(dot).toHaveAttribute("title", from!);
   }
   await p.keyboard.press("Escape");
+  await expect(p.locator(".trainingStart")).toHaveCount(0);
+  await click(p, "Avec un cube");
   await expect(p.getByLabel("Exercice")).toHaveValue("PLL T");
 });
 

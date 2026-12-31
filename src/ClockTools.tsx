@@ -12,7 +12,15 @@ import type { Attempt } from "./training";
 import type { Translate } from "./Replay";
 import { inspectionPenalty } from "./timer";
 
-export function Inspection({ start, t }: { start: number; t: Translate }) {
+export function Inspection({
+  start,
+  t,
+  digits,
+}: {
+  start: number;
+  t: Translate;
+  digits: React.RefObject<HTMLSpanElement | null>;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -24,8 +32,8 @@ export function Inspection({ start, t }: { start: number; t: Translate }) {
         penalty === "ok"
           ? String(Math.ceil((15000 - elapsed) / 1000))
           : penalty;
-      if (el.lastElementChild!.textContent !== next)
-        el.lastElementChild!.textContent = next;
+      if (digits.current && digits.current.textContent !== next)
+        digits.current.textContent = next;
       el.style.setProperty("--left", String(Math.max(0, 1 - elapsed / 15000)));
       el.dataset.alert =
         elapsed >= 15000 ? "late" : elapsed >= 12000 ? "soon" : "";
@@ -33,7 +41,7 @@ export function Inspection({ start, t }: { start: number; t: Translate }) {
     }
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [start]);
+  }, [start, digits]);
   return (
     <div
       ref={ref}
@@ -43,7 +51,6 @@ export function Inspection({ start, t }: { start: number; t: Translate }) {
     >
       <i />
       <span>Inspection</span>
-      <b />
     </div>
   );
 }

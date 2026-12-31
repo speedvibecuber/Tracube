@@ -887,3 +887,41 @@
     z-index: 3;
   }
 }
+.app .home .digits .countdown {
+  color: var(--ink);
+}
+.app:has(.inspection[data-alert="soon"]) .home .digits .countdown {
+  color: #efb570;
+}
+.app:has(.inspection[data-alert="late"]) .home .digits .countdown,
+.app .home .hold .digits .countdown {
+  color: #ff7189;
+}
+.app .home .ready .digits .countdown {
+  color: #68dfb3;
+}
+.app .timeline .track[data-playhead="true"]::after {
+  content: "";
+  position: absolute;
+  left: var(--at);
+  width: 5px;
+  height: 20px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 1px 5px #0007;
+  pointer-events: none;
+}
+.app .timeline .track input {
+  opacity: 0;
+  touch-action: none;
+}
+.app .timeline .track:focus-within {
+  outline: 1px solid var(--accent);
+  outline-offset: 6px;
+}
+.app[data-sky="plain"][data-glass="false"]
+  :is(.desk, .compactWidgets)
+  .widget[data-surface="true"][data-flat="false"]:not([data-mini="true"]) {
+  backdrop-filter: none;
+}

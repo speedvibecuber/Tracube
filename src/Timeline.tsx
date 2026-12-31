@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useRef, type CSSProperties, type RefObject } from "react";
 import type { Attempt } from "./training";
 import { breakDown } from "./splits";
 import { format } from "./timer";
@@ -22,6 +22,7 @@ export function Timeline({
   seek,
   base,
   open,
+  cursor,
 }: {
   attempt: Attempt;
   t: Translate;
@@ -29,6 +30,7 @@ export function Timeline({
   seek?: (n: number) => void;
   base?: string;
   open?: (n: number) => void;
+  cursor?: RefObject<HTMLDivElement | null>;
 }) {
   const report = useMemo(() => breakDown(a, base), [a, base]);
   const offsets = useMemo(() => [0, ...replayTimes(a)], [a]);
@@ -43,11 +45,38 @@ export function Timeline({
     },
   ];
   const display = report?.measured && a.ms > 0;
+  const dragging = useRef(false);
+  const inverseRatio = (percent: number) => {
+    if (!display) return Math.round(percent * a.moves.length);
+    if (percent <= 0) return 0;
+    let low = 1,
+      high = a.moves.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (offsets[mid] < percent * a.ms) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  };
+  function drag(e: React.PointerEvent<HTMLInputElement>) {
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const percent = Math.max(
+      0,
+      Math.min(1, (e.clientX - bounds.left) / bounds.width),
+    );
+    seek?.(inverseRatio(percent));
+  }
+
   const ratio = (n: number) =>
     display ? offsets[n] / a.ms : n / Math.max(a.moves.length, 1);
   return (
     <div className="timeline">
-      <div className="track">
+      <div
+        className="track"
+        ref={cursor}
+        data-playhead={pos !== undefined}
+        style={{ "--at": 100 * ratio(pos ?? 0) + "%" } as CSSProperties}
+      >
         {segments.map((s, i) => (
           <i
             key={s.name}
@@ -64,7 +93,20 @@ export function Timeline({
             min={0}
             max={a.moves.length}
             value={pos}
-            onChange={(e) => seek(+e.target.value)}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.currentTarget.focus({ preventScroll: true });
+              e.currentTarget.setPointerCapture(e.pointerId);
+              dragging.current = true;
+              drag(e);
+            }}
+            onPointerMove={(e) => {
+              if (dragging.current) drag(e);
+            }}
+            onLostPointerCapture={() => (dragging.current = false)}
+            onChange={(e) => {
+              if (!dragging.current) seek(+e.target.value);
+            }}
           />
         )}
       </div>

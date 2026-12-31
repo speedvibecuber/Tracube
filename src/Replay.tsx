@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Play, Pause, ChevronLeft, ChevronRight } from "lucide-react";
-import { apply } from "./cube";
+import { turn } from "./cube";
 import { SplitPanel } from "./SplitPanel";
 import type { Task } from "./catalog";
 import { LiveCube } from "./LiveCube";
@@ -72,11 +72,17 @@ export function Replay({
   run: (task: Task) => void;
 }) {
   const { moves, initial } = attempt;
+  const states = useMemo(() => {
+    const frames = [initial];
+    for (const m of moves) frames.push(turn(frames.at(-1)!, m.move));
+    return frames;
+  }, [moves, initial]);
   const offsets = useMemo(() => replayTimes(attempt), [attempt]);
   const [pos, seek] = useState(start),
     [speed, rate] = useState(1),
     [playing, play] = useState(false);
   const end = pos === moves.length;
+  const cursor = useRef<HTMLDivElement>(null);
   const [base, setBase] = useState("");
   // Absolute offsets keep playback in sync even if an animation frame is dropped.
   useEffect(() => {
@@ -87,6 +93,12 @@ export function Replay({
       frame = 0;
     function tick(now: number) {
       const time = start + (now - zero) * speed;
+      const duration = offsets.at(-1) ?? 0;
+      if (cursor.current && duration > 0)
+        cursor.current.style.setProperty(
+          "--at",
+          Math.min(100, (time / duration) * 100) + "%",
+        );
       const before = index;
       while (index < moves.length && offsets[index] <= time) index++;
       if (index !== before) seek(index);
@@ -116,10 +128,7 @@ export function Replay({
             : 95
         }
         label="3D"
-        state={apply(
-          moves.slice(0, pos).map((m) => m.move),
-          initial,
-        )}
+        state={states[pos]}
       />
       <div className="row">
         {pos} / {moves.length}
@@ -129,7 +138,14 @@ export function Replay({
           : (end && attempt.clock === "estimated" ? "≈ " : "") +
             format(pos ? offsets[pos - 1] : 0)}
       </div>
-      <Timeline attempt={attempt} t={t} pos={pos} seek={go} base={base} />
+      <Timeline
+        cursor={cursor}
+        attempt={attempt}
+        t={t}
+        pos={pos}
+        seek={go}
+        base={base}
+      />
       <div className="row">
         <button
           aria-label={t("Précédent", "Previous")}

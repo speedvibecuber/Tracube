@@ -81,6 +81,9 @@ test("gallery previews, visibility, model and correctly unfolded side rows", asy
   const editor = p.locator(".widgetEditor");
   await expect(editor.locator(".widgetSample")).toHaveCount(13);
   const activated = editor.locator("[data-panel=splits]");
+  await expect(activated.getByRole("checkbox")).toBeChecked();
+  await activated.locator("label").click({ position: { x: 26, y: 22 } });
+  await expect(activated.getByRole("checkbox")).not.toBeChecked();
   await activated.locator("label").click({ position: { x: 26, y: 22 } });
   await expect(activated.getByRole("checkbox")).toBeChecked();
   await expect(editor.locator("[data-panel=cube] .cubeImage")).toHaveAttribute(

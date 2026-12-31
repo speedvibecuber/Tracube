@@ -50,12 +50,25 @@ export function Library({
   const end = task.solution.length;
   useEffect(() => {
     if (!playing) return;
-    const timer = setTimeout(() => {
-      seek(step + 1);
-      if (step + 1 === end || step + 1 === task.split) play(false);
-    }, 750 / speed);
-    return () => clearTimeout(timer);
-  }, [step, end, playing, speed, task.split]);
+    const zero = performance.now(),
+      limit = task.split && step < task.split ? task.split : end;
+    let previous = step,
+      frame = 0;
+    function tick(now: number) {
+      const position = Math.min(
+        limit,
+        step + Math.floor((Math.max(0, now - zero) * speed) / 750),
+      );
+      if (position !== previous) {
+        seek(position);
+        previous = position;
+      }
+      if (position === limit) play(false);
+      else frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, speed, task, end]);
   const [stars, setStars] = useState<string[]>(() => {
     try {
       const ids = JSON.parse(localStorage.getItem("tracube.favorites") ?? "[]");
