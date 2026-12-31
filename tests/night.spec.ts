@@ -112,6 +112,12 @@ test("Real wheel scroll in widgets and inventory, glass and blur, no old wallpap
   await p.getByRole("link", { name: "Progression" }).click();
   const plot = p.locator(".curve");
   await expect(plot).toBeInViewport();
+  // Measure from the end of the page entrance, including its 6px offset.
+  await p.locator("main.progress").evaluate(async (page) => {
+    await Promise.all(
+      page.getAnimations().map((animation) => animation.finished),
+    );
+  });
   const old = (await plot.boundingBox())!.y;
   await p.locator(".reportBody").hover();
   await p.mouse.wheel(0, 550);

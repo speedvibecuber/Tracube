@@ -72,7 +72,7 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "+2", exact: true })
     .click();
-  await p.getByTitle("Supprimer").click();
+  await p.getByRole("dialog").getByTitle("Supprimer", { exact: true }).click();
   await click(p, "Annuler");
   await p.keyboard.press("KeyH");
   await expect(p.getByText("14.34 +")).toBeVisible();
@@ -1923,8 +1923,32 @@ for (const stop of ["Space", "click"]) {
       await expect(p.locator("header")).toBeHidden();
       await expect(p.locator(".liveCube")).toBeInViewport();
       await expect(p.locator(".digits")).toBeInViewport();
-      if (stop === "Space") await p.keyboard.press("Space");
-      else await p.mouse.click(100, 160);
+      if (stop === "Space") {
+        // Exercise the renderer under a continuous gyro stream. Track the
+        // actual cadence without tying correctness to the CI machine's GPU.
+        const cube = p.locator(".liveCube");
+        const before = await cube.evaluate((c: HTMLCanvasElement) =>
+          c.toDataURL(),
+        );
+        const fps = await p.evaluate(async () => {
+          const frame = () =>
+            new Promise<number>((resolve) => requestAnimationFrame(resolve));
+          const start = await frame();
+          let now = start,
+            count = 0;
+          while (now - start < 1200) {
+            Reflect.get(window, "orient")((now - start) / 900);
+            now = await frame();
+            count++;
+          }
+          return ((1000 * count) / (now - start)).toFixed(1);
+        });
+        console.info("GAN gyro + timer (Chromium):", fps, "fps");
+        expect(
+          await cube.evaluate((c: HTMLCanvasElement) => c.toDataURL()),
+        ).not.toBe(before);
+        await p.keyboard.press("Space");
+      } else await p.mouse.click(100, 160);
       await expect(p.locator(".resultActions [aria-pressed=true]")).toHaveText(
         "DNF",
       );

@@ -8,6 +8,12 @@ const notices = [
 ];
 for (const pkg of [
   "lucide-react",
+  "peerjs",
+  "@msgpack/msgpack",
+  "eventemitter3",
+  "peerjs-js-binarypack",
+  "webrtc-adapter",
+  "sdp",
   "three",
   "random-uint-below",
   "@cubing/lazy-promise",
