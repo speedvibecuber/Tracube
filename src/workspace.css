@@ -202,14 +202,83 @@
 .app[data-smart] .home.desk:has(.keys) .bottomSlot .cubeNet {
   height: calc(10svh * var(--scale));
 }
-.app[data-calibrating="true"] .home .sequence {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 30svh;
+/* Keep calibration instructions and the physical cube in the same view. */
+.app[data-calibrating="true"]
+  .desk
+  :is(.timerTools, .center, .below, .liveTools),
+.app[data-calibrating="true"] .desk .bottomSlot:not(:has(.liveCube)) {
+  display: none;
+}
+.app[data-calibrating="true"] .desk .above .linkedStage {
+  height: clamp(110px, 29svh, 310px);
+}
+.timerCalibration {
+  display: grid;
+  justify-items: center;
+  gap: clamp(5px, 1.2svh, 15px);
+  max-height: 44svh;
   overflow: auto;
-  justify-content: flex-start;
-  font-size: 15px;
+  color: var(--muted);
+  font: 480 14px/1.45 var(--ui);
+  text-align: center;
+}
+.timerCalibration b {
+  color: var(--ink);
+}
+.timerCalibration [aria-live] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.timerCalibration .faceTurn {
+  color: var(--accent);
+  font-size: clamp(24px, 5svh, 42px);
+  margin: 0;
+}
+.timerCalibration p {
+  margin: 0;
+  max-width: 38ch;
+  text-align: left;
+}
+.timerCalibration .calibrationAction {
+  min-height: 0;
+}
+.timerCalibration .border {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+@media (max-height: 620px) and (orientation: landscape) and (max-width: 960px) {
+  .app[data-smart] .desk:has(.liveCube) .above [data-widget="connected"] {
+    position: absolute;
+    top: 50%;
+    left: 2vw;
+    transform: translateY(-50%);
+    width: 22vw;
+  }
+  .app[data-smart] .desk .above .linkedStage {
+    height: min(52svh, 32vw);
+  }
+  .app[data-smart] .desk .liveTools {
+    flex-direction: column;
+    gap: 0;
+    height: auto;
+  }
+  .app[data-smart] .home .deskCore .above {
+    margin: 0;
+  }
+  .app[data-smart] .home .smartStatus {
+    max-width: 47vw;
+  }
+  .app[data-smart] .timerCalibration {
+    max-width: 47vw;
+    max-height: calc(100svh - var(--bar) - var(--foot) - 6px);
+    font-size: 12px;
+  }
+  .timerCalibration .faceSteps span {
+    width: 23px;
+    height: 23px;
+    font-size: 12px;
+  }
 }
 .app[data-smart].solving .desk :is(aside, .bottomSlot, .below) {
   opacity: 0.18;
@@ -618,6 +687,13 @@
 }
 
 @media (max-width: 395px) {
+  .app[data-smart="sim"] .home.desk .widget .means > div {
+    flex-direction: row;
+  }
+  .app[data-smart="sim"] .home.desk .widget .means {
+    gap: 1em;
+    font-size: 11px;
+  }
   .app[data-smart] footer > div:first-child button {
     font-size: 0;
     gap: 0;

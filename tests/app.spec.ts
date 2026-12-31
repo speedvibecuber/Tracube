@@ -2037,3 +2037,25 @@ test("training methods partition exercises, library scroll stays inside the view
       .click({ trial: true });
   }
 });
+
+test("timer calibration and simulator controls fit compact phones", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 568 });
+  await p.goto("./");
+  await click(p, "3×3");
+  await click(p, "Mélange intelligent");
+  await click(p, "Simulateur");
+  await click(p, "Calibrer les faces");
+  await expect(
+    p.getByText("Vert face à vous, blanc légèrement visible au-dessus."),
+  ).toBeInViewport();
+  const canvas = p.locator(".liveCube");
+  expect((await canvas.boundingBox())!.height).toBeGreaterThan(100);
+  await click(p, "Utiliser le repère standard");
+  await p.setViewportSize({ width: 568, height: 320 });
+  await expect(p.locator(".guided")).toBeInViewport();
+  await expect(p.getByTestId("timer")).toBeInViewport();
+  await expect(p.locator(".keys button").last()).toBeInViewport();
+  expect((await canvas.boundingBox())!.height).toBeGreaterThan(100);
+});

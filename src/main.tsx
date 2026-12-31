@@ -1618,7 +1618,7 @@ function App() {
               </div>
             </div>{" "}
             <div
-              className="sequence"
+              className={smart?.calibration ? "timerCalibration" : "sequence"}
               data-long={mix.length > 38 || event === "sq1"}
               data-event={event}
             >
