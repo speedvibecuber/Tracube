@@ -1,0 +1,626 @@
+@font-face {
+  font-family: Sora;
+  src: url("@fontsource-variable/sora/files/sora-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+.app[data-font="sora"] {
+  --ui: Sora, sans-serif;
+}
+.app[data-digits="sora"] {
+  --numbers: Sora, sans-serif;
+}
+.app[data-font="sora"] .brand {
+  font: 640 26px/1 var(--ui);
+  letter-spacing: -0.07em;
+}
+.app .home.desk .digits span {
+  font-feature-settings: "tnum" 1;
+  line-height: 1.04;
+}
+.app[data-digits="sora"] .home.desk .digits span {
+  font-size: min(14svh, 10.4vw, calc(76vw / var(--places, 4)));
+  font-weight: 530;
+  letter-spacing: -0.068em;
+  padding-right: 0.068em;
+}
+.app .home.desk .digits :is(i, b) {
+  font: inherit;
+  color: inherit;
+}
+.app .home.desk .idle .digits i {
+  color: var(--accent);
+}
+.app .home.desk .digits i {
+  margin-inline: 0.018em;
+}
+.app[data-digits="sora"]
+  .deskCore:not(:has(.above [data-mini="false"]))
+  .digits
+  span,
+.app[data-digits="sora"].running .home.desk .digits span {
+  font-size: min(19svh, 14vw, calc(93vw / var(--places, 4)));
+}
+.app[data-page] {
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: var(--bar) minmax(0, 1fr) var(--foot);
+  overflow: clip;
+}
+.app[data-page] main {
+  min-height: 0;
+}
+.app .home.desk {
+  height: auto;
+  align-self: stretch;
+  gap: 0;
+  padding-block: 0;
+}
+.app .home.desk .scramble {
+  flex: none;
+}
+.app .deskCore {
+  min-height: 0;
+}
+.app .desk .above {
+  flex-shrink: 1;
+}
+.app .desk .center,
+.app .desk .below {
+  flex: none;
+}
+.app .home .scramble .guideSpace {
+  width: 100%;
+  flex-direction: column;
+  min-height: 1.6em;
+}
+.app .home .scramble .guided {
+  display: block;
+  font: 480 clamp(15px, 1.52vw, 25px)/1.54 Mono;
+  text-wrap: balance;
+  max-height: 14svh;
+  overflow: auto;
+}
+.app .home .scramble .guided strong {
+  font-weight: 680;
+  background: var(--tint);
+  padding: 0.08em 0.2em;
+  border-radius: 5px;
+}
+.smartStatus,
+.app .desk .timerTools .activeLink {
+  color: var(--accent);
+}
+.smartStatus {
+  gap: 12px;
+  font: 530 15px var(--ui);
+}
+.smartStatus small {
+  font: 450 12px var(--ui);
+  color: var(--muted);
+}
+.app[data-smart] .desk .timerTools {
+  max-width: 100%;
+}
+.smartBottom,
+.liveTools,
+.linkedStage,
+.pairSample {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.linkedStage {
+  position: relative;
+  min-height: 0;
+  flex-direction: column;
+  width: 100%;
+}
+.above .linkedStage {
+  height: calc(var(--cube-size) * var(--scale) + 22px);
+}
+.liveCube {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  height: 100%;
+  aspect-ratio: 1;
+  min-height: 0;
+  max-width: 100%;
+  object-fit: contain;
+}
+.liveCube:active {
+  cursor: grabbing;
+}
+.liveTools {
+  height: 22px;
+  gap: 5px;
+  flex: none;
+}
+.app .liveTools button,
+.app .linkCube {
+  padding: 3px 6px;
+  font: 460 12px var(--ui);
+  min-height: 22px;
+}
+.app .liveTools svg.lucide,
+.app .linkCube svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.app .liveTools button:hover,
+.app .linkCube:hover {
+  color: var(--accent);
+}
+.app .liveTools .reset {
+  position: static;
+  opacity: 1;
+  transform: none;
+}
+:is(aside, .compactWidgets, .bottomSlot) .linkedStage {
+  height: calc(16svh * var(--scale));
+}
+.pairSample {
+  gap: 4px;
+  height: 100%;
+}
+.pairSample .lucide {
+  color: var(--accent);
+}
+.smartBottom {
+  gap: 10px;
+  margin-top: 1.5svh;
+  flex: none;
+}
+.app .smartBottom .keys {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+}
+.app .smartBottom .keys > div {
+  gap: 3px;
+}
+.app .smartBottom .keys button {
+  min-width: 36px;
+  font-size: 13px;
+  padding: 3px;
+  min-height: clamp(23px, 3.8svh, 34px);
+}
+.app .smartBottom > button {
+  padding: 8px;
+  gap: 5px;
+  font: 500 13px var(--ui);
+}
+.app[data-smart] .home.desk:has(.keys) {
+  --cube-size: 19svh;
+  --air: 1svh;
+}
+.app[data-smart] .home.desk:has(.keys) .bottomSlot:not(:empty) {
+  margin-top: 1svh;
+}
+.app[data-smart] .home.desk:has(.keys) .bottomSlot .cubeNet {
+  height: calc(10svh * var(--scale));
+}
+.app[data-calibrating="true"] .home .sequence {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 30svh;
+  overflow: auto;
+  justify-content: flex-start;
+  font-size: 15px;
+}
+.app[data-smart].solving .desk :is(aside, .bottomSlot, .below) {
+  opacity: 0.18;
+}
+.app[data-smart] .desk :is(aside, .bottomSlot, .below) {
+  transition: opacity 0.28s var(--ease);
+}
+.app .shortcuts {
+  display: grid;
+  gap: 2px;
+}
+.app .shortcuts button {
+  font: 500 14px var(--ui);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.app .shortcuts button:not(:last-child) {
+  justify-content: space-between;
+}
+.app .shortcuts button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.shortcuts kbd {
+  border-radius: 5px;
+  padding: 5px 8px;
+  background: var(--quiet);
+  font: 500 13px var(--numbers);
+}
+.shortcuts small {
+  color: var(--accent);
+}
+.app :is(.sub.academy, .sub.progress),
+.app .catalog {
+  width: min(1520px, 91vw);
+  align-self: stretch;
+  margin: clamp(6px, 2.4svh, 30px) auto 0;
+  row-gap: clamp(12px, 2.1svh, 26px);
+}
+.app .catalog,
+.app .academySplit {
+  grid-template-columns: minmax(0, 1.64fr) minmax(350px, 1fr);
+  align-items: stretch;
+  column-gap: clamp(22px, 3vw, 48px);
+}
+.app .catalog {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.app .catalog .caseBrowser,
+.app .academySplit {
+  min-height: 0;
+}
+.app .catalog .caseBrowser {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.app .catalog .caseBrowser > :not(.diagramGrid) {
+  flex: none;
+}
+.app .catalog .diagramGrid,
+.app
+  :is(
+    .caseDetail,
+    .trainingStart,
+    .lessons,
+    .archive,
+    .sub.progress article,
+    .practice,
+    .infinity
+  ) {
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.app .catalog .diagramGrid {
+  flex: 1;
+}
+.app .catalog .caseSet {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(clamp(78px, 7vw, 114px), 1fr)
+  );
+  gap: clamp(6px, 0.65vw, 12px);
+}
+.app .catalog .caseSet button {
+  border-radius: 10px;
+  gap: 8px;
+  padding: clamp(9px, 1.55svh, 18px) 2px;
+}
+.app .catalog .caseSet button > svg:first-child {
+  width: clamp(46px, min(7.6svh, 4.7vw), 76px);
+}
+.app .catalog .caseDetail,
+.app .academy .trainingStart {
+  padding: 4px 8px 14px clamp(22px, 3vw, 48px);
+  gap: clamp(10px, 1.7svh, 20px);
+}
+.app :is(.caseDetail, .academy .trainingStart) > *,
+.app .sub.practice > * {
+  flex: none;
+}
+.app :is(.caseDetail, .academy .trainingStart) .cube {
+  height: clamp(152px, 26svh, 300px);
+}
+.app .catalog .caseDetail .alg {
+  font: 500 clamp(15px, 1.17vw, 19px)/1.55 Mono;
+}
+.app .academySplit {
+  flex: 1;
+}
+.app .academy .lessons {
+  padding-right: 8px;
+}
+.methodTabs {
+  display: flex;
+  gap: clamp(12px, 2.4vw, 40px);
+  align-items: center;
+}
+.app .methodTabs button {
+  color: var(--muted);
+  gap: 7px;
+  font: 520 15px var(--ui);
+  padding: 6px 0 10px;
+  position: relative;
+}
+.app .methodTabs button small {
+  font: 450 12px var(--numbers);
+  opacity: 0.8;
+}
+.app .methodTabs [aria-pressed="true"],
+.app .methodTabs button:hover {
+  color: var(--accent);
+}
+.methodTabs [aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  border-radius: 4px;
+  background: currentColor;
+}
+.app .sub.progress {
+  align-items: stretch;
+  justify-content: flex-start;
+}
+.app .sub.progress > article {
+  flex: 1;
+}
+.app .sub.progress > .border {
+  align-self: center;
+}
+.app .sub.practice,
+.app main.practice {
+  margin: 0 auto;
+  width: min(1240px, 92vw);
+  align-self: stretch;
+  justify-content: safe center;
+  padding-block: 1.5svh;
+}
+.app .practice .readout {
+  font: 550 18px var(--numbers);
+}
+.app .practice > * {
+  flex-shrink: 0;
+}
+@media (max-width: 960px) {
+  .app[data-digits="sora"] .home.desk .digits span,
+  .app[data-digits="sora"].running .home.desk .digits span {
+    font-size: min(13svh, 22vw, calc(125vw / var(--places, 4)));
+  }
+  .app .catalog,
+  .app .academySplit {
+    grid-template-columns: minmax(0, 1.38fr) minmax(320px, 1fr);
+  }
+}
+@media (max-width: 820px) {
+  .app .catalog,
+  .app .academySplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .catalog {
+    grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .app .catalog .caseBrowser {
+    gap: 7px;
+    overflow: auto;
+  }
+  .app .catalog .diagramGrid {
+    flex: 1 0 100px;
+  }
+  .app .catalog .caseSet {
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 6px;
+  }
+  .app .catalog .caseSet button > svg:first-child {
+    width: 40px;
+  }
+  .app .catalog .caseSet button {
+    padding: 9px 2px;
+    gap: 5px;
+  }
+  .app .catalog .caseDetail,
+  .app .academy .trainingStart {
+    padding: 10px 0 12px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    gap: 9px;
+  }
+  .app .academySplit {
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .app .academy .lessons,
+  .app .academy .trainingStart {
+    overflow: visible;
+    flex: none;
+    padding-right: 0;
+  }
+  .app .methodTabs {
+    justify-content: space-between;
+    max-width: 440px;
+    width: 100%;
+  }
+  .app .methodTabs button {
+    font-size: 14px;
+  }
+  .app .catalog .caseDetail .cube {
+    height: 15svh;
+  }
+  .app .catalog .caseDetail .alg {
+    font-size: 14px;
+  }
+  .app .smartBottom > button {
+    font-size: 12px;
+    gap: 3px;
+    padding: 6px 3px;
+  }
+  .app .smartBottom > button svg.lucide {
+    width: 16px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .app .catalog .caseBrowser {
+    overflow: auto;
+  }
+  .app .catalog .diagramGrid {
+    flex: 1 0 105px;
+  }
+  .app .catalog {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.85fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .app .catalog .caseDetail {
+    padding-top: 0;
+  }
+  .app .catalog .caseDetail .cube {
+    height: 27svh;
+  }
+  .app .smartBottom .keys {
+    display: flex;
+    position: absolute;
+    flex-direction: column;
+    right: 4vw;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .app .smartBottom .keys > div {
+    display: flex;
+  }
+  .app[data-smart] .home .scramble .guided {
+    max-width: 55vw;
+    font-size: 13px;
+  }
+  .app .smartBottom {
+    margin-top: 0;
+  }
+  .app .home.desk .scramble {
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+  .app .home.desk .bottomSlot:not(:empty) {
+    margin-top: 5px;
+  }
+}
+/* Fit the navigation in one row even on short screens. */
+@media (max-width: 640px) {
+  .app:not([data-page="timer"]) header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 3vw;
+    gap: 0;
+    height: var(--bar);
+  }
+  .app:not([data-page="timer"]) header nav {
+    position: static;
+    transform: none;
+    gap: 0;
+    padding: 0;
+  }
+  .app:not([data-page="timer"]) header :is(.tools, .utility) {
+    margin: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .app:not([data-page="timer"]) header .brand .mark {
+    width: 31px;
+    height: 31px;
+  }
+  .app:not([data-page="timer"]) header :is(nav a, .tools button) {
+    min-width: 0;
+    width: clamp(31px, 10.5vw, 41px);
+    padding: 4px;
+  }
+  .app .catalog,
+  .app .sub.academy,
+  .app .sub.progress {
+    margin-top: 5px;
+  }
+}
+.app .infinity {
+  justify-content: safe center;
+}
+.app .academy .trainingStart .puzzleView {
+  --scale: 1.15;
+}
+.app .pairSample .cubeImage {
+  width: 53px;
+  height: 53px;
+}
+/* Pair the diagram with the solution so the playhead stays in reach. */
+@media (max-width: 820px) and (min-height: 561px),
+  (max-width: 560px) and (orientation: portrait) {
+  .app .catalog .caseDetail {
+    display: grid;
+    grid-template-columns: minmax(94px, 30%) minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    align-items: center;
+    justify-items: center;
+    gap: 7px;
+  }
+  .app .catalog .caseDetail > :not(dialog) {
+    grid-column: 1/-1;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .app .catalog .caseDetail > h2 {
+    overflow-wrap: anywhere;
+    grid-column: 1;
+    font-size: 17px;
+  }
+  .app .catalog .caseDetail > .caseStatus {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .app .catalog .caseDetail > .cube {
+    grid-column: 1;
+    grid-row: 2/4;
+    height: auto;
+    width: 100%;
+  }
+  .app
+    .catalog
+    .caseDetail
+    > :is(.alg, .variantPicker, .myCase, .focusLabel, .lookSteps) {
+    grid-column: 2;
+  }
+  .app .catalog .caseDetail .variantPicker {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .app .catalog .caseDetail .variantPicker button {
+    padding: 5px 7px;
+  }
+  .app .catalog .caseDetail .algPart button {
+    padding: 2px 3px;
+  }
+  .app .catalog .caseDetail .alg {
+    max-height: 14svh;
+  }
+  .app .catalog .caseDetail .caseSteps {
+    width: 100%;
+  }
+  .app .catalog .caseDetail .primary {
+    padding-block: 7px;
+  }
+}
+@media (min-width: 740px) {
+  .app[data-smart] .desk .timerTools .activeLink {
+    gap: 6px;
+    font: 510 13px var(--ui);
+  }
+}
+.app .caseDetail {
+  justify-content: safe flex-start;
+}
+.app[data-smart] .smartStatus {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+@media (max-width: 395px) {
+  .app[data-smart] footer > div:first-child button {
+    font-size: 0;
+    gap: 0;
+    padding: 5px;
+  }
+}

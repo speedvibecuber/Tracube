@@ -30,7 +30,7 @@ describe("timer widgets", () => {
       { id: "old" },
     ] as unknown as Widget[];
     const items = layout("full", saved);
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(8);
     expect(items[0]).toMatchObject({ id: "stats", lane: "right", size: 125 });
     expect(items[1]).toMatchObject({
       id: "recent",
@@ -43,7 +43,7 @@ describe("timer widgets", () => {
 it("swaps 2D and 3D previews, protecting pinned panels", () => {
   const widgets = layout("full");
   const swapped = move(widgets, "net", "center");
-  expect(swapped.find((w) => w.id === "cube")?.lane).toBe("right");
+  expect(swapped.find((w) => w.id === "cube")?.lane).toBe("bottom");
   expect(swapped.find((w) => w.id === "net")?.lane).toBe("center");
   expect(layout("full", swapped)).toEqual(swapped);
   widgets.find((w) => w.id === "cube")!.pinned = true;
@@ -58,8 +58,8 @@ it("restores a minimized widget in its lane and migrates an older layout", () =>
   );
   expect(restored[0].minimized).toBe(true);
   expect(restored.find((w) => w.id === "net")).toMatchObject({
-    lane: "right",
-    minimized: true,
+    lane: "bottom",
+    minimized: false,
   });
 });
 it("accepts any single widget below the timer and respects pins across swaps", () => {
@@ -72,4 +72,22 @@ it("accepts any single widget below the timer and respects pins across swaps", (
   ]);
   next.find((w) => w.id === "cube")!.pinned = true;
   expect(move(next, "net", "bottom")).toBe(next);
+});
+it("unfolds the former default below the clock but respects occupied or pinned layouts", () => {
+  const old = layout("full").filter((w) => w.id !== "connected");
+  const net = old.find((w) => w.id === "net")!;
+  net.lane = "right";
+  net.minimized = true;
+  const restored = () => layout("full", old).find((w) => w.id === "net");
+  expect(restored()).toMatchObject({ lane: "bottom", minimized: false });
+  net.pinned = true;
+  expect(restored()).toMatchObject({ lane: "right", minimized: true });
+  net.pinned = false;
+  old[0].lane = "bottom";
+  expect(restored()).toMatchObject({ lane: "right", minimized: true });
+});
+it("keeps a single central preview when the live cube displaces the net", () => {
+  const items = move(layout("full"), "connected", "bottom");
+  expect(items.find((w) => w.id === "net")?.lane).toBe("right");
+  expect(layout("full", items)).toEqual(items);
 });

@@ -10,14 +10,14 @@ import {
 import { Drill, type Attempt } from "./training";
 import { solved } from "./cube";
 import { extract } from "./cubies";
-import type { Task } from "./catalog";
+import { freeId, type Task } from "./catalog";
 import { useRoute } from "./useRoute";
 import { GanSequence } from "./ganSequence";
 
 type Info = { battery?: number; firmware?: string; name?: string };
 export function useDrill(
   save: (a: Attempt) => void,
-  active: boolean,
+  surface: "timer" | "exercise" | null,
   onLoss: (timed: boolean) => void,
   correctTiming: (attempt: Attempt) => void,
 ) {
@@ -48,9 +48,10 @@ export function useDrill(
   useRoute(current.current, refresh);
   const generation = useRef(0);
   const live = current.current;
+  const active = surface === (live?.task.id === freeId ? "timer" : "exercise");
   useLayoutEffect(() => {
     if (!live) return;
-    if (!active && live.source === "sim") return close();
+    if (!active && !surface && live.source === "sim") return close();
     if (live.synced && live.paused === active) {
       const interrupted = live.setPaused(!active, performance.now());
       if (active && latestGyro.current) {
@@ -61,7 +62,7 @@ export function useDrill(
       if (interrupted) save(interrupted);
       refresh();
     }
-  }, [active, live, live?.synced]);
+  }, [active, surface, live, live?.synced]);
   function stopSequence() {
     cancelAnimationFrame(gyroFrame.current);
     gyroFrame.current = 0;
@@ -103,6 +104,16 @@ export function useDrill(
     switch (e.kind) {
       case "gyro":
         latestGyro.current = e.q;
+        // LiveCube schedules its own draw with the latest quaternion. Do not
+        // put a second frame between the radio event and the canvas.
+        if (d.task.id === freeId && !d.calibration && !d.paused) {
+          if (!originSet.current) {
+            center(e.q);
+            originSet.current = true;
+          }
+          gyro.set(e.q);
+          return;
+        }
         // Coalesce only the camera updates. Every MOVE still gets its own
         // timestamp and is processed immediately, even in a hidden tab.
         if (!d.calibration && !d.paused && !gyroFrame.current) {

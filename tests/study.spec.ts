@@ -70,11 +70,11 @@ test("gallery previews, visibility, model and correctly unfolded side rows", asy
   await p.goto("./");
   await button(p, "Widgets").click();
   const editor = p.locator(".widgetEditor");
-  await expect(editor.locator(".widgetSample")).toHaveCount(7);
+  await expect(editor.locator(".widgetSample")).toHaveCount(8);
   const activated = editor.locator("[data-panel=splits]");
   await activated.locator("label").click({ position: { x: 26, y: 22 } });
   await expect(activated.getByRole("checkbox")).toBeChecked();
-  await expect(editor.locator(".cubeImage")).toHaveAttribute(
+  await expect(editor.locator("[data-panel=cube] .cubeImage")).toHaveAttribute(
     "data-model",
     "speed",
   );
@@ -148,5 +148,5 @@ test("the tenth rapid logo click opens a pointer-driven eye, isolated from the c
   await p.keyboard.press("Escape");
   await expect(eye).toHaveCount(0);
   await expect(p.getByTestId("timer")).toHaveText("0.00");
-  await expect(p.getByTitle("Historique")).toContainText("0");
+  await expect(p.getByTitle("Historique")).toHaveCount(0);
 });

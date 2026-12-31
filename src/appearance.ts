@@ -1,4 +1,5 @@
 export const fonts = {
+  sora: "Sora",
   inter: "Inter",
   space: "Space Grotesk",
   mono: "JetBrains Mono",

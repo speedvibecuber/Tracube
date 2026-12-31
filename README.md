@@ -12,31 +12,48 @@ Le chrono s’ouvre sur un fond anthracite **Uni** avec l’accent Miel. Les pr�
 
 - Cliquer sur un coup du mélange pour voir la position correspondante. Cliquer à nouveau ou choisir **Fin** pour revenir au mélange complet. Faire glisser le cube pour le tourner et double-cliquer pour le recentrer. Le modèle **Speed** est sélectionné par défaut. **Widgets → Modèle du cube** permet de revenir au modèle **Classique** sur tous les écrans.
 - Maintenir la touche configurée ou les chiffres, puis relâcher au vert. Pendant la résolution, le chrono se recentre et les commandes s’effacent. Appuyer à nouveau pour arrêter. Un nouveau record déclenche une onde si les animations sont actives.
-- Ouvrir **Widgets** en bas à droite. Chaque ligne affiche un aperçu. Les vues 3D et 2D reprennent le mélange en cours. Les chiffres et la courbe sont des exemples sans effet sur les statistiques. Cliquer sur la vignette ou sur son interrupteur pour ajouter ou masquer le widget. Les dispositions **Simple** et **Complet** sont indépendantes. La première conserve les moyennes sous le temps. La seconde affiche aussi le cube, les derniers temps, l’aperçu 2D réduit, les statistiques et la tendance. Le septième widget, **Phases GAN**, affiche le découpage du dernier 3×3 connecté exploitable.
+- Ouvrir **Widgets** en bas à droite. Chaque ligne affiche un aperçu. Les vues 3D et 2D reprennent le mélange en cours. Les chiffres et la courbe sont des exemples sans effet sur les statistiques. Cliquer sur la vignette ou sur son interrupteur pour ajouter ou masquer le widget. Les dispositions **Simple** et **Complet** sont indépendantes. La première conserve les moyennes sous le temps. La seconde affiche aussi le cube, les derniers temps, l’aperçu 2D déplié sous les moyennes, les statistiques et la tendance. **Détails** affiche le découpage du dernier 3×3 connecté exploitable. **Cube connecté** affiche les mouvements du GAN et son orientation en direct.
 - Réduire un widget avec **−** au survol ou dans **Widgets**. Cliquer sur son nom pour le développer. Sa place et sa taille sont conservées. Décocher un widget le masque entièrement.
 - Le patron **Aperçu 2D** affiche les six faces du mélange. Il évolue coup par coup avec le cube 3D. Placer un aperçu au centre échange les deux vues si l’autre y est déjà. Détacher d’abord une vue épinglée pour la déplacer.
 - Cocher les widgets à afficher. Choisir la colonne, utiliser les flèches pour changer l’ordre et le curseur pour modifier la taille de 75 à 125 %. L’épingle bloque les modifications directes. La flèche circulaire réinitialise la disposition active. Ces choix restent dans le navigateur.
 - Sur ordinateur, survoler un widget et faire glisser sa poignée dans la colonne souhaitée. Le trait d’accent indique le point de dépôt, avec la colonne et le rang. Relâcher pour valider ou appuyer sur Échap pour annuler. **Sous le chrono** accueille un widget supplémentaire sous les moyennes. Déposer un autre widget échange les places si possible, sinon le widget remplacé rejoint la droite. Une épingle protège cet emplacement. Sur petit écran, retrouver les colonnes latérales dans **Panneaux** à côté de **Widgets**.
-- Ouvrir **Historique** en bas à gauche pour retrouver les essais et la saisie manuelle. Les tableaux du chrono concernent la série manuelle. La courbe apparaît après deux temps valides. Cliquer sur un temps pour consulter ses détails ou sur la courbe pour ouvrir **Progression**.
+- Cliquer sur **Derniers temps** ou appuyer sur **H** pour consulter l’historique. Le bouton **+** permet une saisie manuelle. Les tableaux suivent la série active, manuelle ou GAN. La courbe apparaît après deux temps valides. Cliquer sur un temps pour consulter ses détails ou sur la courbe pour ouvrir **Progression**.
 
 Le sélecteur d’épreuve au-dessus du mélange propose aussi le mélange du jour en 3×3, commun à tous les utilisateurs chaque jour UTC. **Infinite F2L** est accessible dans **Entraînement**. Le profil en haut à droite permet d’enregistrer un pseudo local et affiche les compteurs d’essais. La base IndexedDB et les sauvegardes restent indépendantes du pseudo.
 
 ### Personnalisation
 
-Le tiroir **Réglages** permet de choisir indépendamment la police du site et celle du chrono, parmi Inter, Space Grotesk et JetBrains Mono. Le disque à côté de la liste des accents ouvre le sélecteur de couleur. Tracube adapte la luminosité des couleurs personnalisées pour conserver un contraste lisible.
+Le tiroir **Réglages** permet de choisir indépendamment la police du site et celle du chrono, parmi Sora (par défaut), Inter, Space Grotesk et JetBrains Mono. Le disque à côté de la liste des accents ouvre le sélecteur de couleur. Tracube adapte la luminosité des couleurs personnalisées pour conserver un contraste lisible.
 
 Dans **Décor → Fichier local**, choisir une image fixe (JPG, PNG, WebP ou AVIF) ou une vidéo (MP4 ou WebM compatible avec le navigateur). Le fichier reste en local dans IndexedDB et ne figure pas dans l’export JSON. Le bouton de corbeille du tiroir retire le fichier. Les vidéos sont muettes. Le réglage **Intensité** module la visibilité du fond.
 
-**Réglages → Décor** permet aussi de sélectionner Relief, Brume, Soie, Sillage, Quartz, Lagune ou Braise. Les décors suivent les préférences de mouvement du système par défaut et se mettent en pause pendant une résolution. La vidéo Sillage reste accessible depuis les réglages.
+**Réglages → Décor** permet aussi de sélectionner Relief, Brume, Soie, Sillage, Quartz, Lagune ou Braise. Les animations sont activées à la première ouverture, sauf si le système demande de réduire les mouvements. Les préférences enregistrées restent prioritaires. Le décor se met en pause pendant la résolution. La vidéo Sillage reste accessible depuis les réglages.
 
 Essayer [Relief](https://speedvibecuber.github.io/Tracube/?style=relief), [Uni](https://speedvibecuber.github.io/Tracube/?style=plain), [Brume](https://speedvibecuber.github.io/Tracube/?style=mist), [Quartz](https://speedvibecuber.github.io/Tracube/?style=quartz), [Lagune](https://speedvibecuber.github.io/Tracube/?style=lagune) ou [Braise](https://speedvibecuber.github.io/Tracube/?style=braise) sans changer le décor mémorisé. Le script local `node scripts/lights.mjs` produit les trois dernières textures avec ImageMagick.
+
+### Raccourcis
+
+Ouvrir le clavier en bas du chrono ou **Réglages → Raccourcis**. Cliquer sur une action, puis appuyer sur une touche seule. Échap annule la saisie. Les doublons sont signalés et le choix reste enregistré sur cet appareil.
+
+| Action | Touche initiale |
+| --- | --- |
+| Démarrer ou arrêter le chrono manuel | Espace |
+| Nouveau mélange | N |
+| Historique | H |
+| Widgets | W |
+| Plein écran | F |
+| Réglages | S |
+| Répéter un essai terminé avec le cube | Entrée |
+| Enchaîner après un essai | Maj + touche de répétition |
+
+Dans le simulateur, les touches de rotation U, R, F, D, L et B gardent la priorité pendant la manipulation.
 
 ## Démarrer
 
 Avec Node.js 24 et npm, exécuter `npm ci`, puis `npm run dev`. Ouvrir l’URL affichée sous `/tracube/`.
 
-- **Chrono** — Maintenir Espace pendant 300 ms, relâcher pour démarrer, appuyer pour arrêter. Échap annule. Le maintien et la touche se règlent dans les préférences. Le bouton + accepte une durée en secondes. Cliquer sur un temps pour appliquer +2 ou DNF ou le supprimer avec possibilité d’annuler.
-- **Entraînement** — Choisir le simulateur ou un GAN expérimental. Sélectionner un exercice et suivre le guide de préparation. Le premier mouvement après « Prêt » lance le chrono. Le dernier mouvement qui valide l’objectif l’arrête. Le délai avant le premier mouvement estime la réaction. Il est exclu du temps.
+- **Chrono** — Maintenir Espace pendant 300 ms, relâcher pour démarrer, appuyer pour arrêter. Échap annule. La durée du maintien se règle dans les préférences et la touche dans **Raccourcis**. Le bouton + accepte une durée en secondes. Cliquer sur un temps pour appliquer +2 ou DNF ou le supprimer avec possibilité d’annuler.
+- **Entraînement** — Choisir **CFOP**, **ZB**, **2×2** ou **BLD**, puis un exercice. Dans CFOP, les cas guidés fonctionnent aussi avec le simulateur et le GAN. Pendant un cas, suivre les coups sur le cube. Le bilan conserve les mesures de l’essai. Pour une résolution complète, ouvrir **Chrono**.
 - **GAN i4** — Sélectionner le cube une seule fois dans Chrome. L’adresse est détectée automatiquement lorsque les annonces Bluetooth sont accessibles. En cas d’indisponibilité, la saisie de secours peut être mémorisée localement après lecture du cube. Voir [la connexion sans saisie](GAN.md#connexion-sans-saisie).
 - **Calibrage facultatif** — Le repère standard permet de commencer directement. Si les faces ne correspondent pas au rendu, choisir **Calibrer les faces** sous le cube résolu. En cas d’erreur, annuler le geste indiqué pour continuer. Tenir le GAN i4 face verte devant soi avec un peu de blanc visible en haut. Effectuer un quart de tour puis son inverse sur chacune des six faces. La séquence ne compte ni dans le mélange ni dans les temps. Pour essayer sans cube, choisir **Entraînement → Simulateur → Calibrer les faces**. Voir le [protocole de test](GAN.md#protocole-gan-i4).
 - **Mouvements rapides** — La réception ordonnée tolère les états décalés et les doublons. Le temps final utilise en priorité les horodatages du premier et du dernier coup sur le GAN. Récupérer un coup au milieu de l’algorithme ne pénalise plus la durée. Si le dernier tour est confirmé sans son heure, le signe **≈** indique une estimation du dernier intervalle à partir du rythme récent. Un tiret indique que les mesures sont insuffisantes. Ni l’un ni l’autre ne compte dans les records ou les moyennes. Voir le [test des rafales sur le i4](GAN.md#mouvements-rapides).
@@ -72,7 +89,9 @@ Pendant l’exécution, le chrono est indicatif. Une fois la cible atteinte, **T
 
 ### Mélange intelligent
 
-Sur le chrono, ouvrir **3×3 → Mélange intelligent**, puis choisir le GAN ou le simulateur. La cible reste celle du mélange affiché. Le guide fonctionne aussi pour les exercices. Un GAN déjà mélangé peut démarrer dans le repère standard, blanc en haut et vert devant. Pour calibrer les faces, partir du cube résolu.
+Sur le chrono, ouvrir **Widgets → Cube connecté** puis **Connecter un cube**, ou utiliser **3×3 → Mélange intelligent**. Choisir le GAN ou le simulateur. La cible reste celle du mélange affiché. Le guide fonctionne aussi pour les exercices. Un GAN déjà mélangé peut démarrer dans le repère standard, blanc en haut et vert devant. Pour calibrer les faces, partir du cube résolu.
+
+Au centre, le cube en direct remplace temporairement l’aperçu 3D du mélange. La vue 2D reste sur la cible. Le rendu Canvas utilise la cadence de l’écran et vise 60 images par seconde. Chaque mouvement est traité à réception, indépendamment du dessin. Une fois la cible atteinte, le premier mouvement lance le chrono et le dernier termine la résolution. **Clavier** rend la main au chrono manuel en gardant la liaison Bluetooth. Le widget peut être réactivé sans nouvel appairage.
 
 Le prochain tour apparaît en surbrillance. Une erreur de face ou de sens entraîne une correction immédiate. Après deux erreurs consécutives, le guide s’efface. Il attend 350 ms sans mouvement avec le GAN ou 1,5 seconde en simulation, puis calcule un trajet depuis la position réelle vers la même cible. Le premier calcul peut prendre quelques secondes. Chaque trajet est vérifié sur les 54 facettes. Le calcul est local, fonctionne hors ligne après installation du cache et ne garantit pas la distance minimale.
 

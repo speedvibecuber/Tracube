@@ -81,16 +81,29 @@ function results(): Result[] {
     return [];
   }
 }
+const methods = {
+  CFOP: groups
+    .flat()
+    .filter((id) => !["eg", "zbll", "zbls", "edges", "corners"].includes(id)),
+  ZB: ["eo", "cp", "zbls", "zbll", "coll"],
+  "2×2": ["eg"],
+  BLD: ["corners", "edges"],
+} satisfies Record<string, Workout[]>;
+type Method = keyof typeof methods;
+const methodsList = Object.keys(methods) as Method[];
+
 function Practice({
+  example,
   mode,
   t,
   close,
 }: {
+  example?: ReturnType<typeof question>;
   mode: Workout;
   t: Translate;
   close: () => void;
 }) {
-  const [q, set] = useState(() => question(mode, t));
+  const [q, set] = useState(() => example ?? question(mode, t));
   const [raw, type] = useState("");
   const [error, warn] = useState(false);
   const [answer, show] = useState<{ ok: boolean; value: string; ms: number }>();
@@ -453,10 +466,27 @@ export function Academy({
   tools: ReactNode;
 }) {
   const [mode, pick] = useState<Workout>();
+  const [method, switchMethod] = useState<Method>("CFOP");
+  const [example, preview] = useState<ReturnType<typeof question>>();
+  const allowed: Workout[] = methods[method];
+  function selectMethod(m: Method) {
+    switchMethod(m);
+    const id = methods[m][0];
+    preview(m === "CFOP" ? undefined : question(id, t));
+  }
   const [archive, open] = useState(false);
   if (mode)
     return (
-      <Practice key={mode} mode={mode} t={t} close={() => pick(undefined)} />
+      <Practice
+        key={mode}
+        mode={mode}
+        t={t}
+        example={!archive && mode === allowed[0] ? example : undefined}
+        close={() => {
+          pick(undefined);
+          selectMethod(method);
+        }}
+      />
     );
   const names = labels(t);
   const sectionsText = sections(t);
@@ -465,7 +495,7 @@ export function Academy({
     <main className="sub academy">
       <div className="practiceTop">
         <h1>{t("Entraînement", "Training")}</h1>
-        {!archive && (
+        {!archive && method === "CFOP" && (
           <button
             className="jumpCube"
             onClick={() =>
@@ -524,64 +554,123 @@ export function Academy({
           </button>
         </section>
       ) : (
-        <div className="academySplit">
-          <div className="lessons">
-            {groups.map((set, i) => (
-              <section key={i}>
-                <h2>{sectionsText[i]}</h2>
-                <div>
-                  {set.map((id) => (
-                    <button
-                      key={id}
-                      aria-label={sectionsText[i] + " · " + names[id]}
-                      onClick={() => pick(id)}
-                    >
-                      {predictionCases[id] ? (
-                        <Diagram task={findCase(predictionCases[id])} />
-                      ) : (
-                        <Glyph mode={id} />
-                      )}
-                      {names[id]}
-                    </button>
-                  ))}
-                </div>
-                {i === 0 && queue.length > 0 && (
-                  <div className="studyQueue">
-                    <h2>
-                      {t("En cours d’apprentissage", "Currently learning")}{" "}
-                      <small>{queue.length}</small>
-                    </h2>
-                    <div>
-                      {queue.map((item) => (
-                        <button
-                          key={item.id}
-                          data-level="learning"
-                          aria-pressed={current === item.id}
-                          aria-label={
-                            t("Travailler", "Practice") + " · " + caseName(item)
-                          }
-                          title={caseName(item)}
-                          onClick={() => choose(item)}
-                        >
-                          <Diagram
-                            task={item}
-                            perspective={!!item.focus || !!item.custom}
-                          />
-                          <span>{caseName(item)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </section>
+        <>
+          <div
+            className="methodTabs"
+            role="group"
+            aria-label={t("Méthode", "Method")}
+          >
+            {methodsList.map((m) => (
+              <button
+                key={m}
+                aria-label={m}
+                aria-pressed={method === m}
+                onClick={() => selectMethod(m)}
+              >
+                {m}
+                <small>{methods[m].length + (m === "CFOP" ? 2 : 0)}</small>
+              </button>
             ))}
-            <section>
-              <h2>{t("Autres exercices", "Other exercises")}</h2>
-              <div>{tools}</div>
+          </div>
+          <div className="academySplit" key={method}>
+            <div className="lessons">
+              {groups
+                .map((set) => set.filter((id) => allowed.includes(id)))
+                .map(
+                  (set, i) =>
+                    !!set.length && (
+                      <section key={i}>
+                        <h2>{sectionsText[i]}</h2>
+                        <div>
+                          {set.map((id) => (
+                            <button
+                              key={id}
+                              aria-label={sectionsText[i] + " · " + names[id]}
+                              onClick={() => pick(id)}
+                            >
+                              {predictionCases[id] ? (
+                                <Diagram task={findCase(predictionCases[id])} />
+                              ) : (
+                                <Glyph mode={id} />
+                              )}
+                              {names[id]}
+                            </button>
+                          ))}
+                        </div>
+                        {method === "CFOP" && i === 0 && queue.length > 0 && (
+                          <div className="studyQueue">
+                            <h2>
+                              {t(
+                                "En cours d’apprentissage",
+                                "Currently learning",
+                              )}{" "}
+                              <small>{queue.length}</small>
+                            </h2>
+                            <div>
+                              {queue.map((item) => (
+                                <button
+                                  key={item.id}
+                                  data-level="learning"
+                                  aria-pressed={current === item.id}
+                                  aria-label={
+                                    t("Travailler", "Practice") +
+                                    " · " +
+                                    caseName(item)
+                                  }
+                                  title={caseName(item)}
+                                  onClick={() => choose(item)}
+                                >
+                                  <Diagram
+                                    task={item}
+                                    perspective={!!item.focus || !!item.custom}
+                                  />
+                                  <span>{caseName(item)}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </section>
+                    ),
+                )}
+              {method === "CFOP" && (
+                <section>
+                  <h2>{t("Autres exercices", "Other exercises")}</h2>
+                  <div>{tools}</div>
+                </section>
+              )}
+            </div>
+            <section className="trainingStart">
+              {example ? (
+                <>
+                  <h2>{names[allowed[0]]}</h2>
+                  <article className="start">
+                    {method === "2×2" ? (
+                      <PuzzleView
+                        t={t}
+                        event="222"
+                        net={false}
+                        alg={inverse(example.solution).join(" ")}
+                      />
+                    ) : (
+                      <Cube state={example.initial} label={names[allowed[0]]} />
+                    )}
+                    <small>{example.prompt}</small>
+                    <button
+                      className="primary"
+                      onClick={() => pick(allowed[0])}
+                    >
+                      {t("Commencer", "Start")}
+                      <ArrowRight />
+                    </button>
+                  </article>
+                </>
+              ) : (
+                children
+              )}
             </section>
           </div>
-          <section className="trainingStart">{children}</section>
-        </div>
+        </>
       )}
     </main>
   );

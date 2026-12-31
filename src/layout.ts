@@ -1,5 +1,12 @@
 export type Panel =
-  "cube" | "means" | "recent" | "net" | "stats" | "trend" | "splits";
+  | "cube"
+  | "means"
+  | "recent"
+  | "net"
+  | "stats"
+  | "trend"
+  | "splits"
+  | "connected";
 export type Lane = "left" | "center" | "right" | "bottom";
 export type Widget = {
   id: Panel;
@@ -15,10 +22,11 @@ const defaults: [Panel, Lane][] = [
   ["cube", "center"],
   ["means", "center"],
   ["recent", "left"],
-  ["net", "right"],
+  ["net", "bottom"],
   ["stats", "right"],
   ["trend", "right"],
   ["splits", "left"],
+  ["connected", "center"],
 ];
 
 export function preview(id: Panel) {
@@ -32,6 +40,7 @@ export function canPlace(id: Panel, lane: Lane, items: Widget[] = []) {
     lane === "right" ||
     (lane === "center" &&
       (id === "means" ||
+        id === "connected" ||
         (preview(id) &&
           !items.some(
             (w) =>
@@ -46,12 +55,23 @@ export function layout(mode: Preset, saved?: Widget[]): Widget[] {
     const n = order.findIndex((w) => w?.id === id);
     return n === -1 ? order.length : n;
   };
+  // Move the previous folded default only when its new position is free.
+  const migrateNet = !order.some(
+    (w) => w?.id === "connected" || w?.lane === "bottom",
+  );
   const result = defaults
     .map(([id, lane]) => {
       const item = order[index(id)];
+      const migrate =
+        id === "net" &&
+        migrateNet &&
+        item?.lane === "right" &&
+        item.minimized &&
+        !item.pinned &&
+        item.size === 100;
       return {
         id,
-        lane: item && canPlace(id, item.lane) ? item.lane : lane,
+        lane: !migrate && item && canPlace(id, item.lane) ? item.lane : lane,
         size:
           item && Number.isFinite(item.size)
             ? Math.min(125, Math.max(75, item.size))
@@ -61,9 +81,8 @@ export function layout(mode: Preset, saved?: Widget[]): Widget[] {
             ? item.visible
             : mode === "simple"
               ? id === "means"
-              : id !== "splits",
-        minimized:
-          typeof item?.minimized === "boolean" ? item.minimized : id === "net",
+              : id !== "splits" && id !== "connected",
+        minimized: !migrate && item?.minimized === true,
         pinned: item?.pinned === true,
       };
     })
@@ -98,9 +117,14 @@ export function move(items: Widget[], id: Panel, lane: Lane, before?: Panel) {
   if (lane === "bottom") {
     const other = items.find((w) => w.id !== id && w.lane === "bottom");
     if (other) {
-      const fallback = canPlace(other.id, item.lane, items)
-        ? item.lane
-        : "right";
+      const occupiesPreview =
+        item.lane === "center" &&
+        preview(other.id) &&
+        items.some((w) => w.lane === "center" && preview(w.id) && w !== item);
+      const fallback =
+        !occupiesPreview && canPlace(other.id, item.lane, items)
+          ? item.lane
+          : "right";
       return items.map((w) =>
         w === item
           ? { ...other, lane: fallback }

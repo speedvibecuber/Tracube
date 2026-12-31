@@ -2,6 +2,7 @@ import { PuzzleView } from "./Session";
 import { localCube, type EventID } from "./events";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import {
+  Bluetooth,
   ArrowDown,
   ArrowUp,
   Minus,
@@ -18,6 +19,7 @@ import {
   Gauge,
   Split,
 } from "lucide-react";
+import { solved } from "./cube";
 import { average, time, eligible } from "./analysis";
 import { format } from "./timer";
 import { useWidgetDrag } from "./useWidgetDrag";
@@ -46,7 +48,8 @@ function names(t: Translate) {
     stats: t("Statistiques", "Statistics"),
     net: t("Aperçu 2D", "2D preview"),
     trend: t("Tendance", "Trend"),
-    splits: t("Phases GAN", "GAN phases"),
+    splits: t("Détails", "Details"),
+    connected: t("Cube connecté", "Smart cube"),
   };
 }
 function toggleLabel(w: Widget, t: Translate, label: string) {
@@ -65,6 +68,7 @@ const icons = {
   net: Grid2x2,
   trend: ChartNoAxesCombined,
   splits: Split,
+  connected: Bluetooth,
 };
 
 export function ModelPicker({
@@ -92,6 +96,13 @@ type PreviewProps = Pick<Props, "event" | "mix" | "step" | "state" | "t">;
 function WidgetSample({ id, source }: { id: Panel; source: PreviewProps }) {
   const { t, event, mix, step, state } = source;
   switch (id) {
+    case "connected":
+      return (
+        <span className="pairSample">
+          <Cube state={solved} label="" interactive={false} />
+          <Bluetooth />
+        </span>
+      );
     case "cube":
     case "net":
       if (!localCube(event))
@@ -187,6 +198,10 @@ export function WidgetEditor({
     stats: t(
       "Moyennes et records dès un temps",
       "Averages and bests after a solve",
+    ),
+    connected: t(
+      "Suivi 3D et mélange guidé",
+      "3D tracking and guided scramble",
     ),
     splits: t("Détail d’un 3×3 connecté", "Breakdown of a smart 3×3 solve"),
   };
@@ -336,6 +351,8 @@ export function WidgetEditor({
 }
 
 type Props = {
+  connected: ReactNode;
+  tracking: boolean;
   items: Widget[];
   update: (items: Widget[]) => void;
   event: EventID;
@@ -356,6 +373,8 @@ type Props = {
 };
 
 export function Desk({
+  connected,
+  tracking,
   items,
   update,
   event,
@@ -376,7 +395,14 @@ export function Desk({
 }: Props) {
   const { drag, handle, commit } = useWidgetDrag(items, update, running);
   const target = drag?.target;
-  const visible = items.filter((w) => w.visible);
+  const hasLive = items.some(
+    (w) => w.id === "connected" && w.lane === "center" && w.visible,
+  );
+  const visible = items.filter(
+    (w) =>
+      w.visible &&
+      !(tracking && hasLive && w.lane === "center" && preview(w.id)),
+  );
   const primary =
     visible.find((w) => preview(w.id) && !w.minimized && w.lane === "center") ??
     visible.find((w) => preview(w.id) && !w.minimized);
@@ -397,6 +423,8 @@ export function Desk({
   const report = useMemo(() => gan && breakDown(gan), [gan]);
   function content({ id, size }: Widget) {
     switch (id) {
+      case "connected":
+        return connected;
       case "net":
       case "cube":
         return (
@@ -627,7 +655,9 @@ export function Desk({
       <div className="deskCore">
         <div className="midSlot" {...laneEvents("center")}>
           <div className="above" inert={running}>
-            {center.filter((w) => preview(w.id)).map(widget)}
+            {center
+              .filter((w) => preview(w.id) || w.id === "connected")
+              .map(widget)}
           </div>
           {children}
           <div className="below" inert={running}>

@@ -20,6 +20,7 @@ for (const pkg of [
   "rxjs",
   "tslib",
   "gan-web-bluetooth",
+  "@fontsource-variable/sora",
   "@fontsource-variable/inter",
   "@fontsource-variable/space-grotesk",
   "@fontsource-variable/jetbrains-mono",

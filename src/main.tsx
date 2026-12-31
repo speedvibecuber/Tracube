@@ -1,4 +1,5 @@
 import { ExportCsv } from "./Stats";
+import { LiveCube } from "./LiveCube";
 import { Eye } from "./Eye";
 import { Academy } from "./Academy";
 import { Progress } from "./Progress";
@@ -109,7 +110,7 @@ import {
 import type { Attempt } from "./training";
 import { useDrill } from "./useDrill";
 import { useTimer } from "./useTimer";
-import { SplitPanel } from "./SplitPanel";
+import { bindings, readBindings, Shortcuts, labelKey } from "./Shortcuts";
 import { sectionTask } from "./splits";
 import { Replay } from "./Replay";
 import { Mark, Waves, Trace } from "./Sillage";
@@ -126,6 +127,7 @@ import { accentPair, fonts, palettes } from "./appearance";
 import "./finish.css";
 import "./session.css";
 import "./study.css";
+import "./workspace.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -140,8 +142,8 @@ const defaults = {
   sky: "plain",
   event: "333" as EventID,
   multiCount: 3,
-  uiFont: "inter",
-  clockFont: "mono",
+  uiFont: "sora",
+  clockFont: "sora",
   intensity: 80,
 
   cubeModel: "speed",
@@ -149,9 +151,9 @@ const defaults = {
   infinite: standard,
   nickname: "",
   waves: true,
-  motion: "system",
+  motion: "on",
   delay: 300,
-  key: "Space",
+  keys: bindings,
   strict: false,
   auf: false,
 };
@@ -188,7 +190,10 @@ function Clock({ start, value }: { start?: number; value: number }) {
       const next = format(performance.now() - start);
       if (node.textContent?.length !== next.length)
         node.style.setProperty("--places", String(next.length));
-      node.textContent = next;
+      const [whole, fraction] = next.split(".");
+      if (node.children[0].textContent !== whole)
+        node.children[0].textContent = whole;
+      node.children[2].textContent = fraction;
       frame = requestAnimationFrame(tick);
     };
     tick();
@@ -199,10 +204,22 @@ function Clock({ start, value }: { start?: number; value: number }) {
       key="result"
       style={{ "--places": display.length } as React.CSSProperties}
     >
-      {display}
+      {display.includes(".") ? (
+        <>
+          <b>{display.split(".")[0]}</b>
+          <i>.</i>
+          <b>{display.split(".")[1]}</b>
+        </>
+      ) : (
+        display
+      )}
     </span>
   ) : (
-    <span key="live" ref={ref} />
+    <span key="live" ref={ref}>
+      <b />
+      <i>.</i>
+      <b />
+    </span>
   );
 }
 
@@ -254,7 +271,9 @@ function App() {
         ? "off"
         : saved.motion === true || saved.motion === "on"
           ? "on"
-          : defaults.motion;
+          : saved.motion === "system" || reducedMotion.matches
+            ? "system"
+            : defaults.motion;
     const sky =
       ["plain", "relief", "personal"].includes(saved.sky) ||
       styles.includes(saved.sky) ||
@@ -273,6 +292,7 @@ function App() {
     return {
       ...defaults,
       ...saved,
+      keys: readBindings(saved.keys, saved.key),
       event: isEvent(saved.event) ? saved.event : "333",
       multiCount:
         Number.isInteger(saved.multiCount) &&
@@ -286,7 +306,7 @@ function App() {
       sceneryVersion: 2,
     };
   });
-  const { lang, theme, accent, delay, key, strict, auf } = prefs;
+  const { lang, theme, accent, delay, keys, strict, auf } = prefs;
   const [previewStyle, previewDesign] = useState(
     styles.includes(audition) || ["mist", "plain", "relief"].includes(audition)
       ? audition
@@ -428,7 +448,8 @@ function App() {
     ? (tasks.find((item) => item.id === study.id) ?? study)
     : study;
   const free = useMemo(() => freeTask(gan), [gan]);
-  const choice = page === 0 || selection.id === freeId ? free : selection;
+  const choice =
+    page === 0 ? free : selection.id === freeId ? study : selection;
   const stored = useLiveQuery(() =>
     attempts.orderBy("date").reverse().toArray(),
   );
@@ -523,13 +544,30 @@ function App() {
     session.generate();
   }
   const [browse, setBrowse] = useState(false);
-  const trained = page === 1 && !browse;
+  const items = layouts[layouts.current];
+  const sensorEnabled =
+    event === "333" && items.some((w) => w.id === "connected" && w.visible);
+  const surface =
+    page === 0 && sensorEnabled
+      ? "timer"
+      : page === 1 && !browse
+        ? "exercise"
+        : null;
+  function enableTracking() {
+    saveLayouts({
+      ...layouts,
+      [layouts.current]: items.map((w) =>
+        w.id === "connected" ? { ...w, visible: true, minimized: false } : w,
+      ),
+    });
+  }
+
   useEffect(() => {
     if (page !== 1) setBrowse(false);
   }, [page]);
   const device = useDrill(
     save,
-    trained,
+    surface,
     (timed) =>
       notify(
         timed
@@ -550,10 +588,26 @@ function App() {
     },
   );
   const { d, info, message } = device;
+  const smart =
+    surface === "timer" && d?.synced && d.task.id === freeId ? d : null;
+  const exercise = surface === "exercise" && d?.task.id !== freeId;
+  const trained = exercise || !!smart;
+  // Only a smart 3×3 on the timer owns the keyboard and the live clock.
+  // Pausing the widget keeps the transport alive for the next session.
+  useLayoutEffect(() => {
+    if (page !== 0 || !d?.synced || event !== "333") return;
+    if (d.task.id !== freeId && (d.source === "gan" || sensorEnabled)) {
+      enableTracking();
+      device.repeat(free);
+    } else if (smart && d.task.scramble.join(" ") !== gan.join(" ")) {
+      device.repeat(free);
+    }
+  }, [page, d, d?.synced, event, gan, sensorEnabled, !!smart]);
+
   const timer = useTimer(
-    !mix.length || !!modal || page !== 0,
+    !mix.length || !!modal || page !== 0 || !!smart,
     delay,
-    key,
+    keys.timer,
     (ms) => manualSave(ms, "keyboard"),
   );
   const { phase } = timer;
@@ -565,7 +619,8 @@ function App() {
   useEffect(() => {
     if (!d?.synced || !trained || d.readyAt === undefined) hint(false);
   }, [d, d?.synced, trained, d?.readyAt]);
-  const keyLabel = key === "Space" ? t("Espace", "Space") : key.slice(3);
+  const keyLabel = labelKey(keys.timer, t);
+  const repeatKey = labelKey(keys.repeat, t);
   const labels = [
     t("Chrono", "Timer"),
     t("Entraînement", "Training"),
@@ -640,7 +695,8 @@ function App() {
     location.hash = routes[n];
     navigate(n);
   }
-  const task = d?.task ?? choice;
+  const task =
+    page === 1 && d?.task.id === freeId ? choice : (d?.task ?? choice);
   const [pauseFlow, setPauseFlow] = useState(false);
   const flow = d?.flow;
   const flowPaused = !!modal || pauseFlow || !trained;
@@ -666,20 +722,27 @@ function App() {
     (group) => group.id === groupId && group.ids.includes(task.id),
   );
   function simulation(item = choice) {
+    if (item.id === freeId) {
+      enableTracking();
+      shuffle(item.scramble);
+    }
     setPauseFlow(false);
     setSelection(item);
     device.simulate(strict, auf, item);
-    go(1);
+    go(item.id === freeId ? 0 : 1);
     hint(false);
   }
   async function connect() {
+    if (choice.id === freeId) enableTracking();
     setSelection(choice);
     await device.connect(strict, auf, choice);
   }
   function smartScramble() {
     if (!d?.synced) return open("connect");
-    changeCase(freeTask(gan));
-    go(1);
+    enableTracking();
+    if (d.task.id !== freeId || d.task.scramble.join(" ") !== gan.join(" "))
+      changeCase(free);
+    go(0);
   }
   function changeCase(item: Task, group?: string) {
     setBrowse(false);
@@ -722,9 +785,7 @@ function App() {
           changeCase(
             e.target.value === infiniteId
               ? infiniteTask(prefs.infinite)
-              : e.target.value === freeId
-                ? freeTask(gan)
-                : inMode(tasks.find((c) => c.id === e.target.value) ?? task),
+              : inMode(tasks.find((c) => c.id === e.target.value) ?? task),
             activeGroup?.ids.includes(e.target.value)
               ? activeGroup.id
               : undefined,
@@ -732,9 +793,6 @@ function App() {
           e.target.blur();
         }}
       >
-        <option value={freeId}>
-          {t("3×3 · Session libre", "3×3 · Free session")}
-        </option>
         <option value={infiniteId}>{infiniteId}</option>
         {task.section && <option value={task.id}>{caseName(task)}</option>}
         {task.custom && !tasks.some((c) => c.id === task.id) && (
@@ -777,7 +835,11 @@ function App() {
       chooseGroup(undefined);
       simulation(item);
     } else changeCase(item);
-    go(1);
+    if (item.id === freeId) {
+      if (d?.synced) enableTracking();
+      go(0);
+      if (!d && a.source !== "sim") open("connect");
+    } else go(1);
   }
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -799,7 +861,7 @@ function App() {
   }, [page, modal, device.connecting]);
   useEffect(() => {
     if (d?.source === "gan" && d.synced && modal === "connect") {
-      go(1);
+      go(d.task.id === freeId ? 0 : 1);
       hint(false);
     }
     // React only to a new connection. Opening the device menu must leave it open.
@@ -820,9 +882,8 @@ function App() {
         e.altKey ||
         e.metaKey ||
         e.repeat ||
-        !trained ||
-        !d ||
-        !d.synced
+        e.defaultPrevented ||
+        active
       )
         return;
       if (
@@ -830,6 +891,42 @@ function App() {
         e.target.closest("input,select,textarea,[contenteditable]")
       )
         return;
+      const button =
+        e.target instanceof Element &&
+        e.target.closest("button:focus-visible,a:focus-visible");
+      const faceKey =
+        trained &&
+        d?.source === "sim" &&
+        !d.result &&
+        faces.includes(e.key.toUpperCase());
+      if (
+        page === 0 &&
+        !e.shiftKey &&
+        !solving &&
+        !faceKey &&
+        !(button && ["Enter", "Space"].includes(e.code))
+      ) {
+        const command =
+          e.code === keys.history
+            ? () => open("history")
+            : e.code === keys.widgets
+              ? () => open("widgets")
+              : e.code === keys.settings
+                ? () => open("settings")
+                : e.code === keys.fullscreen
+                  ? toggleFullscreen
+                  : e.code === keys.mix
+                    ? smart
+                      ? nextCase
+                      : session.generate
+                    : null;
+        if (command) {
+          e.preventDefault();
+          command();
+          return;
+        }
+      }
+      if (!trained || !d?.synced) return;
       if (e.code === "Escape" && !d.result) {
         e.preventDefault();
         if (d.calibration) device.skipCalibration();
@@ -837,7 +934,7 @@ function App() {
         return;
       }
       if (
-        e.code === "Enter" &&
+        e.code === keys.repeat &&
         d.result &&
         !(
           e.target instanceof Element &&
@@ -847,6 +944,7 @@ function App() {
         e.preventDefault();
         if (e.shiftKey) nextCase();
         else repeat();
+        return;
       }
       const face = e.key.toUpperCase();
       if (
@@ -944,9 +1042,13 @@ function App() {
       </div>
     );
   }
+  const displayRows = useMemo(
+    () => (smart ? rows.filter(eligible) : manual),
+    [smart, rows, manual],
+  );
   const best = useMemo(
-    () => manual.reduce((pb, a) => Math.min(pb, time(a)), Infinity),
-    [manual],
+    () => displayRows.reduce((pb, a) => Math.min(pb, time(a)), Infinity),
+    [displayRows],
   );
   const [record, celebrate] = useState("");
   useEffect(() => {
@@ -1156,7 +1258,7 @@ function App() {
   const connectionLabel = d?.synced
     ? sources[d.source]
     : t("Connecter", "Connect");
-  const recent = manual.slice(0, 20).map(time).filter(Number.isFinite);
+  const recent = displayRows.slice(0, 20).map(time).filter(Number.isFinite);
   const historyButton = (
     <button
       className="historyLink"
@@ -1174,6 +1276,14 @@ function App() {
       </span>
     </button>
   );
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      notify(t("Plein écran indisponible", "Fullscreen unavailable"));
+    }
+  }
   const fullscreenButton = document.fullscreenEnabled && (
     <button
       title={
@@ -1181,14 +1291,7 @@ function App() {
           ? t("Quitter le plein écran", "Exit fullscreen")
           : t("Plein écran", "Fullscreen")
       }
-      onClick={async () => {
-        try {
-          if (document.fullscreenElement) await document.exitFullscreen();
-          else await document.documentElement.requestFullscreen();
-        } catch {
-          notify(t("Plein écran indisponible", "Fullscreen unavailable"));
-        }
-      }}
+      onClick={toggleFullscreen}
     >
       {fullscreen ? <Minimize /> : <Maximize />}
     </button>
@@ -1213,7 +1316,6 @@ function App() {
       {t("Exercices", "Exercises")}
     </button>
   );
-  const items = layouts[layouts.current];
   const showCube = items.some(
     (w) => w.visible && !w.minimized && isPreview(w.id),
   );
@@ -1227,13 +1329,65 @@ function App() {
       set={(cubeModel) => change({ cubeModel })}
     />
   );
+  const simulatorKeys = d?.source === "sim" && !d.result && (
+    <div className="keys">
+      {[...faces].map((f) => (
+        <div key={f}>
+          {["", "'", "2"].map((s) => (
+            <button key={s} onClick={() => device.move(f + s)}>
+              {f + s}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+  const liveView = smart && (
+    <div className="linkedStage">
+      <LiveCube
+        key={camera}
+        label={t("Cube connecté en 3D", "Live smart cube")}
+        state={smart.state}
+        gyro={smart.calibration ? undefined : device.gyro}
+        front={smart.source === "gan" || !!smart.calibration}
+        origin={smart.calibration ? undefined : device.origin}
+        motion={motion}
+      />
+      <div className="liveTools">
+        {recenter}
+        {smart.state === solved &&
+          !smart.sensorFaces &&
+          !smart.result &&
+          !solving &&
+          !smart.calibration && (
+            <button onClick={device.calibrate}>
+              {t("Calibrer les faces", "Calibrate faces")}
+            </button>
+          )}
+      </div>
+    </div>
+  );
   const deskProps = {
+    connected:
+      liveView ||
+      (event === "333" ? (
+        <button className="linkCube" onClick={smartScramble}>
+          <Bluetooth />
+          {t("Connecter un cube", "Connect a cube")}
+        </button>
+      ) : (
+        <button onClick={() => changeEvent("333")}>
+          <Bluetooth />
+          3×3
+        </button>
+      )),
+    tracking: !!smart,
     items,
     update: (next: Widget[]) =>
       saveLayouts({ ...layouts, [layouts.current]: next }),
     event,
     mix,
-    manual,
+    manual: displayRows,
     gan:
       event === "333" && items.some((w) => w.id === "splits" && w.visible)
         ? all.find(
@@ -1251,12 +1405,14 @@ function App() {
 
     running,
     t,
-    means: page === 0 && averages(manual, true),
+    means: page === 0 && !smart?.calibration && averages(displayRows, true),
   };
   const app = (
     <div
       className={"app " + (running ? "running" : solving ? "solving" : "")}
       data-page={routes[page]}
+      data-smart={smart?.source}
+      data-calibrating={!!smart?.calibration}
       data-font={prefs.uiFont}
       data-digits={prefs.clockFont}
       data-sky={sky}
@@ -1266,6 +1422,7 @@ function App() {
         if (
           e.detail &&
           e.target instanceof Element &&
+          !e.target.closest(".shortcuts") &&
           e.target.closest("button,a") === document.activeElement &&
           document.activeElement instanceof HTMLElement
         )
@@ -1293,7 +1450,7 @@ function App() {
         !active &&
         !solving &&
         !modal &&
-        (page === 0
+        (page === 0 && !smart
           ? last?.id === record
           : trained && d?.result?.id === record) && (
           <RecordBurst
@@ -1389,21 +1546,38 @@ function App() {
               <button
                 className="mode"
                 title={titles.mode}
+                disabled={solving}
                 onClick={() => open("mode")}
               >
                 <EventIcon id={event} />
                 <strong>{eventNames[event]}</strong>
                 <ChevronDown />
               </button>
-              {event === "333" && d?.source === "gan" && d.synced && (
+              {smart ? (
                 <button
-                  className="linkedAction"
-                  title={t("Mélange intelligent", "Smart scramble")}
-                  onClick={smartScramble}
+                  className="linkedAction activeLink"
+                  disabled={solving}
+                  aria-label={t("Cube connecté", "Smart cube")}
+                  title={t("Cube connecté", "Smart cube")}
+                  onClick={() => open("connect")}
                 >
                   <Bluetooth />
-                  {t("Mélange intelligent", "Smart scramble")}
+                  {smart.source === "sim" ? sources.sim : info.name || "GAN"}
+                  {info.battery !== undefined && " · " + info.battery + "%"}
                 </button>
+              ) : (
+                event === "333" &&
+                d?.source === "gan" &&
+                d.synced && (
+                  <button
+                    className="linkedAction"
+                    title={t("Mélange intelligent", "Smart scramble")}
+                    onClick={smartScramble}
+                  >
+                    <Bluetooth />
+                    {t("Mélange intelligent", "Smart scramble")}
+                  </button>
+                )
               )}
               <div className="utility">
                 {event === "333mbf" && session.batch.length > 0 && (
@@ -1436,7 +1610,8 @@ function App() {
                 </button>
                 <button
                   title={t("Nouveau mélange", "New scramble")}
-                  onClick={session.generate}
+                  disabled={solving}
+                  onClick={smart ? nextCase : session.generate}
                 >
                   <Shuffle />
                 </button>
@@ -1447,7 +1622,35 @@ function App() {
               data-long={mix.length > 38 || event === "sq1"}
               data-event={event}
             >
-              {mix.length ? (
+              {smart ? (
+                smart.calibration ? (
+                  <CalibrationGuide
+                    calibration={smart.calibration}
+                    skip={device.skipCalibration}
+                    t={t}
+                  />
+                ) : smart.result ? (
+                  <div className="smartStatus">
+                    {statuses[smart.result.status]}
+                    {smart.source === "gan" && (
+                      <small>{timingNotice(smart.result)}</small>
+                    )}
+                  </div>
+                ) : smart.readyAt !== undefined ? (
+                  <div className="smartStatus">
+                    {solving
+                      ? smart.moves.length + " HTM"
+                      : t("Prêt · Tournez une face", "Ready · Turn a face")}
+                  </div>
+                ) : (
+                  <Guide
+                    drill={smart}
+                    rules={rules}
+                    retry={device.retry}
+                    t={t}
+                  />
+                )
+              ) : mix.length ? (
                 <span className="moveTrack">
                   <Sequence
                     moves={mix}
@@ -1486,7 +1689,14 @@ function App() {
             </div>
           </div>
           <Desk {...deskProps}>
-            <section className={"center " + phase}>
+            <section
+              className={
+                "center " +
+                (smart?.readyAt !== undefined && !solving && !smart.result
+                  ? "ready"
+                  : phase)
+              }
+            >
               <div
                 className="digits"
                 data-testid="timer"
@@ -1497,27 +1707,99 @@ function App() {
                 onPointerCancel={timer.reset}
                 onPointerUp={timer.release}
               >
-                <Clock
-                  start={timer.start}
-                  value={active ? 0 : last ? time(last) : 0}
-                />
+                {smart?.result?.clock === "unavailable" ? (
+                  <span>—</span>
+                ) : (
+                  <>
+                    {smart?.result?.clock === "estimated" && <i>≈</i>}
+                    <Clock
+                      start={smart && solving ? smart.moves[0].at : timer.start}
+                      value={
+                        smart
+                          ? (smart.result?.ms ?? 0)
+                          : active
+                            ? 0
+                            : last
+                              ? time(last)
+                              : 0
+                      }
+                    />
+                  </>
+                )}
               </div>
             </section>
           </Desk>
+          {smart && (smart.result || simulatorKeys) && (
+            <div className="smartBottom">
+              {smart.result ? (
+                <>
+                  <button onClick={() => detail(smart.result!)}>
+                    <Play />
+                    {t("Revoir", "Replay")}
+                  </button>
+                  <button onClick={repeat}>
+                    <RotateCcw />
+                    {t("Répéter", "Repeat")}
+                  </button>
+                  <button className="primary" onClick={nextCase}>
+                    {t("Mélange suivant", "Next scramble")}
+                    <ChevronRight />
+                  </button>
+                </>
+              ) : (
+                simulatorKeys
+              )}
+            </div>
+          )}
         </main>
       )}
       {page === 0 && (
         <footer inert={running}>
           <div>
-            {historyButton}
-            <button
-              disabled={!mix.length}
-              className="addTime"
-              title={titles.entry}
-              onClick={() => open("entry")}
-            >
-              <Plus />
-            </button>
+            {smart ? (
+              <>
+                {smart.source === "sim" ? (
+                  <button disabled={solving} onClick={device.close}>
+                    <X />
+                    {t("Quitter", "Exit")}
+                  </button>
+                ) : (
+                  <button
+                    disabled={solving}
+                    onClick={() =>
+                      saveLayouts({
+                        ...layouts,
+                        [layouts.current]: items.map((w) =>
+                          w.id === "connected" ? { ...w, visible: false } : w,
+                        ),
+                      })
+                    }
+                  >
+                    <Keyboard />
+                    {t("Clavier", "Keyboard")}
+                  </button>
+                )}
+                {!smart.result &&
+                  !smart.calibration &&
+                  (smart.preparation.length > 0 || solving || smart.plan) && (
+                    <button
+                      title={t("Recommencer", "Restart")}
+                      onClick={repeat}
+                    >
+                      <RotateCcw />
+                    </button>
+                  )}
+              </>
+            ) : (
+              <button
+                disabled={!mix.length}
+                className="addTime"
+                title={titles.entry}
+                onClick={() => open("entry")}
+              >
+                <Plus />
+              </button>
+            )}
           </div>
           <div>
             {items.some((w) => w.lane !== "center" && w.visible) && (
@@ -1531,6 +1813,7 @@ function App() {
             )}
             <button
               className="openWidgets"
+              disabled={solving}
               aria-label="Widgets"
               title="Widgets"
               onClick={() => open("widgets")}
@@ -1547,7 +1830,7 @@ function App() {
           </div>
         </footer>
       )}
-      {page === 1 && (browse || !d || !d.synced) && (
+      {page === 1 && (browse || !d || !d.synced || d.task.id === freeId) && (
         <Academy
           t={t}
           queue={tasks.filter((item) => level(item.id) === "learning")}
@@ -1571,7 +1854,9 @@ function App() {
           }
         >
           {groupIndicator}
-          {(!d || browse) && !device.connecting && <>{picker()}</>}
+          {(!d || browse || d.task.id === freeId) && !device.connecting && (
+            <>{picker()}</>
+          )}
           {tasks.some((item) => item.id === task.id) && (
             <div className="studyLinks">
               <CaseStatus t={t} task={task} />
@@ -1599,7 +1884,12 @@ function App() {
             {!device.help && !task.flow && (
               <Cube state={task.target} label={caseName(task)} />
             )}
-            {browse && d?.synced ? (
+            {d?.synced && d.task.id === freeId ? (
+              <button className="primary" onClick={() => changeCase(task)}>
+                {d.source === "gan" ? <Bluetooth /> : <Keyboard />}
+                {t("Travailler ce cas", "Practice this case")}
+              </button>
+            ) : browse && d?.synced ? (
               <button className="primary" onClick={() => setBrowse(false)}>
                 <Bluetooth />
                 {t("Reprendre", "Resume")} · {caseName(task)}
@@ -1617,7 +1907,7 @@ function App() {
           </article>
         </Academy>
       )}
-      {trained && d?.synced && flow && (
+      {exercise && d?.synced && flow && (
         <InfinitePanel
           key={flow.session}
           t={t}
@@ -1645,7 +1935,7 @@ function App() {
           latest={rows[0]}
         />
       )}
-      {trained && d?.synced && !flow && (
+      {exercise && d?.synced && !flow && (
         <>
           <main className="practice">
             <div className="exercise">
@@ -1723,26 +2013,15 @@ function App() {
                         )}
                       </small>
                     )}
-                    <div className="readout">
-                      {d.result?.clock === "estimated" && (
-                        <span className="estimate">≈ </span>
-                      )}
-                      {d.result?.clock === "unavailable" ? (
-                        "—"
-                      ) : (
-                        <Clock
-                          start={
-                            solving
-                              ? Math.min(
-                                  d.moves[0].driverMs ?? d.moves[0].at,
-                                  d.moves[0].at,
-                                )
-                              : undefined
-                          }
-                          value={d.result?.ms ?? 0}
-                        />
-                      )}
-                    </div>
+                    {d.result ? (
+                      <small className="readout caseResult">
+                        {resultTime(d.result)}
+                      </small>
+                    ) : (
+                      solving && (
+                        <span className="caseTurns">{d.moves.length} HTM</span>
+                      )
+                    )}
                   </>
                 )}
                 {d.result ? (
@@ -1751,36 +2030,29 @@ function App() {
                       <small role="status">{timingNotice(d.result)}</small>
                     )}
                     {review(d.result)}
-                    {task.family === freeId && (
-                      <SplitPanel attempt={d.result} t={t} run={trainSection} />
-                    )}
                     {!task.section && (
                       <button className="border" onClick={nextCase}>
-                        {task.family === freeId
-                          ? t("Mélange suivant", "Next scramble")
-                          : t("Cas suivant", "Next case")}
+                        {t("Cas suivant", "Next case")}
                         <ChevronRight />
                       </button>
                     )}
                     <small>
                       {task.section
-                        ? t("Entrée pour répéter", "Enter to repeat")
+                        ? repeatKey + t(" pour répéter", " to repeat")
                         : t(
-                            "Entrée pour répéter · Maj + Entrée pour enchaîner",
-                            "Enter to repeat · Shift + Enter for next",
+                            repeatKey +
+                              " pour répéter · Maj + " +
+                              repeatKey +
+                              " pour enchaîner",
+                            repeatKey +
+                              " to repeat · Shift + " +
+                              repeatKey +
+                              " for next",
                           )}
                     </small>
                   </>
                 ) : (
                   <>
-                    {task.family === freeId &&
-                      d.readyAt === undefined &&
-                      !d.calibration && (
-                        <button className="reset" onClick={nextCase}>
-                          <Shuffle />
-                          {t("Nouveau mélange", "New scramble")}
-                        </button>
-                      )}
                     {d.readyAt !== undefined && task.family !== freeId && (
                       <button
                         onClick={() => {
@@ -1799,20 +2071,7 @@ function App() {
                           U R F D L B · <kbd>{t("Maj", "Shift")}</kbd>{" "}
                           {t("pour inverser", "to reverse")}
                         </small>
-                        <div className="keys">
-                          {[...faces].map((f) => (
-                            <div key={f}>
-                              {["", "'", "2"].map((s) => (
-                                <button
-                                  key={s}
-                                  onClick={() => device.move(f + s)}
-                                >
-                                  {f + s}
-                                </button>
-                              ))}
-                            </div>
-                          ))}
-                        </div>
+                        {simulatorKeys}
                       </>
                     )}
                   </>
@@ -2116,7 +2375,7 @@ function App() {
             (d?.synced ? (
               <>
                 <p>
-                  {info.name || sources[d.source]} · {caseName(task)}
+                  {info.name || sources[d.source]} · {caseName(d.task)}
                   {info.battery !== undefined && " · " + info.battery + " %"}
                 </p>
                 {d.source === "gan" && (
@@ -2126,8 +2385,13 @@ function App() {
                 )}
                 {task.family !== freeId && options}
                 {!trained && (
-                  <button className="primary" onClick={() => go(1)}>
-                    {t("Reprendre", "Resume")} · {caseName(task)}
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      d.task.id === freeId ? smartScramble() : go(1)
+                    }
+                  >
+                    {t("Reprendre", "Resume")} · {caseName(d.task)}
                   </button>
                 )}
                 {d.source === "gan" && (
@@ -2145,6 +2409,17 @@ function App() {
                   {t("Déconnecter", "Disconnect")}
                 </button>
               </>
+            ) : page === 0 && event !== "333" ? (
+              <button
+                className="primary"
+                onClick={() => {
+                  change({ event: "333" });
+                  show(undefined);
+                  seekMix(undefined);
+                }}
+              >
+                {t("Passer au 3×3", "Switch to 3×3")}
+              </button>
             ) : (
               connection
             ))}
@@ -2392,17 +2667,6 @@ function App() {
                   onChange={(e) => change({ delay: +e.target.value })}
                 />
               </label>
-              <label>
-                {t("Touche du chrono", "Timer key")}
-                <select
-                  value={key}
-                  onChange={(e) => change({ key: e.target.value })}
-                >
-                  <option value="Space">{t("Espace", "Space")}</option>
-                  <option value="KeyT">T</option>
-                  <option value="KeyK">K</option>
-                </select>
-              </label>
               <div className="row">
                 <button onClick={() => open("help")}>
                   <CircleHelp />
@@ -2495,6 +2759,7 @@ function App() {
           )}
           {modal === "help" && (
             <>
+              <Shortcuts keys={keys} set={(keys) => change({ keys })} t={t} />
               <p>
                 {t(
                   "Bibliothèque · Maj + clic sélectionne plusieurs cas pour modifier leur statut. Échap quitte la sélection.",
@@ -2510,14 +2775,18 @@ function App() {
               </p>
               <p>
                 {t(
-                  "Entraînement · Échap pour recommencer sans déconnecter le cube. Entrée pour répéter un essai terminé, Maj + Entrée pour enchaîner.",
-                  "Training · Escape restarts without disconnecting the cube. Enter repeats a finished attempt, Shift + Enter starts the next one.",
+                  "Cube connecté · Échap pour recommencer. Maj + " +
+                    labelKey(keys.repeat, t) +
+                    " pour enchaîner après un essai.",
+                  "Smart cube · Escape to restart. Shift + " +
+                    labelKey(keys.repeat, t) +
+                    " for the next attempt.",
                 )}
               </p>
               <p>
                 {t(
-                  "Simulateur · U R F D L B, Maj pour le sens inverse, Entrée pour répéter.",
-                  "Simulator · U R F D L B, Shift for inverse turns, Enter to repeat.",
+                  "Simulateur · U R F D L B, Maj pour le sens inverse.",
+                  "Simulator · U R F D L B, Shift for inverse turns.",
                 )}
               </p>
             </>

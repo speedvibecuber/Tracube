@@ -67,22 +67,29 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
   await p.keyboard.down("Space");
   await p.keyboard.down("Space");
   await p.keyboard.up("Space");
-  await expect(p.getByTitle("Historique")).toContainText("1 temps");
+  await p.keyboard.press("KeyH");
+  await expect(p.locator("dialog[open]")).toBeVisible();
+  await expect(p.locator("dialog .history button")).toHaveCount(1);
+  await p.keyboard.press("Escape");
   await p.reload();
-  await expect(p.getByTitle("Historique")).toContainText("1 temps");
+  await expect(clock).toBeVisible();
+  await p.keyboard.press("KeyH");
+  await expect(p.locator("dialog[open]")).toBeVisible();
+  await expect(p.locator("dialog .history button")).toHaveCount(1);
+  await p.keyboard.press("Escape");
   await p.getByTitle("Saisie manuelle").click();
   const field = p.locator("input[name=seconds]");
   await field.press("Space", { delay: 350 });
   await field.fill("12,34");
   await click(p, "Enregistrer");
   await expect(clock).toHaveText("12.34");
-  await p.getByTitle("Historique").click();
+  await p.keyboard.press("KeyH");
   await expect(p.locator(".history button")).toHaveCount(2);
   await p.locator(".history button").first().click();
   await click(p, "+2");
   await p.getByTitle("Supprimer").click();
   await click(p, "Annuler");
-  await p.getByTitle("Historique").click();
+  await p.keyboard.press("KeyH");
   await expect(p.getByText("14.34 +")).toBeVisible();
 });
 test("PLL T correction, live moves, replay, repeated case and isolation", async ({
@@ -233,8 +240,15 @@ test("mode, keyboard preferences, strict rejection and accessible assisted retry
 }) => {
   await p.goto("./");
   await click(p, "Réglages");
-  await p.locator("dialog select").last().selectOption("KeyT");
+
   await p.getByRole("slider", { name: /Maintien/ }).fill("0");
+  await p
+    .getByRole("dialog")
+    .getByRole("button", { name: "Raccourcis" })
+    .click();
+  await click(p, "Démarrer et arrêter");
+  await p.keyboard.press("KeyT");
+  await expect(p.locator(".shortcuts kbd").first()).toHaveText("T");
   await p.keyboard.press("Escape");
   await p.keyboard.press("KeyT");
   await expect(p.locator("header")).toHaveAttribute("inert", "");
@@ -656,6 +670,9 @@ test("smart scramble uses the displayed 3×3 mix and offers another one", async 
   await click(p, "3×3");
   await click(p, "Mélange intelligent");
   await click(p, "Simulateur");
+  await expect(p.locator(".app")).toHaveAttribute("data-page", "timer");
+  await expect(p.locator(".bottomSlot .cubeNet")).toBeVisible();
+  await expect(p.locator(".liveCube")).toBeVisible();
   expect(await readGuide(p)).toEqual(mix);
   await turns(p, mix);
   await expect(p.getByText(/Prêt ·/)).toBeVisible();
@@ -697,7 +714,7 @@ test("library favorites, OLL practice and continuous case selection", async ({
 });
 
 // Exercise the app's public pairing callback and GAN event stream, without radio.
-async function pairedCube(p: Page, advertises = true) {
+async function pairedCube(p: Page, advertises = true, timer = false) {
   await p.addInitScript(() =>
     Object.defineProperty(navigator, "bluetooth", { value: {} }),
   );
@@ -716,6 +733,7 @@ async function pairedCube(p: Page, advertises = true) {
    const value=await provider(device,false);
    if(value!=="01:02:03:04:05:06")throw Error("No address");
    let serial=0, next;
+   window.orient=angle=>next({type:"GYRO",quaternion:{x:0,y:0,z:Math.sin(angle/2),w:Math.cos(angle/2)}});
    window.turns=seq=>seq.forEach(move=>{
      if(typeof move==="object"){
        if(move.serial==null) serial++;
@@ -737,7 +755,15 @@ async function pairedCube(p: Page, advertises = true) {
  }`,
     }),
   );
-  await p.goto("./#training");
+  await p.goto(timer ? "./#timer" : "./#training");
+  if (timer) {
+    await click(p, "Widgets");
+    const item = p.locator("[data-panel=connected]");
+    await item.locator("label").click();
+    await expect(item.getByRole("checkbox")).toBeChecked();
+    await p.keyboard.press("Escape");
+    await click(p, "Connecter un cube");
+  }
   await click(p, "Connecter un GAN");
   type Item =
     | string
@@ -787,8 +813,8 @@ test("GAN auto detection and a single connection across the library, a failed so
   expect(apply(["D", ...path])).toBe(findCase("PLL H").target);
   await send(["D'"]);
   await click(p, "Retour au chrono");
-  await click(p, "Mélange intelligent");
-  await expect(p.getByLabel("Exercice")).toHaveValue("3×3");
+  await expect(p.locator("[data-widget=connected] canvas")).toBeVisible();
+  await expect(p.locator(".app")).toHaveAttribute("data-page", "timer");
   await expect(p.locator(".guided")).toBeVisible();
   await p.evaluate(() => Reflect.set(window, "resetState", true));
   await send([apply(["U"])]);
@@ -1007,7 +1033,7 @@ test("the local profile and history drawer keep their data after reload", async 
   await click(p, "Profil local");
   await p.getByLabel("Pseudo").fill("Lune");
   await p.keyboard.press("Escape");
-  await p.getByTitle("Historique").click();
+  await p.keyboard.press("KeyH");
   await expect(p.locator("dialog.drawer")).toBeVisible();
   await p
     .locator("dialog.drawer")
@@ -1020,7 +1046,7 @@ test("the local profile and history drawer keep their data after reload", async 
   await click(p, "Profil local");
   await expect(p.getByLabel("Pseudo")).toHaveValue("Lune");
   await p.keyboard.press("Escape");
-  await p.getByTitle("Historique").click();
+  await p.keyboard.press("KeyH");
   await expect(p.locator(".drawer .history b")).toHaveText("2:25.56");
   await p.keyboard.press("Escape");
   await expect(p.locator("dialog.drawer")).toHaveCount(0);
@@ -1052,7 +1078,8 @@ test("portrait and landscape keep the timer centred, with pointer controls and f
       await p.evaluate(() => document.body.scrollWidth),
     ).toBeLessThanOrEqual(width);
     await p.locator("button.mode").click({ trial: true });
-    await p.getByTitle("Historique").click({ trial: true });
+    await expect(p.getByTitle("Historique")).toHaveCount(0);
+    await p.getByTitle("Saisie manuelle").click({ trial: true });
   }
   await p.setViewportSize({ width: 390, height: 844 });
   await digits.hover();
@@ -1066,7 +1093,10 @@ test("portrait and landscape keep the timer centred, with pointer controls and f
   expect(Math.abs(display!.y + display!.height / 2 - 422)).toBeLessThan(1);
   await p.mouse.click(196, 420);
   await expect(p.locator("nav")).toBeVisible();
-  await expect(p.getByTitle("Historique")).toContainText("1 temps");
+  await p.keyboard.press("KeyH");
+  await expect(p.locator("dialog[open]")).toBeVisible();
+  await expect(p.locator("dialog .history button")).toHaveCount(1);
+  await p.keyboard.press("Escape");
 });
 
 test("old galaxy settings load Mist offline on desktop and mobile, without glass controls", async ({
@@ -1617,7 +1647,7 @@ test("dragging a widget between rails keeps the timer accessible", async ({
   await p.keyboard.press("Escape");
   await p.mouse.up();
   await expect(p.locator(".placeMarker")).toHaveCount(0);
-  await expect(p.locator("[data-zone=right] [data-widget=net]")).toBeVisible();
+  await expect(p.locator("[data-zone=bottom] [data-widget=net]")).toBeVisible();
   await grip.dragTo(p.locator("[data-widget=recent]"), {
     targetPosition: { x: 40, y: 8 },
   });
@@ -1644,7 +1674,10 @@ test("2D net follows each scramble step and folds without losing the layout", as
   await p.goto("./");
   await expect(p.locator(".quickPlay")).toHaveCount(0);
   const net = p.locator(".cubeNet");
-  const side = p.locator("aside [data-widget=net]");
+  const side = p.locator(".bottomSlot [data-widget=net]");
+  await expect(net).toBeVisible();
+  await side.locator(".fold").click();
+  await expect(net).toBeHidden();
   await side.locator(".fold").click();
   await expect(net.locator("[data-sticker]")).toHaveCount(54);
   const state = () =>
@@ -1674,7 +1707,7 @@ test("2D net follows each scramble step and folds without losing the layout", as
   await p.keyboard.press("Escape");
   await expect(p.locator(".above .cubeNet")).toBeVisible();
   await p.getByTitle("Développer · Aperçu 3D").click();
-  await expect(p.locator("aside .benchCube .cube")).toBeVisible();
+  await expect(p.locator(".bottomSlot .benchCube .cube")).toBeVisible();
   await p.setViewportSize({ width: 320, height: 568 });
   expect(await p.evaluate(() => document.body.scrollWidth)).toBe(320);
   await expect(p.locator(".above .cubeNet")).toBeVisible();
@@ -1753,11 +1786,17 @@ test("event selector, independent history and interactive averages survive reloa
   await click(p, "3×3");
   await expect(p.locator(".eventGrid button")).toHaveCount(17);
   await click(p, "3×3 OH");
-  await expect(p.getByTitle("Historique")).toContainText("0 temps");
+  await p.keyboard.press("KeyH");
+  await expect(p.locator("dialog[open]")).toBeVisible();
+  await expect(p.locator("dialog .history button")).toHaveCount(0);
+  await p.keyboard.press("Escape");
   for (const s of ["23", "21", "25", "19", "17"]) await entry(s);
   await p.reload();
   await expect(p.locator(".mode")).toHaveText("3×3 OH");
-  await expect(p.getByTitle("Historique")).toContainText("5 temps");
+  await p.keyboard.press("KeyH");
+  await expect(p.locator("dialog[open]")).toBeVisible();
+  await expect(p.locator("dialog .history button")).toHaveCount(5);
+  await p.keyboard.press("Escape");
   await p.getByRole("link", { name: "Progression" }).click();
   await expect(p.locator(".history button")).toHaveCount(5);
   await click(p, "Ao5");
@@ -1772,7 +1811,10 @@ test("event selector, independent history and interactive averages survive reloa
   await expect(p.locator(".moveTrack button").first()).toBeVisible({
     timeout: 20000,
   });
-  await expect(p.locator("twisty-player")).toBeVisible({ timeout: 15000 });
+  for (const area of [".above", ".bottomSlot"])
+    await expect(p.locator(area + " twisty-player")).toBeVisible({
+      timeout: 15000,
+    });
 });
 test("move groups edit, override an overlap, persist and leave the raw moves intact", async ({
   page: p,
@@ -1810,6 +1852,10 @@ test("bottom slot is an independent drop target and hides during timing", async 
   page: p,
 }) => {
   await p.goto("./");
+  await click(p, "Widgets");
+  await p.getByLabel("Position · Aperçu 2D").selectOption("right");
+  await p.keyboard.press("Escape");
+  await p.locator("aside [data-widget=net] .fold").click();
   const item = p.locator("[data-widget=net]");
   await item.hover();
   await item.locator(".handle").hover();
@@ -1852,6 +1898,7 @@ test("prediction, replay, transition and blind training keep practice outside ti
   await click(p, "Voir la réponse");
   await expect(p.locator(".practiceReplay")).toBeVisible();
   await p.keyboard.press("Escape");
+  await click(p, "BLD");
   await click(p, "À l’aveugle · Coins");
   await expect(p.locator(".answers button")).toHaveCount(24);
   await p.keyboard.press("KeyA");
@@ -1876,4 +1923,117 @@ test("switching to prediction suspends the GAN and resumes with one pairing", as
   await send([...setup, ...pll]);
   await expect(p.getByText("Validé")).toBeVisible();
   expect(await p.evaluate(() => Reflect.get(window, "selections"))).toBe(1);
+});
+
+test("live widget follows GAN orientation and solves directly on the timer", async ({
+  page: p,
+}) => {
+  const send = await pairedCube(p, true, true);
+  const canvas = p.locator(".liveCube");
+  const read = () =>
+    canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL());
+  const orient = (angle: number) =>
+    p.evaluate((angle) => Reflect.get(window, "orient")(angle), angle);
+  const mix = (await readGuide(p)).flatMap((m) =>
+    m.endsWith("2") ? [m[0], m[0]] : [m],
+  );
+  await expect(canvas).toBeVisible();
+  await orient(0);
+  await expect(p.locator(".app")).toHaveAttribute("data-smart", "gan");
+  const still = await read();
+  await orient(0.65);
+  await expect.poll(async () => (await read()) !== still).toBe(true);
+  await send(mix);
+  await expect(p.locator(".smartStatus")).toContainText("Prêt");
+  const back = inverse(mix);
+  await send([back[0]]);
+  await expect(p.getByTestId("timer")).not.toHaveText("0.00");
+  await send(back.slice(1));
+  await expect(p.locator(".smartStatus")).toContainText("Validé");
+  await expect(p.getByTestId("timer")).toHaveText(
+    ((back.length - 1) / 10).toFixed(2),
+  );
+  await expect(p.locator("button.recentRow")).toHaveCount(1);
+  await click(p, "Mélange suivant");
+  await expect(p.locator(".guided")).toBeVisible();
+  await click(p, "Clavier");
+  await expect(canvas).toHaveCount(0);
+  await click(p, "Mélange intelligent");
+  await expect(canvas).toBeVisible();
+  await p.getByRole("link", { name: "Entraînement" }).click();
+  await expect(p.locator(".academy")).toBeVisible();
+  await expect(p.locator(".digits")).toHaveCount(0);
+  await click(p, "Travailler ce cas");
+  await expect(p.locator(".guided")).toHaveText(setup.join(" "));
+  expect(await p.evaluate(() => Reflect.get(window, "selections"))).toBe(1);
+});
+
+test("custom shortcut conflicts, persistence and reset", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  await expect(p.locator(".app")).toHaveAttribute("data-digits", "sora");
+  await expect(p.locator("html")).toHaveAttribute("data-motion", "true");
+  await click(p, "Raccourcis");
+  const bindings = p.locator(".shortcuts");
+  const rebind = () =>
+    bindings.getByRole("button", { name: "Nouveau mélange" }).click();
+  await rebind();
+  await p.keyboard.press("Space");
+  await expect(bindings.getByRole("alert")).toContainText("Déjà utilisée");
+  await p.keyboard.press("KeyM");
+  await expect(bindings.locator("kbd").nth(1)).toHaveText("M");
+  await p.reload();
+  const moves = p.locator(".moveTrack");
+  const mix = await moves.innerText();
+  await p.keyboard.press("KeyN");
+  await expect(moves).toHaveText(mix);
+  await p.keyboard.press("KeyM");
+  await expect(moves).not.toHaveText(mix);
+  await click(p, "Raccourcis");
+  await click(p, "Rétablir les touches");
+  await expect(bindings.locator("kbd").nth(1)).toHaveText("N");
+});
+
+test("training methods partition exercises, library scroll stays inside the viewport", async ({
+  page: p,
+}) => {
+  await p.goto("./#training");
+  await expect(
+    p.getByLabel("Exercice").locator("option[value='3×3']"),
+  ).toHaveCount(0);
+  await click(p, "ZB");
+  await expect(p.getByRole("button", { name: "Rappel · ZBLL" })).toBeVisible();
+  await expect(p.getByRole("button", { name: "Rappel · F2L" })).toHaveCount(0);
+  await click(p, "2×2");
+  await expect(
+    p.getByRole("button", { name: "Rappel · 2×2 EG" }),
+  ).toBeVisible();
+  await click(p, "BLD");
+  await expect(
+    p.getByRole("button", { name: "À l’aveugle · Arêtes" }),
+  ).toBeVisible();
+  await p.getByRole("link", { name: "Bibliothèque" }).click();
+  await click(p, "OLL 57");
+  for (const [width, height] of [
+    [1366, 768],
+    [390, 844],
+    [812, 375],
+    [320, 568],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.locator(".diagramGrid button").last().scrollIntoViewIfNeeded();
+    expect(
+      await p.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.scrollHeight,
+      ]),
+    ).toEqual([width, height]);
+    expect(
+      await p.locator(".diagramGrid").evaluate((el) => el.scrollTop),
+    ).toBeGreaterThan(0);
+    await p
+      .getByRole("button", { name: "Travailler ce cas" })
+      .click({ trial: true });
+  }
 });

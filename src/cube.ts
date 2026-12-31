@@ -29,7 +29,7 @@ export const down: Vec[] = [
   [0, -1, 0],
 ];
 const dot = (a: Vec, b: Vec) => a.reduce((s, n, i) => s + n * b[i], 0);
-const stickers = [...solved].map((face, i) => {
+export const stickers = [...solved].map((face, i) => {
   const f = faces.indexOf(face),
     n = normals[f];
   const p = n.map(

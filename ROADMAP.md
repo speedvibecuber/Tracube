@@ -99,7 +99,14 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 
 ## Phase 3 · Couverture et livraison
 
-- [x] Prévisualiser les sept widgets, dont le mélange actuel en 2D et 3D, avec activation directe par vignette.
+- [x] Intégrer le widget **Cube connecté** dans le chrono 3×3, avec suivi du gyroscope, animation des faces et guidage depuis la position réelle. Conserver la liaison du GAN entre les écrans.
+- [x] Installer le patron 2D sous le chrono par défaut, renommer le découpage **Détails** et ouvrir l’historique depuis les derniers temps ou un raccourci.
+- [x] Regrouper les exercices par méthode, isoler la résolution libre dans le chrono et garder le bilan des exercices.
+- [x] Densifier la bibliothèque, séparer les défilements et utiliser Sora par défaut. Activer les animations en respectant les préférences existantes.
+- [x] Permettre d’attribuer sept touches et signaler les conflits.
+- [ ] Mesurer la fluidité sur téléphone et vérifier les transitions chrono, clavier et exercices avec un GAN i4 physique.
+
+- [x] Prévisualiser les huit widgets, dont le mélange actuel en 2D et 3D, avec activation directe par vignette.
 - [x] Ajouter un œil ASCII plein écran au dixième clic rapide sur le logo. Isoler les commandes du chrono et libérer les écouteurs à la fermeture.
 
 - [x] Intégrer le sélecteur des 17 épreuves, les icônes de Cubic Timer et les mélanges d’entraînement. Conserver les anciens temps dans la série 3×3.
@@ -109,6 +116,6 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 - [ ] Compléter la validation réglementaire WCA, l’inspection de compétition, les mélanges et formats officiels.
 - [x] Ajouter les courbes, la médiane, l’écart interquartile, la Mo3 et les Ao50/100/1000 par série. [Exporter toutes les tentatives en CSV](README.md#progression-et-csv).
 - [ ] Import csTimer avec aperçu et annulation, sessions avancées, rappels de sauvegarde et personnalisation.
-- [x] [Sept widgets du chrono](README.md#chrono-et-widgets) réorganisables, redimensionnables et épinglables, avec mémorisation séparée des dispositions Simple et Complet et accès tactile aux panneaux.
+- [x] [Huit widgets du chrono](README.md#chrono-et-widgets) réorganisables, redimensionnables et épinglables, avec mémorisation séparée des dispositions Simple et Complet et accès tactile aux panneaux.
 - [ ] Étendre ces réglages aux écrans des exercices connectés avec mémorisation par type d’entraînement.
 - [ ] Finaliser installation hors ligne et recette de déploiement.

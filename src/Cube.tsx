@@ -269,7 +269,7 @@ export function useCubeColors() {
 }
 
 // Flatten the same sticker outlines used by the interactive projection.
-const outlines = Array.from({ length: 9 }, (_, i) =>
+export const outlines = Array.from({ length: 9 }, (_, i) =>
   contour(
     i % 3,
     Math.floor(i / 3),
