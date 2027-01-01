@@ -247,6 +247,7 @@ test("studio adds above the clock, moves by selection and saves goals without sl
   await goals.getByLabel("Seuil (s)").fill("12.5");
   await goals.getByRole("button", { name: "#83e6ce" }).click();
   await p.keyboard.press("Escape");
+  await expect(p.locator(".widgetEditor")).toHaveCount(0);
   await p.reload();
   const top = p.locator(".topSlot");
   await expect(top).toContainText("0 / 38");

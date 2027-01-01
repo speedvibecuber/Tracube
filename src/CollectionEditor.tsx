@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, Trash2, X } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { type Task } from "./catalog";
 import {
   caseName,
@@ -32,7 +32,6 @@ export function CollectionEditor({
   saved: (entry: Task | StudyGroup) => void;
   removed: (id: string) => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState(editor.item?.name ?? "");
   const [id] = useState(
     () =>
@@ -55,13 +54,6 @@ export function CollectionEditor({
   const [busy, saving] = useState(false);
   const [deleting, confirm] = useState(false);
   const isCase = editor.kind === "case";
-  const title = isCase
-    ? editor.item
-      ? t("Modifier le cas", "Edit case")
-      : t("Nouveau cas", "New case")
-    : editor.item
-      ? t("Modifier le groupe", "Edit group")
-      : t("Nouveau groupe", "New group");
   const moves = parseMoves(alg);
   const preview =
     isCase && validMoves(moves)
@@ -70,11 +62,6 @@ export function CollectionEditor({
   const visible = tasks.filter((item) =>
     caseName(item).toLowerCase().includes(query.trim().toLowerCase()),
   );
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
   async function submit() {
     if (busy) return;
     warn("");
@@ -133,187 +120,171 @@ export function CollectionEditor({
     }
   }
   return (
-    <dialog
-      ref={ref}
-      className="collectionDialog"
-      aria-label={title}
-      onCancel={close}
+    <form
+      className="collectionEditor"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
     >
-      <form
-        className="dialogBody"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <div className="row">
-          <h2>{title}</h2>
+      {deleting ? (
+        <p>
+          {name} ·{" "}
+          {isCase
+            ? t(
+                "Retirer ce cas de la bibliothèque et des groupes ? Ses essais et replays seront conservés.",
+                "Remove this case from your library and groups? Attempts and replays will be kept.",
+              )
+            : t(
+                "Supprimer ce groupe ? Ses cas et leurs essais seront conservés.",
+                "Delete this group? Its cases and attempts will be kept.",
+              )}
+        </p>
+      ) : (
+        <>
+          <label>
+            {t("Nom", "Name")}
+            <input
+              type="text"
+              required
+              maxLength={36}
+              placeholder={isCase ? "Insertion FR" : t("À revoir", "Review")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+          {isCase ? (
+            <>
+              <label className="variantInput">
+                {t("Solution", "Solution")}
+                <textarea
+                  rows={3}
+                  maxLength={320}
+                  required
+                  value={alg}
+                  onChange={(e) => setAlg(e.target.value)}
+                  placeholder="R U R’ U’"
+                  spellCheck={false}
+                />
+              </label>
+              {preview ? (
+                <div className="setupPreview">
+                  <Cube
+                    label={t("Aperçu du cas", "Case preview")}
+                    state={preview.target}
+                  />
+                  <div>
+                    <small>{t("Préparation vérifiée", "Verified setup")}</small>
+                    <p>{preview.scramble.join(" ")}</p>
+                  </div>
+                </div>
+              ) : (
+                <small>
+                  {t(
+                    "Jaune en haut, vert devant. La préparation est l’inverse de la solution. Le cube doit finir résolu.",
+                    "Yellow up, green front. The setup reverses your solution. Finish with a solved cube.",
+                  )}
+                </small>
+              )}
+              <label className="variantInput">
+                {t(
+                  "Notes de doigté (facultatif)",
+                  "Fingertrick notes (optional)",
+                )}
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder={t(
+                    "Prise, index, double impulsion…",
+                    "Grip, index finger, double flick…",
+                  )}
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <label>
+                {t("Filtrer", "Filter")}
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                  placeholder={t("Nom du cas", "Case name")}
+                />
+              </label>
+              <small>
+                {t("Ordre de sélection", "Selection order")} · {ids.length}
+              </small>
+              <div className="groupList">
+                {visible.map((task) => {
+                  const position = ids.indexOf(task.id);
+                  return (
+                    <label key={task.id}>
+                      <input
+                        type="checkbox"
+                        checked={position !== -1}
+                        aria-label={caseName(task)}
+                        onChange={() =>
+                          setIds(
+                            position === -1
+                              ? [...ids, task.id]
+                              : ids.filter((value) => value !== task.id),
+                          )
+                        }
+                      />
+                      {caseName(task)}
+                      {position !== -1 && <b>{position + 1}</b>}
+                    </label>
+                  );
+                })}
+                {!visible.length && (
+                  <p>{t("Aucun cas trouvé", "No matching case")}</p>
+                )}
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {error && (
+        <small role="alert" className="correctionText">
+          {error}
+        </small>
+      )}
+      <div className="row">
+        {editor.item && !deleting ? (
           <button
             type="button"
-            aria-label={t("Fermer", "Close")}
-            onClick={close}
+            aria-label={
+              isCase
+                ? t("Supprimer le cas", "Delete case")
+                : t("Supprimer le groupe", "Delete group")
+            }
+            onClick={() => {
+              warn("");
+              confirm(true);
+            }}
           >
-            <X />
+            <Trash2 />
           </button>
-        </div>
-        {deleting ? (
-          <p>
-            {name} ·{" "}
-            {isCase
-              ? t(
-                  "Retirer ce cas de la bibliothèque et des groupes ? Ses essais et replays seront conservés.",
-                  "Remove this case from your library and groups? Attempts and replays will be kept.",
-                )
-              : t(
-                  "Supprimer ce groupe ? Ses cas et leurs essais seront conservés.",
-                  "Delete this group? Its cases and attempts will be kept.",
-                )}
-          </p>
         ) : (
-          <>
-            <label>
-              {t("Nom", "Name")}
-              <input
-                type="text"
-                required
-                maxLength={36}
-                placeholder={isCase ? "Insertion FR" : t("À revoir", "Review")}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </label>
-            {isCase ? (
-              <>
-                <label className="variantInput">
-                  {t("Solution", "Solution")}
-                  <textarea
-                    rows={3}
-                    maxLength={320}
-                    required
-                    value={alg}
-                    onChange={(e) => setAlg(e.target.value)}
-                    placeholder="R U R’ U’"
-                    spellCheck={false}
-                  />
-                </label>
-                {preview ? (
-                  <div className="setupPreview">
-                    <Cube
-                      label={t("Aperçu du cas", "Case preview")}
-                      state={preview.target}
-                    />
-                    <div>
-                      <small>
-                        {t("Préparation vérifiée", "Verified setup")}
-                      </small>
-                      <p>{preview.scramble.join(" ")}</p>
-                    </div>
-                  </div>
-                ) : (
-                  <small>
-                    {t(
-                      "Jaune en haut, vert devant. La préparation est l’inverse de la solution. Le cube doit finir résolu.",
-                      "Yellow up, green front. The setup reverses your solution. Finish with a solved cube.",
-                    )}
-                  </small>
-                )}
-                <label className="variantInput">
-                  {t(
-                    "Notes de doigté (facultatif)",
-                    "Fingertrick notes (optional)",
-                  )}
-                  <textarea
-                    rows={2}
-                    maxLength={500}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder={t(
-                      "Prise, index, double impulsion…",
-                      "Grip, index finger, double flick…",
-                    )}
-                  />
-                </label>
-              </>
-            ) : (
-              <>
-                <label>
-                  {t("Filtrer", "Filter")}
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => search(e.target.value)}
-                    placeholder={t("Nom du cas", "Case name")}
-                  />
-                </label>
-                <small>
-                  {t("Ordre de sélection", "Selection order")} · {ids.length}
-                </small>
-                <div className="groupList">
-                  {visible.map((task) => {
-                    const position = ids.indexOf(task.id);
-                    return (
-                      <label key={task.id}>
-                        <input
-                          type="checkbox"
-                          checked={position !== -1}
-                          aria-label={caseName(task)}
-                          onChange={() =>
-                            setIds(
-                              position === -1
-                                ? [...ids, task.id]
-                                : ids.filter((value) => value !== task.id),
-                            )
-                          }
-                        />
-                        {caseName(task)}
-                        {position !== -1 && <b>{position + 1}</b>}
-                      </label>
-                    );
-                  })}
-                  {!visible.length && (
-                    <p>{t("Aucun cas trouvé", "No matching case")}</p>
-                  )}
-                </div>
-              </>
-            )}
-          </>
-        )}
-        {error && (
-          <small role="alert" className="correctionText">
-            {error}
-          </small>
-        )}
-        <div className="row">
-          {editor.item && !deleting ? (
-            <button
-              type="button"
-              aria-label={
-                isCase
-                  ? t("Supprimer le cas", "Delete case")
-                  : t("Supprimer le groupe", "Delete group")
-              }
-              onClick={() => {
-                warn("");
-                confirm(true);
-              }}
-            >
-              <Trash2 />
-            </button>
-          ) : (
-            <button type="button" onClick={close}>
-              {t("Annuler", "Cancel")}
-            </button>
-          )}
-          <button className="primary" disabled={busy}>
-            {deleting
-              ? t("Supprimer", "Delete")
-              : isCase
-                ? t("Vérifier et enregistrer", "Check and save")
-                : t("Enregistrer le groupe", "Save group")}
-            <ChevronRight />
+          <button
+            type="button"
+            onClick={deleting ? () => confirm(false) : close}
+          >
+            {t("Annuler", "Cancel")}
           </button>
-        </div>
-      </form>
-    </dialog>
+        )}
+        <button className="primary" disabled={busy}>
+          {deleting
+            ? t("Supprimer", "Delete")
+            : isCase
+              ? t("Vérifier et enregistrer", "Check and save")
+              : t("Enregistrer le groupe", "Save group")}
+          <ChevronRight />
+        </button>
+      </div>
+    </form>
   );
 }

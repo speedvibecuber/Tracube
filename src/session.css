@@ -193,7 +193,7 @@ dialog:has(.eventGrid) {
   gap: 10px;
   font-weight: 450;
   padding: 11px 9px;
-  border-radius: 8px;
+  border-radius: var(--edge);
 }
 .eventGrid button[aria-pressed="true"] {
   background: var(--quiet);

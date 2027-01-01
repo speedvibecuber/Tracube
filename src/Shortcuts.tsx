@@ -49,9 +49,9 @@ export function Shortcuts({
     timer: t("Démarrer et arrêter", "Start and stop"),
     mix: t("Nouveau mélange", "New scramble"),
     history: t("Historique", "History"),
-    widgets: "Widgets",
+    widgets: t("Ouvrir les widgets", "Open widgets"),
     fullscreen: t("Plein écran", "Fullscreen"),
-    settings: t("Paramètres", "Settings"),
+    settings: t("Ouvrir les réglages", "Open settings"),
     repeat: t("Répéter après un essai", "Repeat after attempt"),
   };
   return (

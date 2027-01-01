@@ -50,7 +50,7 @@
   --accent: light-dark(#08765a, #61ecce);
 }
 :root[data-accent="#6949e6"] {
-  --accent: light-dark(#5a38c4, #b9a2ff);
+  --accent: light-dark(#5935bd, #ad8aff);
 }
 :root[data-accent="#08765a"] {
   --accent: light-dark(#08765a, #96ea99);
@@ -88,7 +88,7 @@ a,
   transition:
     color 0.15s,
     background 0.15s;
-  border-radius: 8px;
+  border-radius: var(--edge);
   padding: 8px;
   white-space: nowrap;
   letter-spacing: inherit;
@@ -247,7 +247,7 @@ main {
   color: var(--muted);
   padding: 9px 15px;
   background: var(--shade);
-  border-radius: 11px;
+  border-radius: var(--edge);
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -359,7 +359,7 @@ kbd {
   padding: 5px 16px;
   border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   border-bottom-width: 2px;
-  border-radius: 7px;
+  border-radius: var(--edge);
   color: var(--accent);
   background: var(--tint);
 }
@@ -509,7 +509,7 @@ h3 {
   background: color-mix(in srgb, var(--base) 82%, transparent);
   border: 1px solid var(--dim);
   padding: 20px 24px;
-  border-radius: 20px;
+  border-radius: var(--panel-edge);
 }
 .start {
   gap: 22px;
@@ -558,7 +558,7 @@ label {
 .border,
 select,
 input:not([type="checkbox"], [type="range"], [type="file"]) {
-  border-radius: 7px;
+  border-radius: var(--edge);
   font-size: 14px;
   padding: 11px 16px;
   background: var(--shade);
@@ -587,7 +587,7 @@ select {
   font: 500 13px Mono;
   background: var(--shade);
   padding: 3px 8px;
-  border-radius: 15px;
+  border-radius: var(--panel-edge);
   color: var(--muted);
 }
 .history {
@@ -641,7 +641,7 @@ select {
 dialog {
   background: var(--base);
   border: 1px solid var(--dim);
-  border-radius: 22px;
+  border-radius: var(--panel-edge);
   width: min(94vw, 480px);
   max-height: 92svh;
   padding: 0;
@@ -701,7 +701,7 @@ form {
   background: var(--ink);
   color: var(--base);
   padding: 10px 20px;
-  border-radius: 16px;
+  border-radius: var(--panel-edge);
   font-size: 14px;
 }
 .toast button {
@@ -865,7 +865,7 @@ form {
   width: 32px;
   height: 32px;
   border: 1px solid var(--dim);
-  border-radius: 9px;
+  border-radius: var(--edge);
   color: var(--muted);
 }
 .faceSteps .current {
@@ -905,7 +905,7 @@ form {
 }
 .trainingStart .casePicker {
   background: var(--shade);
-  border-radius: 9px;
+  border-radius: var(--edge);
   padding: 10px 14px;
 }
 .guideSpace {
@@ -917,7 +917,7 @@ form {
 .guided strong {
   display: inline-block;
   background: var(--tint);
-  border-radius: 8px;
+  border-radius: var(--edge);
   padding-inline: 0.33em;
 }
 [data-motion="true"] .guided strong {
@@ -1130,7 +1130,7 @@ form {
 .variantPicker {
   padding: 4px;
   background: var(--shade);
-  border-radius: 12px;
+  border-radius: var(--panel-edge);
 }
 .variantPicker select {
   font-size: 13px;
@@ -1150,7 +1150,7 @@ form {
   color: var(--ink);
   background: var(--shade);
   border: 1px solid var(--dim);
-  border-radius: 7px;
+  border-radius: var(--edge);
   font: 500 16px/1.6 Mono;
   padding: 10px;
 }
@@ -1279,17 +1279,6 @@ form {
   max-width: 85vw;
   color: var(--accent);
   padding-block: 3px;
-}
-.collectionDialog {
-  width: min(94vw, 520px);
-}
-.collectionDialog .dialogBody {
-  gap: 16px;
-  align-items: stretch;
-}
-.collectionDialog input:not([type="checkbox"]) {
-  min-width: 0;
-  max-width: 70%;
 }
 .groupList {
   max-height: 39svh;

@@ -1,3 +1,4 @@
+import { Screen, type EditorPage } from "./Navigation";
 import { sameSeries } from "./cfop";
 import { FocusControls, FocusLabel } from "./Focus";
 import { useState, useEffect, useMemo } from "react";
@@ -34,7 +35,18 @@ export function Library({
   t,
   attempts,
   personal,
+  editorPage,
+  edit,
+  back,
 }: {
+  editorPage: {
+    view: EditorPage;
+    title: string;
+    id: string;
+    loaded: boolean;
+  } | null;
+  edit: (page: EditorPage, key?: string) => void;
+  back: () => void;
   task: Task;
   tasks: Task[];
   groups: StudyGroup[];
@@ -81,7 +93,6 @@ export function Library({
   });
   const [length, setLength] = useState(0);
   const [filter, setFilter] = useState<string>(task.family);
-  const [editor, edit] = useState<Editor>();
   const group = groups.find((g) => g.id === filter);
 
   const training = useMemo(() => {
@@ -155,7 +166,9 @@ export function Library({
   }
   function open(editor: Editor) {
     play(false);
-    edit(editor);
+    if (editor.item) edit(editor.kind, editor.item.id);
+    else if (editor.kind === "group") edit("new-group", editor.initial);
+    else edit("new-case");
   }
   const favorite = stars.includes(task.id);
   const archived = task.custom && !tasks.some((item) => item.id === task.id);
@@ -191,6 +204,75 @@ export function Library({
   const edges = t("Arêtes", "Edges"),
     corners = t("Coins", "Corners");
   const parts = task.family === "OLL" ? [edges, corners] : [corners, edges];
+  if (editorPage) {
+    const { view, id } = editorPage;
+    let editor: Editor | undefined;
+    if (editorPage.loaded) {
+      if (view === "new-case") editor = { kind: "case" };
+      else if (view === "new-group")
+        editor = {
+          kind: "group",
+          initial: tasks.some((c) => c.id === id) ? id : undefined,
+        };
+      else if (view === "case") {
+        const item = tasks.find((c) => c.id === id)?.custom;
+        if (item) editor = { kind: "case", item };
+      } else {
+        const item = groups.find((g) => g.id === id);
+        if (item) editor = { kind: "group", item };
+      }
+    }
+    return (
+      <Screen
+        view={view}
+        title={editorPage.title}
+        parent={t("Bibliothèque", "Library")}
+        back={back}
+        t={t}
+      >
+        {editor ? (
+          <CollectionEditor
+            editor={editor}
+            tasks={tasks}
+            t={t}
+            key={editorPage.view + editorPage.id}
+            close={back}
+            saved={(entry) => {
+              back();
+              if ("ids" in entry) {
+                setFilter(entry.id);
+                const first = groupTasks(entry, tasks)[0];
+                if (first) choose(first);
+              } else {
+                setFilter("custom");
+                choose(entry);
+              }
+            }}
+            removed={(id) => {
+              back();
+              if (id === task.id) {
+                const next = stars.filter((value) => value !== id);
+                setStars(next);
+                localStorage.setItem("tracube.favorites", JSON.stringify(next));
+                const other = tasks.find((c) => c.custom && c.id !== id);
+                setFilter(other ? "custom" : "PLL");
+                choose(other ?? findCase());
+              } else setFilter(task.family);
+            }}
+          />
+        ) : (
+          <p role="status">
+            {editorPage.loaded
+              ? t(
+                  "Cet élément ne figure plus dans votre bibliothèque.",
+                  "This item is no longer in your library.",
+                )
+              : t("Chargement…", "Loading…")}
+          </p>
+        )}
+      </Screen>
+    );
+  }
   return (
     <main className="catalog">
       <div className="collectionHeading">
@@ -503,36 +585,6 @@ export function Library({
           </small>
         )}
       </section>
-      {editor && (
-        <CollectionEditor
-          editor={editor}
-          tasks={tasks}
-          t={t}
-          close={() => edit(undefined)}
-          saved={(entry) => {
-            edit(undefined);
-            if ("ids" in entry) {
-              setFilter(entry.id);
-              const first = groupTasks(entry, tasks)[0];
-              if (first) choose(first);
-            } else {
-              setFilter("custom");
-              choose(entry);
-            }
-          }}
-          removed={(id) => {
-            edit(undefined);
-            if (id === task.id) {
-              const next = stars.filter((value) => value !== id);
-              setStars(next);
-              localStorage.setItem("tracube.favorites", JSON.stringify(next));
-              const other = tasks.find((c) => c.custom && c.id !== id);
-              setFilter(other ? "custom" : "PLL");
-              choose(other ?? findCase());
-            } else setFilter(task.family);
-          }}
-        />
-      )}
     </main>
   );
 }

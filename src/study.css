@@ -126,7 +126,7 @@
   min-height: 34px;
   color: var(--muted);
   font: 500 13px var(--ui);
-  border-radius: 7px;
+  border-radius: var(--edge);
 }
 .studyBar small,
 .caseSet small,

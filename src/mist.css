@@ -62,7 +62,7 @@ nav [aria-current]::after {
   gap: 6px;
   padding: 8px 13px;
   border: 1px solid var(--dim);
-  border-radius: 24px;
+  border-radius: var(--panel-edge);
 }
 .tools .profile {
   border-radius: 50%;
@@ -90,7 +90,7 @@ footer button:hover,
   align-items: center;
   padding: 4px 7px;
   gap: 5px;
-  border-radius: 12px;
+  border-radius: var(--panel-edge);
   background: light-dark(#f9fffdad, #152328eb);
   color: var(--muted);
   max-width: 96vw;
@@ -113,7 +113,7 @@ footer button:hover,
   font-size: 14px;
   height: 37px;
   gap: 9px;
-  border-radius: 7px;
+  border-radius: var(--edge);
   position: static;
   transform: none;
 }
@@ -210,14 +210,14 @@ footer button:hover,
 kbd {
   font: 500 12px Mono;
   border: 1px solid var(--dim);
-  border-radius: 6px;
+  border-radius: var(--edge);
   background: light-dark(#fff9, #19292dbf);
   padding: 4px 11px;
 }
 footer .total {
   color: var(--muted);
   background: var(--shade);
-  border-radius: 6px;
+  border-radius: var(--edge);
   padding: 3px 7px;
   font: 500 12px Mono;
 }
@@ -241,7 +241,7 @@ footer > div {
 }
 dialog {
   background: var(--base);
-  border-radius: 20px;
+  border-radius: var(--panel-edge);
   box-shadow: 0 24px 70px #02070c45;
   border-color: color-mix(in srgb, var(--ink) 10%, transparent);
 }
@@ -259,7 +259,7 @@ select,
 .border,
 input:not([type="checkbox"], [type="range"], [type="file"]),
 .variantInput textarea {
-  border-radius: 9px;
+  border-radius: var(--edge);
   background: color-mix(in srgb, var(--base) 93%, var(--ink));
   border-color: transparent;
 }
@@ -268,7 +268,7 @@ select optgroup {
   background: var(--base);
 }
 .primary {
-  border-radius: 10px;
+  border-radius: var(--edge);
   padding: 13px 20px;
   font-weight: 605;
 }
@@ -287,7 +287,7 @@ select optgroup {
   padding: clamp(18px, 2.4vw, 40px);
   gap: 2svh;
   background: color-mix(in srgb, var(--base) 85%, transparent);
-  border-radius: 22px;
+  border-radius: var(--panel-edge);
   border: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
 }
 .caseDetail h2 {
@@ -299,7 +299,7 @@ select optgroup {
 .catalog .caseFilters button {
   font-weight: 540;
   font-size: 13px;
-  border-radius: 8px;
+  border-radius: var(--edge);
   padding: 8px 11px;
 }
 .caseFilters button[aria-pressed="true"] {
@@ -311,7 +311,7 @@ select optgroup {
   padding: 1px 5px 1px 0;
 }
 .diagramGrid button {
-  border-radius: 11px;
+  border-radius: var(--edge);
   padding: 10px 4px;
   gap: 9px;
   background: color-mix(in srgb, var(--base) 75%, transparent);
@@ -333,7 +333,7 @@ select optgroup {
   gap: 27px;
 }
 .exercise .mode {
-  border-radius: 12px;
+  border-radius: var(--panel-edge);
   background: var(--base);
   padding: 5px 14px;
   min-height: 45px;
@@ -345,7 +345,7 @@ select optgroup {
 .sub article:not(.start) {
   background: color-mix(in srgb, var(--base) 85%, transparent);
   border-color: color-mix(in srgb, var(--ink) 7%, transparent);
-  border-radius: 16px;
+  border-radius: var(--panel-edge);
 }
 .history button {
   border-color: color-mix(in srgb, var(--ink) 8%, transparent);
@@ -609,7 +609,7 @@ select optgroup {
   width: 34px;
   height: 34px;
   font: 500 14px Mono;
-  border-radius: 8px;
+  border-radius: var(--edge);
   color: var(--muted);
 }
 .focusControls button[aria-pressed="true"] {
@@ -729,7 +729,7 @@ button.splitRow:hover {
 .practiceSplit {
   color: var(--accent);
   font-size: 14px;
-  border-radius: 9px;
+  border-radius: var(--edge);
   padding: 10px 15px;
   background: var(--tint);
   white-space: normal;

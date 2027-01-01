@@ -75,6 +75,7 @@ export function FocusSwitch({
       onClick={toggle}
     >
       <Focus />
+      <span>{label}</span>
     </button>
   );
 }

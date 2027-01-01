@@ -1,3 +1,7 @@
+import { Activity } from "react";
+import { useSolveHistory } from "./useSolveHistory";
+import { ScrambleReview } from "./ScrambleReview";
+import { Screen, isEditor, routes, useNavigation } from "./Navigation";
 import { useBattle, BattleLobby } from "./Battle";
 import {
   FocusSwitch,
@@ -9,7 +13,13 @@ import {
 import { sessions } from "./storage";
 import { inspectionPenalty } from "./timer";
 import { AnimationEnabled } from "./Cube";
-import { X as CloseSettings, Swords } from "lucide-react";
+import {
+  ArrowLeft as CloseSettings,
+  Swords,
+  Palette,
+  Database,
+  Search,
+} from "lucide-react";
 import { ExportCsv } from "./Stats";
 import { LiveCube } from "./LiveCube";
 import { Eye } from "./Eye";
@@ -147,6 +157,7 @@ import "./study.css";
 import "./workspace.css";
 import "./panels.css";
 import "./night.css";
+import "./desktop.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -157,7 +168,7 @@ function subscribeMotion(listener: () => void) {
 const defaults = {
   lang: "fr",
   theme: "dark",
-  accent: "#bc9aff",
+  accent: "#6949e6",
   glass: false,
   cardOpacity: 86,
   cardBlur: 16,
@@ -183,26 +194,6 @@ const defaults = {
   auf: false,
 };
 const base = import.meta.env.BASE_URL;
-const routes = ["timer", "training", "library", "progress", "settings"];
-const route = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
-type Modal =
-  | "eye"
-  | "widgets"
-  | "panels"
-  | "vision"
-  | "flow"
-  | "connect"
-  | "sessions"
-  | "battle"
-  | "triggers"
-  | "history"
-  | "entry"
-  | "detail"
-  | "mode"
-  | "profile"
-  | "help"
-  | null;
-
 function Clock({ start, value }: { start?: number; value: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const display = format(value);
@@ -256,12 +247,10 @@ function Clock({ start, value }: { start?: number; value: number }) {
 }
 
 function Dialog({
-  drawer,
   title,
   children,
   close,
 }: {
-  drawer?: boolean;
   title: string;
   children: ReactNode;
   close: () => void;
@@ -274,7 +263,6 @@ function Dialog({
   }, []);
   return (
     <dialog
-      className={drawer ? "drawer" : undefined}
       aria-label={title}
       ref={ref}
       onCancel={close}
@@ -354,11 +342,30 @@ function App() {
     setPrefs(next);
   }
   const t = (fr: string, en: string) => (lang === "fr" ? fr : en);
-  const [page, navigate] = useState(route);
+  const battle = useBattle();
+  const inLobby = ["waiting", "connecting", "live"].includes(battle.state);
+  const {
+    page,
+    view,
+    id: recordId,
+    popup,
+    parentView,
+    modal,
+    open,
+    back,
+    navigate,
+    setPopup,
+  } = useNavigation(inLobby);
+
+  const [prefTab, setPrefTab] = useState(0);
+  const prefJump = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (page !== 4) setPrefTab(0);
+  }, [page]);
   const [focus, setFocus] = useState(false);
   const previous = useRef(0);
   function settingsPage() {
-    if (page === 4) go(previous.current);
+    if (page === 4) go(view ? 4 : previous.current);
     else {
       previous.current = page;
       go(4);
@@ -371,17 +378,17 @@ function App() {
   );
 
   const logoClicks = useRef<number[]>([]);
-  const [modal, open] = useState<Modal>(null),
-    [selected, select] = useState<Attempt>();
+  const [selectedAttempt, select] = useState<Attempt>();
+  useEffect(() => {
+    if (view !== "detail") select(undefined);
+  }, [view]);
   const [step, seekMix] = useState<number>();
   const [timerCase, setTimerCase] = useState<Task>();
   const event = timerCase ? "333" : prefs.event;
   const session = useSession(event, prefs.multiCount);
   const { shuffle } = session;
-  const battle = useBattle();
   const match = battle.round;
   const gan = match?.mix ?? session.gan;
-  const inLobby = ["waiting", "connecting", "live"].includes(battle.state);
   useEffect(() => {
     if (match) {
       show(undefined);
@@ -507,6 +514,15 @@ function App() {
   const stored = useLiveQuery(() =>
     attempts.orderBy("date").reverse().toArray(),
   );
+  const selected = useMemo(() => {
+    if (view !== "detail") return;
+    const saved = stored?.find((a) => a.id === recordId);
+    return saved
+      ? timedAttempt(saved)
+      : selectedAttempt?.id === recordId
+        ? selectedAttempt
+        : undefined;
+  }, [recordId, view, selectedAttempt, stored]);
   const named = useLiveQuery(() => sessions.orderBy("created").toArray());
   const sessionId = prefs.sessionId;
   const all = useMemo(
@@ -642,7 +658,8 @@ function App() {
       setSavingEntry(false);
       if (!saved) return;
       show(a);
-      open((current) => (current === "entry" ? null : current));
+      setPopup((current) => (current === "entry" ? null : current));
+      if (view === "history") back();
     }
     holdScore(undefined);
     if (!timerCase && !match) session.generate();
@@ -679,7 +696,7 @@ function App() {
   }, [page]);
   const device = useDrill(
     save,
-    surface,
+    view ? "suspended" : surface,
     (timed) =>
       notify(
         timed
@@ -748,7 +765,8 @@ function App() {
     smart && !smart.calibration && !smart.moves.length && inspection
       ? smart.readyAt
       : timer.inspecting;
-  const isolate = page === 0 && (focus || (solving && smart?.source === "gan"));
+  const isolate =
+    !view && page === 0 && (focus || (solving && smart?.source === "gan"));
   const stopConnected = solving && smart?.source === "gan" && !modal;
   useLayoutEffect(() => {
     if (!smart?.synced || !smart.result || match) return;
@@ -835,6 +853,10 @@ function App() {
     triggers: t("Groupes de mouvements", "Move groups"),
     help: t("Raccourcis", "Shortcuts"),
     profile: t("Profil local", "Local profile"),
+    "new-case": t("Nouveau cas", "New case"),
+    "new-group": t("Nouveau groupe", "New group"),
+    case: t("Modifier le cas", "Edit case"),
+    group: t("Modifier le groupe", "Edit group"),
   };
   function go(n: number) {
     if (inLobby && n !== 0) {
@@ -842,8 +864,6 @@ function App() {
       return;
     }
     setBrowse(false);
-    open(null);
-    location.hash = routes[n];
     navigate(n);
   }
   const task =
@@ -987,9 +1007,10 @@ function App() {
   }
   const [replayStart, setReplayStart] = useState(0);
   function detail(a: Attempt, n = 0) {
+    if (view === "history") historyView.remember();
     setReplayStart(n);
     select(a);
-    open("detail");
+    open("detail", a.id);
   }
   function repeat() {
     setPauseFlow(false);
@@ -1039,19 +1060,6 @@ function App() {
     document.documentElement.style.setProperty("--accent", accentPair(accent));
   }, [lang, theme, motion, accent]);
   useEffect(() => {
-    function hash() {
-      if (inLobby && route() !== 0) {
-        location.hash = "timer";
-        open("battle");
-        return;
-      }
-      navigate(route());
-      open(null);
-    }
-    window.addEventListener("hashchange", hash);
-    return () => window.removeEventListener("hashchange", hash);
-  }, [inLobby]);
-  useEffect(() => {
     if (!trained && modal !== "connect" && device.connecting) device.close();
   }, [page, modal, device.connecting]);
   useEffect(() => {
@@ -1071,6 +1079,18 @@ function App() {
   }, [notice, deleted]);
   useEffect(() => {
     function handle(e: KeyboardEvent) {
+      if (
+        view &&
+        modal === view &&
+        e.key === "Escape" &&
+        !e.defaultPrevented &&
+        !e.repeat &&
+        !document.querySelector("dialog[open]")
+      ) {
+        e.preventDefault();
+        back();
+        return;
+      }
       if (
         modal ||
         e.ctrlKey ||
@@ -1213,12 +1233,27 @@ function App() {
           (a.clock === "estimated" && a.penalty !== "DNF" ? "≈ " : "") +
           format(time(a));
   }
-  function history(list: Attempt[], total = list.length) {
+  const dateLabels = useMemo(
+    () => ({
+      day: new Intl.DateTimeFormat(lang, { day: "2-digit", month: "short" }),
+      hour: new Intl.DateTimeFormat(lang, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }),
+    }),
+    [lang],
+  );
+  function history(
+    list: Attempt[],
+    total = list.length,
+    indices?: Map<string, number>,
+  ) {
     return list.length ? (
       <div className="history">
         {list.map((a, i) => (
           <button key={a.id} onClick={() => detail(a)}>
-            <span>#{total - i}</span>
+            <span>#{indices?.get(a.id) ?? total - i}</span>
             <b>
               {resultTime(a)}
               {a.penalty === "+2" ? " +" : ""}
@@ -1238,11 +1273,10 @@ function App() {
                   : statuses[a.status]}
             </small>
             <time>
-              {new Date(a.date).toLocaleTimeString(lang, {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: false,
-              })}
+              {view === "history" && (
+                <span>{dateLabels.day.format(a.date)} · </span>
+              )}
+              {dateLabels.hour.format(a.date)}
             </time>
           </button>
         ))}
@@ -1655,6 +1689,10 @@ function App() {
         ? timerTask.target
         : apply(mix.slice(0, step)),
     history: () => open("history"),
+    addTime:
+      page === 0 && !smart && !inLobby && !scored && mix.length
+        ? () => open("entry")
+        : undefined,
     detail,
 
     running,
@@ -1665,10 +1703,21 @@ function App() {
       !smart?.calibration &&
       averages(displayRows, true),
   };
+  const historyList = page === 3 ? eventRows : rows;
+  const historyView = useSolveHistory(
+    view,
+    historyList,
+    (a) => resultTime(a) + " " + sources[a.source],
+  );
+  const pageTitle = view ? titles[view] : (labels[page] ?? titles.settings);
+  useEffect(() => {
+    document.title = pageTitle + " · Tracube";
+  }, [pageTitle]);
   const app = (
     <div
       className={"app " + (running ? "running" : solving ? "solving" : "")}
       data-page={routes[page]}
+      data-view={view ?? undefined}
       data-case={page === 0 ? timerCase?.id : undefined}
       data-smart={smart?.source}
       data-calibrating={!!smart?.calibration}
@@ -1702,7 +1751,7 @@ function App() {
           <LocalBackdrop paused={!motion || active || solving} />
         </div>
       )}
-      {page === 0 && inspecting !== undefined && (
+      {!view && page === 0 && inspecting !== undefined && (
         <Inspection start={inspecting} digits={countdown} t={t} />
       )}
       {stopConnected && (
@@ -1755,11 +1804,14 @@ function App() {
           }}
         >
           <Mark />
+          <span className="wordmark">tracube</span>
         </a>
         <nav aria-label={t("Navigation principale", "Main navigation")}>
           {[Timer, Target, LibraryBig, ChartNoAxesCombined].map((Icon, n) => (
             <a
-              aria-current={page === n ? "page" : undefined}
+              aria-current={
+                page === n ? (view ? "location" : "page") : undefined
+              }
               aria-label={labels[n]}
               title={labels[n]}
               key={n}
@@ -1806,9 +1858,10 @@ function App() {
           </div>
           <button
             className="profile"
+            aria-pressed={view === "profile"}
             aria-label={titles.profile}
             title={titles.profile}
-            onClick={() => open("profile")}
+            onClick={() => (view === "profile" ? back() : open("profile"))}
           >
             {prefs.nickname.trim() ? (
               prefs.nickname.trim().slice(0, 1).toUpperCase()
@@ -1818,1073 +1871,1439 @@ function App() {
           </button>
         </div>
       </header>
-      {page === 0 && (
-        <main className="home desk">
-          <div className="scramble" inert={running}>
-            <div className="timerTools">
-              {sessionButton}{" "}
-              {timerCase ? (
-                <div className="caseToolbar">
+      <Activity mode={view && !isEditor(view) ? "hidden" : "visible"}>
+        {page === 0 && (
+          <main className="home desk">
+            <div className="scramble" inert={running}>
+              <div className="timerTools">
+                {sessionButton}{" "}
+                {timerCase ? (
+                  <div className="caseToolbar">
+                    <button
+                      disabled={solving}
+                      title={t("Revenir au chrono libre", "Back to free timer")}
+                      onClick={() => changeEvent(prefs.event)}
+                    >
+                      <X />
+                    </button>
+                    {picker()}
+                    {task.variant && <small>{variantLabel(task, t)}</small>}
+                    <button
+                      disabled={solving}
+                      title={t("Fiche du cas", "Case details")}
+                      onClick={() => {
+                        setSelection(task);
+                        go(2);
+                      }}
+                    >
+                      <LibraryBig />
+                    </button>
+                  </div>
+                ) : (
                   <button
-                    disabled={solving}
-                    title={t("Revenir au chrono libre", "Back to free timer")}
-                    onClick={() => changeEvent(prefs.event)}
+                    className="mode"
+                    title={titles.mode}
+                    disabled={solving || inLobby}
+                    onClick={() => open("mode")}
                   >
-                    <X />
+                    <EventIcon id={event} />
+                    <strong>{eventNames[event]}</strong>
+                    <ChevronDown />
                   </button>
-                  {picker()}
-                  {task.variant && <small>{variantLabel(task, t)}</small>}
+                )}
+                {smart ? (
                   <button
+                    className="linkedAction activeLink"
                     disabled={solving}
-                    title={t("Fiche du cas", "Case details")}
-                    onClick={() => {
-                      setSelection(task);
-                      go(2);
-                    }}
-                  >
-                    <LibraryBig />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  className="mode"
-                  title={titles.mode}
-                  disabled={solving || inLobby}
-                  onClick={() => open("mode")}
-                >
-                  <EventIcon id={event} />
-                  <strong>{eventNames[event]}</strong>
-                  <ChevronDown />
-                </button>
-              )}
-              {smart ? (
-                <button
-                  className="linkedAction activeLink"
-                  disabled={solving}
-                  aria-label={t("Cube connecté", "Smart cube")}
-                  title={t("Cube connecté", "Smart cube")}
-                  onClick={() => open("connect")}
-                >
-                  <Bluetooth />
-                  {smart.source === "sim" ? sources.sim : info.name || "GAN"}
-                  {info.battery !== undefined && " · " + info.battery + "%"}
-                </button>
-              ) : (
-                event === "333" &&
-                d?.source === "gan" &&
-                d.synced && (
-                  <button
-                    className="linkedAction"
-                    title={t("Mélange intelligent", "Smart scramble")}
-                    onClick={smartScramble}
+                    aria-label={t("Cube connecté", "Smart cube")}
+                    title={t("Cube connecté", "Smart cube")}
+                    onClick={() => open("connect")}
                   >
                     <Bluetooth />
-                    {t("Mélange intelligent", "Smart scramble")}
+                    {smart.source === "sim" ? sources.sim : info.name || "GAN"}
+                    {info.battery !== undefined && " · " + info.battery + "%"}
                   </button>
-                )
-              )}
-              <div className="utility">
-                {event === "333mbf" && session.batch.length > 0 && (
-                  <select
-                    aria-label={t("Cube à mélanger", "Cube to scramble")}
-                    value={session.index}
-                    onChange={(e) => session.focus(Number(e.target.value))}
+                ) : (
+                  event === "333" &&
+                  d?.source === "gan" &&
+                  d.synced && (
+                    <button
+                      className="linkedAction"
+                      title={t("Mélange intelligent", "Smart scramble")}
+                      onClick={smartScramble}
+                    >
+                      <Bluetooth />
+                      {t("Mélange intelligent", "Smart scramble")}
+                    </button>
+                  )
+                )}
+                <div className="utility">
+                  {event === "333mbf" && session.batch.length > 0 && (
+                    <select
+                      aria-label={t("Cube à mélanger", "Cube to scramble")}
+                      value={session.index}
+                      onChange={(e) => session.focus(Number(e.target.value))}
+                    >
+                      {session.batch.map((_, i) => (
+                        <option key={i} value={i}>
+                          {i + 1} / {session.batch.length}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <button
+                    disabled={!mix.length}
+                    title={t("Copier", "Copy")}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(mix.join(" "));
+                        copy(true);
+                        setTimeout(() => copy(false), 1600);
+                      } catch {
+                        notify(t("Copie impossible", "Could not copy"));
+                      }
+                    }}
                   >
-                    {session.batch.map((_, i) => (
-                      <option key={i} value={i}>
-                        {i + 1} / {session.batch.length}
+                    {copied ? <Check /> : <Copy />}
+                  </button>
+                  {!inLobby && !(timerCase && smart?.result) && (
+                    <button
+                      title={
+                        timerCase
+                          ? t("Cas suivant", "Next case")
+                          : t("Nouveau mélange", "New scramble")
+                      }
+                      disabled={solving}
+                      onClick={smart || timerCase ? nextCase : session.generate}
+                    >
+                      {timerCase ? <ChevronRight /> : <Shuffle />}
+                    </button>
+                  )}
+                </div>
+              </div>{" "}
+              {timerCase && !smart?.calibration && (
+                <div className="caseContext">
+                  {groupIndicator}
+                  <span>
+                    <i />
+                    {t("Jaune en haut", "Yellow up")}
+                  </span>
+                  <span>
+                    <i />
+                    {t("Vert devant", "Green front")}
+                  </span>
+                  <button
+                    title={t("Temps de ce cas", "Case history")}
+                    onClick={() => open("history")}
+                  >
+                    {rows.length} {t("temps", "solves")}
+                    <ChevronRight />
+                  </button>
+                </div>
+              )}
+              <div
+                className={smart?.calibration ? "timerCalibration" : "sequence"}
+                data-long={mix.length > 38 || event === "sq1"}
+                data-event={event}
+              >
+                {smart ? (
+                  smart.calibration ? (
+                    <CalibrationGuide
+                      yellow={yellow}
+                      calibration={smart.calibration}
+                      skip={device.skipCalibration}
+                      t={t}
+                    />
+                  ) : smart.result ? null : smart.readyAt !== undefined ? (
+                    <div className="smartStatus">
+                      {solving
+                        ? smart.moves.length + " HTM"
+                        : t("Prêt · Tournez une face", "Ready · Turn a face")}
+                    </div>
+                  ) : (
+                    <Guide
+                      drill={smart}
+                      rules={rules}
+                      retry={device.retry}
+                      t={t}
+                    />
+                  )
+                ) : mix.length ? (
+                  <span className="moveTrack">
+                    <Sequence
+                      moves={mix}
+                      rules={rules}
+                      render={
+                        showCube
+                          ? (m, i) => (
+                              <button
+                                title={
+                                  t("Voir le coup ", "View move ") + (i + 1)
+                                }
+                                aria-pressed={i + 1 === step}
+                                data-future={step !== undefined && i + 1 > step}
+                                onClick={() =>
+                                  seekMix(
+                                    step === i + 1 || i + 1 === mix.length
+                                      ? undefined
+                                      : i + 1,
+                                  )
+                                }
+                              >
+                                {m}
+                              </button>
+                            )
+                          : undefined
+                      }
+                    />
+                  </span>
+                ) : session.error ? (
+                  <button onClick={session.generate}>
+                    {t("Réessayer le mélange", "Retry scramble")}
+                  </button>
+                ) : (
+                  <small role="status">
+                    {t("Préparation du mélange…", "Generating scramble…")}
+                  </small>
+                )}
+              </div>
+            </div>
+            {match && !solving && (
+              <button className="roundChip" onClick={() => open("battle")}>
+                <Swords />
+                {t("Manche", "Round")} {match.n} ·{" "}
+                {match.mine
+                  ? match.other
+                    ? t("Résultats", "Results")
+                    : t("En attente", "Waiting")
+                  : t("En duel", "Playing")}
+              </button>
+            )}
+            <Desk {...deskProps}>
+              <section
+                className={
+                  "center " +
+                  (smart?.readyAt !== undefined && !solving && !smart.result
+                    ? "ready"
+                    : phase)
+                }
+              >
+                <div
+                  className="digits"
+                  data-testid="timer"
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    timer.press();
+                  }}
+                  onPointerCancel={timer.reset}
+                  onPointerUp={timer.release}
+                >
+                  {inspecting !== undefined ? (
+                    <span ref={countdown} className="countdown" />
+                  ) : !solving && !active && last?.clock === "unavailable" ? (
+                    <span>—</span>
+                  ) : (
+                    <>
+                      {!solving && !active && last?.clock === "estimated" && (
+                        <i>≈</i>
+                      )}
+                      <Clock
+                        start={
+                          smart && solving ? smart.moves[0].at : timer.start
+                        }
+                        value={
+                          smart
+                            ? last
+                              ? time(last)
+                              : 0
+                            : active
+                              ? 0
+                              : last
+                                ? time(last)
+                                : 0
+                        }
+                      />
+                    </>
+                  )}
+                </div>
+                {last &&
+                  !active &&
+                  !solving &&
+                  (!smart ||
+                    (!smart.calibration && !smart.preparation.length)) && (
+                    <div className="afterSolve">
+                      <ResultActions
+                        last={last}
+                        edit={(a) => {
+                          show(a);
+                          battle.submit(a);
+                        }}
+                        remove={(a) => {
+                          show(undefined);
+                          undo(a);
+                          battle.submit({ ...a, penalty: "DNF" });
+                        }}
+                        t={t}
+                      />
+                      <button onClick={() => detail(last)}>
+                        {last.status === "strict"
+                          ? statuses.strict
+                          : last.manualStop
+                            ? t("Arrêt manuel", "Manual stop")
+                            : (last.source === "gan" && timingNotice(last)) ||
+                              titles.detail}
+                        <ChevronRight />
+                      </button>
+                    </div>
+                  )}
+              </section>
+            </Desk>
+            {timerCase && !smart && (
+              <div className="caseInputs" inert={running}>
+                {!d?.synced ? (
+                  <>
+                    <button onClick={() => open("connect")}>
+                      <Bluetooth />
+                      {t("Connecter", "Connect")}
+                    </button>
+                    <button onClick={() => simulation()}>
+                      <Keyboard />
+                      {sources.sim}
+                    </button>
+                  </>
+                ) : (
+                  <button onClick={smartScramble}>
+                    <Bluetooth />
+                    {t("Reprendre", "Resume")}
+                  </button>
+                )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={strict}
+                    onChange={(e) => {
+                      if (d) d.strict = e.target.checked;
+                      change({ strict: e.target.checked });
+                    }}
+                  />
+                  {t("Séquence stricte", "Strict sequence")}
+                </label>
+              </div>
+            )}
+            {smart && !smart.result && simulatorKeys && (
+              <div className="smartBottom">{simulatorKeys}</div>
+            )}
+          </main>
+        )}
+        {page === 0 && (
+          <footer inert={running}>
+            <div className="leftActions">
+              <FocusSwitch t={t} on={focus} toggle={() => setFocus(!focus)} />
+              {smart ? (
+                <>
+                  {smart.source === "sim" ? (
+                    <button disabled={solving} onClick={device.close}>
+                      <X />
+                      {t("Quitter", "Exit")}
+                    </button>
+                  ) : (
+                    <button
+                      disabled={solving}
+                      onClick={() =>
+                        saveLayouts({
+                          ...layouts,
+                          [layouts.current]: items.map((w) =>
+                            w.id === "connected" ? { ...w, visible: false } : w,
+                          ),
+                        })
+                      }
+                    >
+                      <Keyboard />
+                      {t("Clavier", "Keyboard")}
+                    </button>
+                  )}
+                  {!smart.result &&
+                    !smart.calibration &&
+                    (smart.preparation.length > 0 || solving || smart.plan) && (
+                      <button
+                        title={t("Recommencer", "Restart")}
+                        onClick={repeat}
+                      >
+                        <RotateCcw />
+                      </button>
+                    )}
+                </>
+              ) : (
+                <button
+                  disabled={!mix.length || inLobby}
+                  className="addTime"
+                  title={titles.entry}
+                  onClick={() => open("entry")}
+                >
+                  <Plus />
+                  <span>{titles.entry}</span>
+                </button>
+              )}
+            </div>
+            <div>
+              {items.some((w) => w.lane !== "center" && w.visible) && (
+                <button
+                  className="showPanels"
+                  title={titles.panels}
+                  onClick={() => open("panels")}
+                >
+                  <PanelsTopLeft />
+                </button>
+              )}
+              <button
+                className="openWidgets"
+                disabled={solving}
+                aria-label="Widgets"
+                title="Widgets"
+                onClick={() => open("widgets")}
+              >
+                <LayoutDashboard />
+                <span>Widgets</span>
+              </button>
+              <div className="utility">
+                <button title={titles.help} onClick={() => open("help")}>
+                  <Keyboard />
+                </button>
+                {fullscreenButton}
+              </div>
+            </div>
+          </footer>
+        )}
+        {page === 1 && (browse || !d || !d.synced || d.task.id === freeId) && (
+          <Academy
+            labOpen={
+              device.connecting ||
+              !!message ||
+              !!task.section ||
+              task.id === infiniteId
+            }
+            t={t}
+            queue={tasks.filter((item) => level(item.id) === "learning")}
+            current={task.id}
+            choose={(item) => {
+              changeCase(inMode(item));
+              requestAnimationFrame(() =>
+                document
+                  .querySelector(".trainingStart")
+                  ?.scrollIntoView({ block: "nearest" }),
+              );
+            }}
+            tools={
+              <>
+                <button onClick={chooseInfinite}>
+                  <Loop />
+                  Infinite F2L
+                </button>
+                {visionButton}
+              </>
+            }
+          >
+            {groupIndicator}
+            {(!d || browse || d.task.id === freeId) && !device.connecting && (
+              <>{picker()}</>
+            )}
+            {tasks.some((item) => item.id === task.id) && (
+              <div className="studyLinks">
+                <CaseStatus t={t} task={task} />
+                <button
+                  onClick={() => {
+                    setSelection(task);
+                    go(2);
+                  }}
+                >
+                  <LibraryBig />
+                  {t("Voir la fiche", "View case")}
+                </button>
+              </div>
+            )}
+            {task.flow && (
+              <small className="flowIntro">
+                {t(
+                  "Utilisez le GAN comme manette. Les paires se renouvellent sur le cube virtuel, sans mélange physique.",
+                  "Use the GAN as a controller. Pairs regenerate on screen, no physical setup needed.",
+                )}
+              </small>
+            )}
+            {(task.focus || task.section) && <FocusLabel task={task} t={t} />}
+            <article className="start">
+              {!device.help && !task.flow && (
+                <Cube
+                  state={task.target}
+                  pair={task.family === "F2L" ? task.focus?.slot : undefined}
+                  label={caseName(task)}
+                />
+              )}
+              {d?.synced && d.task.id === freeId ? (
+                <button className="primary" onClick={() => changeCase(task)}>
+                  {d.source === "gan" ? <Bluetooth /> : <Keyboard />}
+                  {t("Travailler ce cas", "Practice this case")}
+                </button>
+              ) : browse && d?.synced ? (
+                <button
+                  className="primary"
+                  onClick={() => {
+                    if (d.task.id !== task.id) changeCase(task);
+                    else setBrowse(false);
+                  }}
+                >
+                  <Bluetooth />
+                  {t("Reprendre", "Resume")} · {caseName(task)}
+                </button>
+              ) : (
+                connection
+              )}
+              {d && (
+                <button onClick={device.close}>
+                  {reading
+                    ? t("Déconnecter", "Disconnect")
+                    : t("Quitter", "Exit")}
+                </button>
+              )}
+            </article>
+          </Academy>
+        )}
+        {exercise && d?.synced && flow && (
+          <InfinitePanel
+            key={flow.session}
+            t={t}
+            flow={flow}
+            sim={d.source === "sim"}
+            move={device.move}
+            picker={picker()}
+            cube={cube()}
+            recenter={recenter}
+            settings={() => open("flow")}
+            history={
+              <div>
+                {historyButton}
+                {browseButton}
+              </div>
+            }
+            again={repeat}
+            paused={flowPaused}
+            toggle={() => setPauseFlow((v) => !v)}
+            exit={() => {
+              setPauseFlow(false);
+              if (d.source === "gan") go(0);
+              else device.close();
+            }}
+            latest={rows[0]}
+          />
+        )}
+        {exercise && d?.synced && !flow && (
+          <>
+            <main className="practice">
+              <div className="exercise">
+                {groupIndicator}
+                <h1 className="mode">
+                  <Box />
+                  {solving || d.calibration ? caseName(task) : picker()}{" "}
+                  {task.variant && "· " + variantLabel(task, t)} <i />
+                  {sources[d.source]}
+                  {task.family !== freeId &&
+                    " · " +
+                      (d.strict
+                        ? t("Strict", "Strict")
+                        : t("Objectif", "Goal"))}
+                  {d.auf && task.family === "PLL" ? " · AUF" : ""}
+                </h1>
+                {(task.focus || task.section) &&
+                  !solving &&
+                  !d.result &&
+                  !d.calibration && <FocusLabel task={task} t={t} />}
+                {d.source === "gan" && !solving && (
+                  <small>
+                    {info.name || "GAN"}
+                    {info.battery !== undefined && " · " + info.battery + " %"}
+                    {device.origin && " · Gyro"}
+                    {d.calibrated && " · " + t("Faces calibrées", "Calibrated")}
+                  </small>
+                )}
+                {!d.calibration &&
+                  (d.readyAt === undefined || showHint) &&
+                  !d.result && (
+                    <Guide rules={rules} drill={d} t={t} retry={device.retry} />
+                  )}
+              </div>
+              <div className="live">
+                <div className="stage">
+                  {cube()}
+                  {recenter}
+                  {!d.calibration &&
+                    d.state === solved &&
+                    !d.calibrated &&
+                    !solving &&
+                    !d.result && (
+                      <button className="reset" onClick={device.calibrate}>
+                        {t("Calibrer les faces", "Calibrate faces")}
+                      </button>
+                    )}
+                </div>
+                <section className="guide">
+                  {d.calibration ? (
+                    <CalibrationGuide
+                      yellow={yellow}
+                      calibration={d.calibration}
+                      skip={device.skipCalibration}
+                      t={t}
+                    />
+                  ) : (
+                    <>
+                      <b>
+                        {d.result
+                          ? statuses[d.result.status]
+                          : d.readyAt === undefined
+                            ? task.family === freeId
+                              ? t("Mélangez le cube", "Scramble the cube")
+                              : t("Préparez le cas", "Set up the case")
+                            : solving
+                              ? t("Exécution", "Execution")
+                              : t(
+                                  "Prêt · Tournez une face",
+                                  "Ready · Turn a face",
+                                )}
+                      </b>
+                      {solving && d.offSequence && (
+                        <small className="correctionText" role="status">
+                          {t(
+                            "Séquence incorrecte · Échap pour recommencer",
+                            "Sequence mismatch · Esc to restart",
+                          )}
+                        </small>
+                      )}
+                      {d.result ? (
+                        <small className="readout caseResult">
+                          {resultTime(d.result)}
+                        </small>
+                      ) : (
+                        solving && (
+                          <span className="caseTurns">
+                            {d.moves.length} HTM
+                          </span>
+                        )
+                      )}
+                    </>
+                  )}
+                  {d.result ? (
+                    <>
+                      {d.source === "gan" && (
+                        <small role="status">{timingNotice(d.result)}</small>
+                      )}
+                      {review(d.result)}
+                      {!task.section && (
+                        <button className="border" onClick={nextCase}>
+                          {t("Cas suivant", "Next case")}
+                          <ChevronRight />
+                        </button>
+                      )}
+                      <small>
+                        {task.section
+                          ? repeatKey + t(" pour répéter", " to repeat")
+                          : t(
+                              repeatKey +
+                                " pour répéter · Maj + " +
+                                repeatKey +
+                                " pour enchaîner",
+                              repeatKey +
+                                " to repeat · Shift + " +
+                                repeatKey +
+                                " for next",
+                            )}
+                      </small>
+                    </>
+                  ) : (
+                    <>
+                      {d.readyAt !== undefined && task.family !== freeId && (
+                        <button
+                          onClick={() => {
+                            d.assisted = true;
+                            hint(!showHint);
+                          }}
+                        >
+                          {showHint
+                            ? t("Masquer la solution", "Hide solution")
+                            : t("Voir la solution", "Show solution")}
+                        </button>
+                      )}
+                      {d.source === "sim" && (
+                        <>
+                          <small>
+                            U R F D L B · <kbd>{t("Maj", "Shift")}</kbd>{" "}
+                            {t("pour inverser", "to reverse")}
+                          </small>
+                          {simulatorKeys}
+                        </>
+                      )}
+                    </>
+                  )}
+                  {!d.calibration && (
+                    <small>
+                      {d.source === "sim"
+                        ? t(
+                            "Simulation hors statistiques",
+                            "Simulation excluded from statistics",
+                          )
+                        : t(
+                            yellow
+                              ? "Jaune en haut, vert devant"
+                              : "Blanc en haut, vert devant",
+                            yellow
+                              ? "Yellow up, green front"
+                              : "White up, green front",
+                          )}
+                    </small>
+                  )}
+                </section>
+              </div>
+            </main>
+            <footer>
+              <div>
+                {!solving && historyButton}
+                {browseButton}
+              </div>
+              <div>
+                {!d.result &&
+                  !d.calibration &&
+                  (solving || d.preparation.length > 0 || d.plan) && (
+                    <button onClick={repeat}>
+                      <RotateCcw />
+                      {t("Recommencer", "Restart")}
+                      <kbd>{t("Échap", "Esc")}</kbd>
+                    </button>
+                  )}
+                {!solving &&
+                  (d.source === "gan" ? (
+                    <button onClick={() => go(0)}>
+                      {t("Retour au chrono", "Back to timer")} <Timer />
+                    </button>
+                  ) : (
+                    <button onClick={device.close}>
+                      {t("Quitter", "Exit")}
+                      <X />
+                    </button>
+                  ))}
+              </div>
+            </footer>
+          </>
+        )}
+        {page === 2 && (
+          <Library
+            task={libraryTask}
+            editorPage={
+              isEditor(view)
+                ? {
+                    view,
+                    id: recordId,
+                    title: titles[view],
+                    loaded: !!(groups && cases),
+                  }
+                : null
+            }
+            edit={open}
+            back={back}
+            tasks={tasks}
+            groups={groups ?? []}
+            select={setSelection}
+            personal={personal ?? []}
+            t={t}
+            attempts={all}
+            start={(group) => {
+              beginCase(libraryTask, group?.id);
+            }}
+          />
+        )}
+        {page === 4 && (
+          <main className="preferencesPage">
+            <aside>
+              <h1>{titles.settings}</h1>
+              {[
+                t("Apparence", "Appearance"),
+                "Widgets",
+                t("Chrono", "Timer"),
+                titles.help,
+                t("Données", "Data"),
+              ].map((name, i) => {
+                const Icon = [
+                  Palette,
+                  LayoutDashboard,
+                  Timer,
+                  Keyboard,
+                  Database,
+                ][i];
+                return (
+                  <button
+                    aria-current={prefTab === i ? "location" : undefined}
+                    key={i}
+                    onClick={() => {
+                      setPrefTab(i);
+                      const section = document.getElementById("pref" + i);
+                      section?.scrollIntoView({ block: "start" });
+                      prefJump.current = section?.parentElement?.scrollTop;
+                    }}
+                  >
+                    <Icon />
+                    {name}
+                  </button>
+                );
+              })}
+              <button onClick={settingsPage} aria-label={t("Fermer", "Close")}>
+                <CloseSettings />
+                {t("Fermer", "Close")}
+              </button>
+            </aside>
+            <div
+              className="stack preferences"
+              onScroll={(e) => {
+                const pane = e.currentTarget;
+                // A short final section can share the last scroll position with Shortcuts.
+                if (prefJump.current === pane.scrollTop) return;
+                prefJump.current = undefined;
+                const y = pane.getBoundingClientRect().top + 72;
+                const current = Array.from(
+                  pane.querySelectorAll("h3[id]"),
+                ).findLastIndex((el) => el.getBoundingClientRect().top <= y);
+                setPrefTab(
+                  pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2
+                    ? 4
+                    : Math.max(0, current),
+                );
+              }}
+            >
+              <h3 id="pref0">{t("Apparence", "Appearance")}</h3>
+              <label>
+                {t("Langue", "Language")}
+                <select
+                  value={lang}
+                  onChange={(e) => change({ lang: e.target.value })}
+                >
+                  <option value="fr">Français</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <label>
+                {t("Thème", "Theme")}
+                <select
+                  value={theme}
+                  onChange={(e) => change({ theme: e.target.value })}
+                >
+                  <option value="system">{t("Système", "System")}</option>
+                  <option value="light">{t("Clair", "Light")}</option>
+                  <option value="dark">{t("Sombre", "Dark")}</option>
+                </select>
+              </label>
+              <div className="accentLine">
+                <label htmlFor="accent">Accent</label>
+                <input
+                  type="color"
+                  aria-label={t("Couleur personnalisée", "Custom colour")}
+                  value={accent}
+                  onChange={(e) => change({ accent: e.currentTarget.value })}
+                />
+                <select
+                  id="accent"
+                  value={accent}
+                  onChange={(e) => change({ accent: e.target.value })}
+                >
+                  {accent !== "#bc9aff" && !palettes.includes(accent) && (
+                    <option value={accent}>{accent.toUpperCase()}</option>
+                  )}
+                  <option value="#bc9aff">{t("Lilas", "Lilac")}</option>
+                  <option value="#f4c64e">{t("Miel", "Honey")}</option>
+                  <option value="#83e6ce">{t("Jade", "Jade")}</option>
+                  <option value="#ffa775">{t("Cuivre", "Copper")}</option>
+                  <option value="#8ed8ff">{t("Glacier", "Ice blue")}</option>
+                  <option value="#61ecce">{t("Menthe", "Mint")}</option>
+                  <option value="#6949e6">Violet</option>
+                  <option value="#08765a">{t("Vert", "Green")}</option>
+                  <option value="#3159cf">{t("Bleu", "Blue")}</option>
+                </select>
+              </div>
+              {(["uiFont", "clockFont"] as const).map((field) => (
+                <label key={field}>
+                  {field === "uiFont"
+                    ? t("Police du site", "Interface font")
+                    : t("Police du chrono", "Timer font")}
+                  <select
+                    value={prefs[field]}
+                    onChange={(e) => change({ [field]: e.target.value })}
+                  >
+                    {Object.entries(fonts).map(([id, font]) => (
+                      <option key={id} value={id}>
+                        {font}
                       </option>
                     ))}
                   </select>
-                )}
-                <button
-                  disabled={!mix.length}
-                  title={t("Copier", "Copy")}
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(mix.join(" "));
-                      copy(true);
-                      setTimeout(() => copy(false), 1600);
-                    } catch {
-                      notify(t("Copie impossible", "Could not copy"));
-                    }
-                  }}
-                >
-                  {copied ? <Check /> : <Copy />}
-                </button>
-                {!inLobby && !(timerCase && smart?.result) && (
-                  <button
-                    title={
-                      timerCase
-                        ? t("Cas suivant", "Next case")
-                        : t("Nouveau mélange", "New scramble")
-                    }
-                    disabled={solving}
-                    onClick={smart || timerCase ? nextCase : session.generate}
-                  >
-                    {timerCase ? <ChevronRight /> : <Shuffle />}
-                  </button>
-                )}
-              </div>
-            </div>{" "}
-            {timerCase && !smart?.calibration && (
-              <div className="caseContext">
-                {groupIndicator}
-                <span>
-                  <i />
-                  {t("Jaune en haut", "Yellow up")}
-                </span>
-                <span>
-                  <i />
-                  {t("Vert devant", "Green front")}
-                </span>
-                <button
-                  title={t("Temps de ce cas", "Case history")}
-                  onClick={() => open("history")}
-                >
-                  {rows.length} {t("temps", "solves")}
-                  <ChevronRight />
-                </button>
-              </div>
-            )}
-            <div
-              className={smart?.calibration ? "timerCalibration" : "sequence"}
-              data-long={mix.length > 38 || event === "sq1"}
-              data-event={event}
-            >
-              {smart ? (
-                smart.calibration ? (
-                  <CalibrationGuide
-                    yellow={yellow}
-                    calibration={smart.calibration}
-                    skip={device.skipCalibration}
-                    t={t}
-                  />
-                ) : smart.result ? null : smart.readyAt !== undefined ? (
-                  <div className="smartStatus">
-                    {solving
-                      ? smart.moves.length + " HTM"
-                      : t("Prêt · Tournez une face", "Ready · Turn a face")}
-                  </div>
-                ) : (
-                  <Guide
-                    drill={smart}
-                    rules={rules}
-                    retry={device.retry}
-                    t={t}
-                  />
-                )
-              ) : mix.length ? (
-                <span className="moveTrack">
-                  <Sequence
-                    moves={mix}
-                    rules={rules}
-                    render={
-                      showCube
-                        ? (m, i) => (
-                            <button
-                              title={t("Voir le coup ", "View move ") + (i + 1)}
-                              aria-pressed={i + 1 === step}
-                              data-future={step !== undefined && i + 1 > step}
-                              onClick={() =>
-                                seekMix(
-                                  step === i + 1 || i + 1 === mix.length
-                                    ? undefined
-                                    : i + 1,
-                                )
-                              }
-                            >
-                              {m}
-                            </button>
-                          )
-                        : undefined
-                    }
-                  />
-                </span>
-              ) : session.error ? (
-                <button onClick={session.generate}>
-                  {t("Réessayer le mélange", "Retry scramble")}
-                </button>
-              ) : (
-                <small role="status">
-                  {t("Préparation du mélange…", "Generating scramble…")}
-                </small>
-              )}
-            </div>
-          </div>
-          {match && !solving && (
-            <button className="roundChip" onClick={() => open("battle")}>
-              <Swords />
-              {t("Manche", "Round")} {match.n} ·{" "}
-              {match.mine
-                ? match.other
-                  ? t("Résultats", "Results")
-                  : t("En attente", "Waiting")
-                : t("En duel", "Playing")}
-            </button>
-          )}
-          <Desk {...deskProps}>
-            <section
-              className={
-                "center " +
-                (smart?.readyAt !== undefined && !solving && !smart.result
-                  ? "ready"
-                  : phase)
-              }
-            >
-              <div
-                className="digits"
-                data-testid="timer"
-                onPointerDown={(e) => {
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  timer.press();
-                }}
-                onPointerCancel={timer.reset}
-                onPointerUp={timer.release}
-              >
-                {inspecting !== undefined ? (
-                  <span ref={countdown} className="countdown" />
-                ) : !solving && !active && last?.clock === "unavailable" ? (
-                  <span>—</span>
-                ) : (
-                  <>
-                    {!solving && !active && last?.clock === "estimated" && (
-                      <i>≈</i>
-                    )}
-                    <Clock
-                      start={smart && solving ? smart.moves[0].at : timer.start}
-                      value={
-                        smart
-                          ? last
-                            ? time(last)
-                            : 0
-                          : active
-                            ? 0
-                            : last
-                              ? time(last)
-                              : 0
-                      }
-                    />
-                  </>
-                )}
-              </div>
-              {last &&
-                !active &&
-                !solving &&
-                (!smart ||
-                  (!smart.calibration && !smart.preparation.length)) && (
-                  <div className="afterSolve">
-                    <ResultActions
-                      last={last}
-                      edit={(a) => {
-                        show(a);
-                        battle.submit(a);
-                      }}
-                      remove={(a) => {
-                        show(undefined);
-                        undo(a);
-                        battle.submit({ ...a, penalty: "DNF" });
-                      }}
-                      t={t}
-                    />
-                    <button onClick={() => detail(last)}>
-                      {last.status === "strict"
-                        ? statuses.strict
-                        : last.manualStop
-                          ? t("Arrêt manuel", "Manual stop")
-                          : (last.source === "gan" && timingNotice(last)) ||
-                            titles.detail}
-                      <ChevronRight />
-                    </button>
-                  </div>
-                )}
-            </section>
-          </Desk>
-          {timerCase && !smart && (
-            <div className="caseInputs" inert={running}>
-              {!d?.synced ? (
-                <>
-                  <button onClick={() => open("connect")}>
-                    <Bluetooth />
-                    {t("Connecter", "Connect")}
-                  </button>
-                  <button onClick={() => simulation()}>
-                    <Keyboard />
-                    {sources.sim}
-                  </button>
-                </>
-              ) : (
-                <button onClick={smartScramble}>
-                  <Bluetooth />
-                  {t("Reprendre", "Resume")}
-                </button>
-              )}
+                </label>
+              ))}
               <label>
-                <input
-                  type="checkbox"
-                  checked={strict}
-                  onChange={(e) => {
-                    if (d) d.strict = e.target.checked;
-                    change({ strict: e.target.checked });
-                  }}
-                />
-                {t("Séquence stricte", "Strict sequence")}
-              </label>
-            </div>
-          )}
-          {smart && !smart.result && simulatorKeys && (
-            <div className="smartBottom">{simulatorKeys}</div>
-          )}
-        </main>
-      )}
-      {page === 0 && (
-        <footer inert={running}>
-          <div className="leftActions">
-            <FocusSwitch t={t} on={focus} toggle={() => setFocus(!focus)} />
-            {smart ? (
-              <>
-                {smart.source === "sim" ? (
-                  <button disabled={solving} onClick={device.close}>
-                    <X />
-                    {t("Quitter", "Exit")}
-                  </button>
-                ) : (
-                  <button
-                    disabled={solving}
-                    onClick={() =>
-                      saveLayouts({
-                        ...layouts,
-                        [layouts.current]: items.map((w) =>
-                          w.id === "connected" ? { ...w, visible: false } : w,
-                        ),
-                      })
-                    }
-                  >
-                    <Keyboard />
-                    {t("Clavier", "Keyboard")}
-                  </button>
-                )}
-                {!smart.result &&
-                  !smart.calibration &&
-                  (smart.preparation.length > 0 || solving || smart.plan) && (
-                    <button
-                      title={t("Recommencer", "Restart")}
-                      onClick={repeat}
-                    >
-                      <RotateCcw />
-                    </button>
-                  )}
-              </>
-            ) : (
-              <button
-                disabled={!mix.length || inLobby}
-                className="addTime"
-                title={titles.entry}
-                onClick={() => open("entry")}
-              >
-                <Plus />
-              </button>
-            )}
-          </div>
-          <div>
-            {items.some((w) => w.lane !== "center" && w.visible) && (
-              <button
-                className="showPanels"
-                title={titles.panels}
-                onClick={() => open("panels")}
-              >
-                <PanelsTopLeft />
-              </button>
-            )}
-            <button
-              className="openWidgets"
-              disabled={solving}
-              aria-label="Widgets"
-              title="Widgets"
-              onClick={() => open("widgets")}
-            >
-              <LayoutDashboard />
-              <span>Widgets</span>
-            </button>
-            <div className="utility">
-              <button title={titles.help} onClick={() => open("help")}>
-                <Keyboard />
-              </button>
-              {fullscreenButton}
-            </div>
-          </div>
-        </footer>
-      )}
-      {page === 1 && (browse || !d || !d.synced || d.task.id === freeId) && (
-        <Academy
-          labOpen={
-            device.connecting ||
-            !!message ||
-            !!task.section ||
-            task.id === infiniteId
-          }
-          t={t}
-          queue={tasks.filter((item) => level(item.id) === "learning")}
-          current={task.id}
-          choose={(item) => {
-            changeCase(inMode(item));
-            requestAnimationFrame(() =>
-              document
-                .querySelector(".trainingStart")
-                ?.scrollIntoView({ block: "nearest" }),
-            );
-          }}
-          tools={
-            <>
-              <button onClick={chooseInfinite}>
-                <Loop />
-                Infinite F2L
-              </button>
-              {visionButton}
-            </>
-          }
-        >
-          {groupIndicator}
-          {(!d || browse || d.task.id === freeId) && !device.connecting && (
-            <>{picker()}</>
-          )}
-          {tasks.some((item) => item.id === task.id) && (
-            <div className="studyLinks">
-              <CaseStatus t={t} task={task} />
-              <button
-                onClick={() => {
-                  setSelection(task);
-                  go(2);
-                }}
-              >
-                <LibraryBig />
-                {t("Voir la fiche", "View case")}
-              </button>
-            </div>
-          )}
-          {task.flow && (
-            <small className="flowIntro">
-              {t(
-                "Utilisez le GAN comme manette. Les paires se renouvellent sur le cube virtuel, sans mélange physique.",
-                "Use the GAN as a controller. Pairs regenerate on screen, no physical setup needed.",
-              )}
-            </small>
-          )}
-          {(task.focus || task.section) && <FocusLabel task={task} t={t} />}
-          <article className="start">
-            {!device.help && !task.flow && (
-              <Cube
-                state={task.target}
-                pair={task.family === "F2L" ? task.focus?.slot : undefined}
-                label={caseName(task)}
-              />
-            )}
-            {d?.synced && d.task.id === freeId ? (
-              <button className="primary" onClick={() => changeCase(task)}>
-                {d.source === "gan" ? <Bluetooth /> : <Keyboard />}
-                {t("Travailler ce cas", "Practice this case")}
-              </button>
-            ) : browse && d?.synced ? (
-              <button
-                className="primary"
-                onClick={() => {
-                  if (d.task.id !== task.id) changeCase(task);
-                  else setBrowse(false);
-                }}
-              >
-                <Bluetooth />
-                {t("Reprendre", "Resume")} · {caseName(task)}
-              </button>
-            ) : (
-              connection
-            )}
-            {d && (
-              <button onClick={device.close}>
-                {reading
-                  ? t("Déconnecter", "Disconnect")
-                  : t("Quitter", "Exit")}
-              </button>
-            )}
-          </article>
-        </Academy>
-      )}
-      {exercise && d?.synced && flow && (
-        <InfinitePanel
-          key={flow.session}
-          t={t}
-          flow={flow}
-          sim={d.source === "sim"}
-          move={device.move}
-          picker={picker()}
-          cube={cube()}
-          recenter={recenter}
-          settings={() => open("flow")}
-          history={
-            <div>
-              {historyButton}
-              {browseButton}
-            </div>
-          }
-          again={repeat}
-          paused={flowPaused}
-          toggle={() => setPauseFlow((v) => !v)}
-          exit={() => {
-            setPauseFlow(false);
-            if (d.source === "gan") go(0);
-            else device.close();
-          }}
-          latest={rows[0]}
-        />
-      )}
-      {exercise && d?.synced && !flow && (
-        <>
-          <main className="practice">
-            <div className="exercise">
-              {groupIndicator}
-              <h1 className="mode">
-                <Box />
-                {solving || d.calibration ? caseName(task) : picker()}{" "}
-                {task.variant && "· " + variantLabel(task, t)} <i />
-                {sources[d.source]}
-                {task.family !== freeId &&
-                  " · " +
-                    (d.strict ? t("Strict", "Strict") : t("Objectif", "Goal"))}
-                {d.auf && task.family === "PLL" ? " · AUF" : ""}
-              </h1>
-              {(task.focus || task.section) &&
-                !solving &&
-                !d.result &&
-                !d.calibration && <FocusLabel task={task} t={t} />}
-              {d.source === "gan" && !solving && (
-                <small>
-                  {info.name || "GAN"}
-                  {info.battery !== undefined && " · " + info.battery + " %"}
-                  {device.origin && " · Gyro"}
-                  {d.calibrated && " · " + t("Faces calibrées", "Calibrated")}
-                </small>
-              )}
-              {!d.calibration &&
-                (d.readyAt === undefined || showHint) &&
-                !d.result && (
-                  <Guide rules={rules} drill={d} t={t} retry={device.retry} />
-                )}
-            </div>
-            <div className="live">
-              <div className="stage">
-                {cube()}
-                {recenter}
-                {!d.calibration &&
-                  d.state === solved &&
-                  !d.calibrated &&
-                  !solving &&
-                  !d.result && (
-                    <button className="reset" onClick={device.calibrate}>
-                      {t("Calibrer les faces", "Calibrate faces")}
-                    </button>
-                  )}
-              </div>
-              <section className="guide">
-                {d.calibration ? (
-                  <CalibrationGuide
-                    yellow={yellow}
-                    calibration={d.calibration}
-                    skip={device.skipCalibration}
-                    t={t}
-                  />
-                ) : (
-                  <>
-                    <b>
-                      {d.result
-                        ? statuses[d.result.status]
-                        : d.readyAt === undefined
-                          ? task.family === freeId
-                            ? t("Mélangez le cube", "Scramble the cube")
-                            : t("Préparez le cas", "Set up the case")
-                          : solving
-                            ? t("Exécution", "Execution")
-                            : t(
-                                "Prêt · Tournez une face",
-                                "Ready · Turn a face",
-                              )}
-                    </b>
-                    {solving && d.offSequence && (
-                      <small className="correctionText" role="status">
-                        {t(
-                          "Séquence incorrecte · Échap pour recommencer",
-                          "Sequence mismatch · Esc to restart",
-                        )}
-                      </small>
-                    )}
-                    {d.result ? (
-                      <small className="readout caseResult">
-                        {resultTime(d.result)}
-                      </small>
-                    ) : (
-                      solving && (
-                        <span className="caseTurns">{d.moves.length} HTM</span>
-                      )
-                    )}
-                  </>
-                )}
-                {d.result ? (
-                  <>
-                    {d.source === "gan" && (
-                      <small role="status">{timingNotice(d.result)}</small>
-                    )}
-                    {review(d.result)}
-                    {!task.section && (
-                      <button className="border" onClick={nextCase}>
-                        {t("Cas suivant", "Next case")}
-                        <ChevronRight />
-                      </button>
-                    )}
-                    <small>
-                      {task.section
-                        ? repeatKey + t(" pour répéter", " to repeat")
-                        : t(
-                            repeatKey +
-                              " pour répéter · Maj + " +
-                              repeatKey +
-                              " pour enchaîner",
-                            repeatKey +
-                              " to repeat · Shift + " +
-                              repeatKey +
-                              " for next",
-                          )}
-                    </small>
-                  </>
-                ) : (
-                  <>
-                    {d.readyAt !== undefined && task.family !== freeId && (
-                      <button
-                        onClick={() => {
-                          d.assisted = true;
-                          hint(!showHint);
-                        }}
-                      >
-                        {showHint
-                          ? t("Masquer la solution", "Hide solution")
-                          : t("Voir la solution", "Show solution")}
-                      </button>
-                    )}
-                    {d.source === "sim" && (
-                      <>
-                        <small>
-                          U R F D L B · <kbd>{t("Maj", "Shift")}</kbd>{" "}
-                          {t("pour inverser", "to reverse")}
-                        </small>
-                        {simulatorKeys}
-                      </>
-                    )}
-                  </>
-                )}
-                {!d.calibration && (
-                  <small>
-                    {d.source === "sim"
-                      ? t(
-                          "Simulation hors statistiques",
-                          "Simulation excluded from statistics",
-                        )
-                      : t(
-                          yellow
-                            ? "Jaune en haut, vert devant"
-                            : "Blanc en haut, vert devant",
-                          yellow
-                            ? "Yellow up, green front"
-                            : "White up, green front",
-                        )}
-                  </small>
-                )}
-              </section>
-            </div>
-          </main>
-          <footer>
-            <div>
-              {!solving && historyButton}
-              {browseButton}
-            </div>
-            <div>
-              {!d.result &&
-                !d.calibration &&
-                (solving || d.preparation.length > 0 || d.plan) && (
-                  <button onClick={repeat}>
-                    <RotateCcw />
-                    {t("Recommencer", "Restart")}
-                    <kbd>{t("Échap", "Esc")}</kbd>
-                  </button>
-                )}
-              {!solving &&
-                (d.source === "gan" ? (
-                  <button onClick={() => go(0)}>
-                    {t("Retour au chrono", "Back to timer")} <Timer />
-                  </button>
-                ) : (
-                  <button onClick={device.close}>
-                    {t("Quitter", "Exit")}
-                    <X />
-                  </button>
-                ))}
-            </div>
-          </footer>
-        </>
-      )}
-      {page === 2 && (
-        <Library
-          task={libraryTask}
-          tasks={tasks}
-          groups={groups ?? []}
-          select={setSelection}
-          personal={personal ?? []}
-          t={t}
-          attempts={all}
-          start={(group) => {
-            beginCase(libraryTask, group?.id);
-          }}
-        />
-      )}
-      {page === 4 && (
-        <main className="preferencesPage">
-          <aside>
-            <h1>{titles.settings}</h1>
-            {[
-              t("Apparence", "Appearance"),
-              "Widgets",
-              t("Chrono", "Timer"),
-              titles.help,
-              t("Données", "Data"),
-            ].map((name, i) => (
-              <button
-                key={i}
-                onClick={() =>
-                  document
-                    .getElementById("pref" + i)
-                    ?.scrollIntoView({ block: "start" })
-                }
-              >
-                {name}
-              </button>
-            ))}
-            <button onClick={settingsPage} aria-label={t("Fermer", "Close")}>
-              <CloseSettings />
-              {t("Fermer", "Close")}
-            </button>
-          </aside>
-          <div className="stack preferences">
-            <label>
-              {t("Langue", "Language")}
-              <select
-                value={lang}
-                onChange={(e) => change({ lang: e.target.value })}
-              >
-                <option value="fr">Français</option>
-                <option value="en">English</option>
-              </select>
-            </label>
-            <h3 id="pref0">{t("Apparence", "Appearance")}</h3>
-            <label>
-              {t("Thème", "Theme")}
-              <select
-                value={theme}
-                onChange={(e) => change({ theme: e.target.value })}
-              >
-                <option value="system">{t("Système", "System")}</option>
-                <option value="light">{t("Clair", "Light")}</option>
-                <option value="dark">{t("Sombre", "Dark")}</option>
-              </select>
-            </label>
-            <div className="accentLine">
-              <label htmlFor="accent">Accent</label>
-              <input
-                type="color"
-                aria-label={t("Couleur personnalisée", "Custom colour")}
-                value={accent}
-                onChange={(e) => change({ accent: e.currentTarget.value })}
-              />
-              <select
-                id="accent"
-                value={accent}
-                onChange={(e) => change({ accent: e.target.value })}
-              >
-                {accent !== "#bc9aff" && !palettes.includes(accent) && (
-                  <option value={accent}>{accent.toUpperCase()}</option>
-                )}
-                <option value="#bc9aff">{t("Lilas", "Lilac")}</option>
-                <option value="#f4c64e">{t("Miel", "Honey")}</option>
-                <option value="#83e6ce">{t("Jade", "Jade")}</option>
-                <option value="#ffa775">{t("Cuivre", "Copper")}</option>
-                <option value="#8ed8ff">{t("Glacier", "Ice blue")}</option>
-                <option value="#61ecce">{t("Menthe", "Mint")}</option>
-                <option value="#6949e6">Violet</option>
-                <option value="#08765a">{t("Vert", "Green")}</option>
-                <option value="#3159cf">{t("Bleu", "Blue")}</option>
-              </select>
-            </div>
-            {(["uiFont", "clockFont"] as const).map((field) => (
-              <label key={field}>
-                {field === "uiFont"
-                  ? t("Police du site", "Interface font")
-                  : t("Police du chrono", "Timer font")}
+                {t("Décor", "Scenery")}
                 <select
-                  value={prefs[field]}
-                  onChange={(e) => change({ [field]: e.target.value })}
+                  value={sky}
+                  onChange={(e) => change({ sky: e.target.value, waves: true })}
                 >
-                  {Object.entries(fonts).map(([id, font]) => (
-                    <option key={id} value={id}>
-                      {font}
-                    </option>
-                  ))}
+                  <option value="plain">{t("Uni", "Solid")}</option>
+                  <option value="personal">
+                    {t(
+                      "Personnalisé · Image ou vidéo",
+                      "Custom · Image or video",
+                    )}
+                  </option>
                 </select>
               </label>
-            ))}
-            <label>
-              {t("Décor", "Scenery")}
-              <select
-                value={sky}
-                onChange={(e) => change({ sky: e.target.value, waves: true })}
-              >
-                <option value="plain">{t("Uni", "Solid")}</option>
-                <option value="personal">
-                  {t(
-                    "Personnalisé · Image ou vidéo",
-                    "Custom · Image or video",
-                  )}
-                </option>
-              </select>
-            </label>
-            {sky === "personal" && (
-              <LocalPicker
-                t={t}
-                fill={prefs.fillPhoto}
-                onFill={(fillPhoto) => change({ fillPhoto })}
-                onImport={() =>
-                  change({ intensity: 100, waves: true, fillPhoto: false })
-                }
-              />
-            )}
-            {sky !== "plain" && prefs.waves && (
+              {sky === "personal" && (
+                <LocalPicker
+                  t={t}
+                  fill={prefs.fillPhoto}
+                  onFill={(fillPhoto) => change({ fillPhoto })}
+                  onImport={() =>
+                    change({ intensity: 100, waves: true, fillPhoto: false })
+                  }
+                />
+              )}
+              {sky !== "plain" && prefs.waves && (
+                <label>
+                  {t("Intensité", "Intensity")}
+                  <input
+                    type="range"
+                    min="5"
+                    max="100"
+                    step="5"
+                    value={prefs.intensity}
+                    onChange={(e) =>
+                      change({ intensity: e.target.valueAsNumber })
+                    }
+                  />
+                </label>
+              )}
+              {sky !== "plain" && (
+                <label>
+                  {t("Afficher le décor", "Show scenery")}
+                  <input
+                    type="checkbox"
+                    checked={prefs.waves}
+                    onChange={(e) => change({ waves: e.target.checked })}
+                  />
+                </label>
+              )}
               <label>
-                {t("Intensité", "Intensity")}
+                Animations
+                <select
+                  value={prefs.motion}
+                  onChange={(e) => change({ motion: e.target.value })}
+                >
+                  <option value="system">
+                    {reduced
+                      ? t("Système · réduites", "System · reduced")
+                      : t("Système · activées", "System · on")}
+                  </option>
+                  <option value="on">{t("Activées", "On")}</option>
+                  <option value="off">{t("Désactivées", "Off")}</option>
+                </select>
+              </label>
+              <h3 id="pref1">Widgets</h3>
+              <label>
+                Liquid Glass
+                <input
+                  type="checkbox"
+                  checked={prefs.glass}
+                  onChange={(e) => change({ glass: e.target.checked })}
+                />
+              </label>
+              <label>
+                {t("Opacité", "Opacity")} · {prefs.cardOpacity} %
                 <input
                   type="range"
-                  min="5"
+                  min="0"
                   max="100"
-                  step="5"
-                  value={prefs.intensity}
+                  value={prefs.cardOpacity}
                   onChange={(e) =>
-                    change({ intensity: e.target.valueAsNumber })
+                    change({ cardOpacity: e.target.valueAsNumber })
                   }
                 />
               </label>
-            )}
-            {sky !== "plain" && (
               <label>
-                {t("Afficher le décor", "Show scenery")}
+                {t("Flou", "Blur")} · {prefs.cardBlur} px
+                <input
+                  type="range"
+                  min="0"
+                  max="48"
+                  value={prefs.cardBlur}
+                  onChange={(e) => change({ cardBlur: e.target.valueAsNumber })}
+                />
+              </label>
+              <button onClick={() => open("widgets")}>
+                <LayoutDashboard />
+                {t("Organiser les widgets", "Arrange widgets")}
+              </button>
+              <h3 id="pref2">{t("Chrono", "Timer")}</h3>
+              <label>
+                {t("Inspection WCA · 15 s", "WCA inspection · 15 s")}
                 <input
                   type="checkbox"
-                  checked={prefs.waves}
-                  onChange={(e) => change({ waves: e.target.checked })}
+                  checked={prefs.inspection}
+                  onChange={(e) => change({ inspection: e.target.checked })}
                 />
               </label>
-            )}
-            <label>
-              Animations
-              <select
-                value={prefs.motion}
-                onChange={(e) => change({ motion: e.target.value })}
-              >
-                <option value="system">
-                  {reduced
-                    ? t("Système · réduites", "System · reduced")
-                    : t("Système · activées", "System · on")}
-                </option>
-                <option value="on">{t("Activées", "On")}</option>
-                <option value="off">{t("Désactivées", "Off")}</option>
-              </select>
-            </label>
-            <h3 id="pref1">Widgets</h3>
-            <label>
-              Liquid Glass
-              <input
-                type="checkbox"
-                checked={prefs.glass}
-                onChange={(e) => change({ glass: e.target.checked })}
-              />
-            </label>
-            <label>
-              {t("Opacité", "Opacity")} · {prefs.cardOpacity} %
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={prefs.cardOpacity}
-                onChange={(e) =>
-                  change({ cardOpacity: e.target.valueAsNumber })
-                }
-              />
-            </label>
-            <label>
-              {t("Flou", "Blur")} · {prefs.cardBlur} px
-              <input
-                type="range"
-                min="0"
-                max="48"
-                value={prefs.cardBlur}
-                onChange={(e) => change({ cardBlur: e.target.valueAsNumber })}
-              />
-            </label>
-            <button onClick={() => open("widgets")}>
-              <SlidersHorizontal />
-              {titles.widgets}
-            </button>
-            <h3 id="pref2">{t("Chrono", "Timer")}</h3>
-            <label>
-              {t("Inspection WCA · 15 s", "WCA inspection · 15 s")}
-              <input
-                type="checkbox"
-                checked={prefs.inspection}
-                onChange={(e) => change({ inspection: e.target.checked })}
-              />
-            </label>
-            <small>
-              {t(
-                "Relâchez la touche du chrono une fois pour inspecter, puis maintenez-la et relâchez pour démarrer. Avec le GAN, inspectez après le dernier coup du mélange.",
-                "Release the timer key once to inspect, then hold and release to start. With GAN, inspection starts after scrambling.",
-              )}
-            </small>
-            {modelPicker}
-            <button onClick={() => open("triggers")}>
-              <Parentheses />
-              {titles.triggers}
-            </button>
-            <label>
-              {t("Maintien", "Hold")} · {delay} ms
-              <input
-                type="range"
-                min="0"
-                max="1000"
-                step="50"
-                value={delay}
-                onChange={(e) => change({ delay: +e.target.value })}
-              />
-            </label>
-            {fullscreenButton}
-            <h3 id="pref3">{titles.help}</h3>
-            <Shortcuts keys={keys} set={(keys) => change({ keys })} t={t} />
-            <h3 id="pref4">{t("Données", "Data")}</h3>
-            <ExportCsv all={stored?.map(timedAttempt) ?? []} t={t} full />
-            <div className="choices">
-              <button
-                className="border"
-                disabled={
-                  !stored ||
-                  !personal ||
-                  !cases ||
-                  !groups ||
-                  !progress ||
-                  !named
-                }
-                onClick={() => {
-                  const url = URL.createObjectURL(
-                    new Blob(
-                      [
-                        backup(
-                          stored ?? [],
-                          personal,
-                          cases,
-                          groups,
-                          rules,
-                          progress,
-                          named,
-                        ),
-                      ],
-                      {
-                        type: "application/json",
-                      },
-                    ),
-                  );
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = "tracube.json";
-                  a.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 2000);
-                }}
-              >
-                <Download />
-                {t("Sauvegarder", "Back up")}
+              <small>
+                {t(
+                  "Relâchez la touche du chrono une fois pour inspecter, puis maintenez-la et relâchez pour démarrer. Avec le GAN, inspectez après le dernier coup du mélange.",
+                  "Release the timer key once to inspect, then hold and release to start. With GAN, inspection starts after scrambling.",
+                )}
+              </small>
+              {modelPicker}
+              <button onClick={() => open("triggers")}>
+                <Parentheses />
+                {titles.triggers}
               </button>
-              <label className="border upload">
-                <Upload />
-                {t("Importer", "Import")}
+              <label>
+                {t("Maintien", "Hold")} · {delay} ms
                 <input
-                  aria-label="JSON"
-                  type="file"
-                  accept=".json"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      const n = await restore(await file.text());
-                      notify(
-                        t("Essais importés", "Imported attempts") + " · " + n,
-                      );
-                    } catch (error) {
-                      notify(
-                        error instanceof Error &&
-                          ["Custom conflict", "Duplicate name"].includes(
-                            error.message,
-                          )
-                          ? t(
-                              "Import annulé · Conflit de cas ou de groupe personnel.",
-                              "Import cancelled · Conflicting custom case or group.",
-                            )
-                          : error instanceof Error &&
-                              error.message === "Variant conflict"
-                            ? t(
-                                "Import annulé · Une variante de ce nom a une autre solution.",
-                                "Import cancelled · A variant with this name has a different solution.",
-                              )
-                            : t("Fichier invalide", "Invalid file"),
-                      );
-                    }
-                    open(null);
-                  }}
+                  type="range"
+                  min="0"
+                  max="1000"
+                  step="50"
+                  value={delay}
+                  onChange={(e) => change({ delay: +e.target.value })}
                 />
               </label>
+              {fullscreenButton}
+              <h3 id="pref3">{titles.help}</h3>
+              <Shortcuts keys={keys} set={(keys) => change({ keys })} t={t} />
+              <h3 id="pref4">{t("Données", "Data")}</h3>
+              <ExportCsv all={stored?.map(timedAttempt) ?? []} t={t} full />
+              <div className="choices">
+                <button
+                  className="border"
+                  disabled={
+                    !stored ||
+                    !personal ||
+                    !cases ||
+                    !groups ||
+                    !progress ||
+                    !named
+                  }
+                  onClick={() => {
+                    const url = URL.createObjectURL(
+                      new Blob(
+                        [
+                          backup(
+                            stored ?? [],
+                            personal,
+                            cases,
+                            groups,
+                            rules,
+                            progress,
+                            named,
+                          ),
+                        ],
+                        {
+                          type: "application/json",
+                        },
+                      ),
+                    );
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "tracube.json";
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 2000);
+                  }}
+                >
+                  <Download />
+                  {t("Sauvegarder", "Back up")}
+                </button>
+                <label className="border upload">
+                  <Upload />
+                  {t("Importer", "Import")}
+                  <input
+                    aria-label="JSON"
+                    type="file"
+                    accept=".json"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const n = await restore(await file.text());
+                        notify(
+                          t("Essais importés", "Imported attempts") + " · " + n,
+                        );
+                      } catch (error) {
+                        notify(
+                          error instanceof Error &&
+                            ["Custom conflict", "Duplicate name"].includes(
+                              error.message,
+                            )
+                            ? t(
+                                "Import annulé · Conflit de cas ou de groupe personnel.",
+                                "Import cancelled · Conflicting custom case or group.",
+                              )
+                            : error instanceof Error &&
+                                error.message === "Variant conflict"
+                              ? t(
+                                  "Import annulé · Une variante de ce nom a une autre solution.",
+                                  "Import cancelled · A variant with this name has a different solution.",
+                                )
+                              : t("Fichier invalide", "Invalid file"),
+                        );
+                      }
+                      open(null);
+                    }}
+                  />
+                </label>
+              </div>
+              <small>
+                {t(
+                  "Sauvegardez vos temps avant de changer de navigateur ou de site.",
+                  "Back up your times before changing browsers or sites.",
+                )}
+              </small>
             </div>
-            <small>
-              {t(
-                "Sauvegardez vos temps avant de changer de navigateur ou de site.",
-                "Back up your times before changing browsers or sites.",
-              )}
-            </small>
-          </div>
-        </main>
-      )}
-      {page === 3 && (
-        <Progress
-          key={event + sessionId}
-          session={sessionButton}
-          event={event}
-          t={t}
-          series={series}
-          detail={detail}
-          history={history}
-          averages={averages}
-          openHistory={() => open("history")}
-          change={() => open("mode")}
-        />
-      )}
+          </main>
+        )}
+        {page === 3 && (
+          <Progress
+            key={event + sessionId}
+            session={sessionButton}
+            event={event}
+            t={t}
+            series={series}
+            detail={detail}
+            history={history}
+            averages={averages}
+            openHistory={() => open("history")}
+            change={() => open("mode")}
+          />
+        )}
+      </Activity>
       {modal === "eye" && (
         <Eye close={() => open(null)} motion={motion} t={t} />
       )}
-      {modal && modal !== "eye" && (
-        <Dialog
-          drawer={
-            modal === "triggers" ||
-            modal === "history" ||
-            modal === "widgets" ||
-            modal === "panels"
+      {view && !isEditor(view) && (
+        <Screen
+          key={view + recordId}
+          view={view}
+          title={titles[view]}
+          t={t}
+          parent={
+            parentView ? titles[parentView] : (labels[page] ?? titles.settings)
           }
+          back={back}
+        >
+          {view === "detail" && !selected && (
+            <p role="status">
+              {!stored
+                ? t("Chargement…", "Loading…")
+                : t(
+                    "Ce temps est introuvable dans ce navigateur.",
+                    "This solve is not saved in this browser.",
+                  )}
+            </p>
+          )}
+          {view === "widgets" && (
+            <WidgetEditor
+              source={deskProps}
+              layouts={layouts}
+              save={saveLayouts}
+              t={t}
+            >
+              {modelPicker}
+            </WidgetEditor>
+          )}
+          {view === "panels" && <Desk {...deskProps} compact />}
+          {view === "vision" && <Vision t={t} />}
+          {view === "triggers" && (
+            <TriggerEditor
+              t={t}
+              items={rules}
+              mix={mix}
+              save={(next) =>
+                void triggers
+                  .put(next, "order")
+                  .catch(() =>
+                    notify(t("Enregistrement impossible", "Could not save")),
+                  )
+              }
+            />
+          )}
+          {view === "profile" && (
+            <div className="stack profileSheet">
+              <div className="identity">
+                <UserRound />
+                <h3>
+                  {prefs.nickname.trim() || t("Mon profil", "My profile")}
+                </h3>
+              </div>
+              <label>
+                {t("Pseudo", "Name")}
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={prefs.nickname}
+                  onChange={(e) => change({ nickname: e.target.value })}
+                />
+              </label>
+              <div className="row">
+                <small>
+                  {eventNames[event]} · {t("Temps manuels", "Manual times")}
+                </small>
+                <b>{manual.length}</b>
+              </div>
+              <div className="row">
+                <small>
+                  {t("Résolutions GAN validées", "Valid GAN solves")}
+                </small>
+                <b>
+                  {all.filter((a) => a.source === "gan" && eligible(a)).length}
+                </b>
+              </div>
+              <small>
+                {t(
+                  "Données enregistrées sur ce navigateur uniquement.",
+                  "Your data is stored in this browser only.",
+                )}
+              </small>
+              <button className="border" onClick={() => go(3)}>
+                <ChartNoAxesCombined />
+                {labels[3]}
+              </button>
+            </div>
+          )}
+          {view === "history" && (
+            <>
+              <div className="historyTools" ref={historyView.tools}>
+                <strong>
+                  {trained || (page === 0 && timerCase)
+                    ? caseName(task)
+                    : eventNames[event]}
+                </strong>
+                <span>{historyView.count}</span>
+                {!(trained && flow) && (
+                  <label className="searchBox">
+                    <Search />
+                    <input
+                      type="search"
+                      aria-label={t("Rechercher un temps", "Search solves")}
+                      placeholder={t(
+                        "Temps, cas ou mélange",
+                        "Time, case or scramble",
+                      )}
+                      value={historyView.text}
+                      onChange={(e) => historyView.search(e.target.value)}
+                    />
+                  </label>
+                )}
+                {page === 0 && recent.length > 1 && (
+                  <button onClick={() => go(3)}>
+                    <Trace times={recent} />
+                    {t("Tendance", "Trend")}
+                  </button>
+                )}
+                {page === 0 && (
+                  <button
+                    disabled={!mix.length}
+                    className="border"
+                    onClick={() => open("entry")}
+                  >
+                    <Plus />
+                    {titles.entry}
+                  </button>
+                )}
+              </div>
+              {trained && flow && rows.length ? (
+                <FlowReview rows={rows} t={t} detail={detail} />
+              ) : historyView.count === 0 && historyView.query ? (
+                <p>
+                  {t(
+                    "Aucun résultat pour cette recherche.",
+                    "No matching solves.",
+                  )}
+                </p>
+              ) : (
+                <>
+                  {history(
+                    historyView.shown,
+                    historyList.length,
+                    historyView.indices,
+                  )}
+                  {historyView.count > historyView.shown.length && (
+                    <button
+                      className="border moreRows"
+                      onClick={historyView.more}
+                    >
+                      {t("Voir plus", "Show more")} · {historyView.shown.length}{" "}
+                      / {historyView.count}
+                    </button>
+                  )}
+                </>
+              )}
+            </>
+          )}
+          {view === "detail" && selected && (
+            <>
+              <div className="row solveHeading">
+                <h2>{resultTime(selected)}</h2>
+                <span>
+                  {!selected.caseId && eventNames[eventOf(selected)] + " · "}
+                  {selected.caseId &&
+                    (selected.section?.name ??
+                      selected.custom?.name ??
+                      selected.caseId) + " · "}
+                  {selected.variant && variantLabel(selected, t) + " · "}
+                  {sources[selected.source]} ·{" "}
+                  {new Date(selected.date).toLocaleString(lang, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                  {selected.status !== "ok" &&
+                    " · " + statuses[selected.status]}
+                </span>
+              </div>
+              {selected.flow ? (
+                <p className="alg">
+                  {caseLabel(selected)} ·{" "}
+                  {selected.moves.map((m) => m.move).join(" ")}
+                </p>
+              ) : (
+                <>
+                  {selected.multi ? (
+                    selected.multi.map((m, i) => (
+                      <p key={i} className="alg">
+                        {i + 1}. {m.join(" ")}
+                      </p>
+                    ))
+                  ) : !selected.moves.length ? (
+                    <ScrambleReview
+                      moves={selected.scramble}
+                      event={eventOf(selected)}
+                      t={t}
+                      rules={rules}
+                    />
+                  ) : (
+                    <p className="alg">
+                      <Sequence moves={selected.scramble} rules={rules} />
+                    </p>
+                  )}
+                </>
+              )}
+              {selected.moves.length > 0 && (
+                <>
+                  <Replay
+                    start={replayStart}
+                    attempt={selected}
+                    t={t}
+                    run={trainSection}
+                  />
+                  <small>
+                    {selected.flow ? (
+                      t("Cube virtuel", "Virtual cube")
+                    ) : (
+                      <>
+                        {t("Réaction estimée", "Estimated reaction")}{" "}
+                        {selected.reaction === undefined ||
+                        selected.moves[0].recovered
+                          ? "—"
+                          : format(selected.reaction) + " s"}
+                      </>
+                    )}{" "}
+                    · {selected.moves.length} {t("mouvements", "moves")} ·{" "}
+                    {selected.flow && !selected.flow.timed
+                      ? t("Chrono désactivé", "Timer off")
+                      : (timingNotice(selected) ??
+                        t("Temps à réception", "Reception time"))}
+                  </small>
+                  <button
+                    className="primary"
+                    onClick={() => practice(selected)}
+                  >
+                    {selected.flow
+                      ? t("Reprendre cette position", "Retry this position")
+                      : t("Travailler ce cas", "Practice this case")}
+                  </button>
+                </>
+              )}
+              <div className="row">
+                <div>
+                  {(["ok", "+2", "DNF"] as const).map((p) => (
+                    <button
+                      key={p}
+                      className={selected.penalty === p ? "chosen" : ""}
+                      onClick={async () => {
+                        const a = { ...selected, penalty: p };
+                        await attempts.update(a.id, { penalty: p });
+                        select((current) =>
+                          current?.id === a.id
+                            ? { ...current, penalty: p }
+                            : current,
+                        );
+                        if (a.id === last?.id) show(a);
+                      }}
+                    >
+                      {p === "ok" ? "OK" : p}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  title={t("Supprimer", "Delete")}
+                  onClick={async () => {
+                    await attempts.delete(selected.id);
+                    undo(selected);
+                    if (last?.id === selected.id) show(undefined);
+                    select(undefined);
+                    back();
+                  }}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            </>
+          )}
+          {view === "help" && (
+            <>
+              <Shortcuts keys={keys} set={(keys) => change({ keys })} t={t} />
+              <p>
+                {t(
+                  "Bibliothèque · Maj + clic sélectionne plusieurs cas pour modifier leur statut. Échap quitte la sélection.",
+                  "Library · Shift + click selects several cases to update their status. Escape cancels selection.",
+                )}
+              </p>
+              <p>
+                {keyLabel} ·{" "}
+                {inspection &&
+                  t(
+                    "Appuyez une première fois pour inspecter. ",
+                    "Press once for inspection. ",
+                  )}
+                {t(
+                  "Maintenez puis relâchez pour démarrer. Appuyez à nouveau pour arrêter. Échap annule.",
+                  "Hold then release to start. Press again to stop. Escape cancels.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "Cube connecté · Échap pour recommencer. Maj + " +
+                    labelKey(keys.repeat, t) +
+                    " pour enchaîner après un essai.",
+                  "Smart cube · Escape to restart. Shift + " +
+                    labelKey(keys.repeat, t) +
+                    " for the next attempt.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "Simulateur · U R F D L B, Maj pour le sens inverse.",
+                  "Simulator · U R F D L B, Shift for inverse turns.",
+                )}
+              </p>
+            </>
+          )}
+        </Screen>
+      )}
+      {popup && modal && modal !== "eye" && (
+        <Dialog
           title={titles[modal]}
           close={() => {
             if (modal === "connect" && device.connecting) device.close();
@@ -2908,18 +3327,6 @@ function App() {
               }}
             />
           )}
-          {modal === "widgets" && (
-            <WidgetEditor
-              source={deskProps}
-              layouts={layouts}
-              save={saveLayouts}
-              t={t}
-            >
-              {modelPicker}
-            </WidgetEditor>
-          )}
-          {modal === "panels" && <Desk {...deskProps} compact />}
-          {modal === "vision" && <Vision t={t} />}
           {modal === "flow" && flow && (
             <FlowOptions
               config={flow.options}
@@ -2928,20 +3335,6 @@ function App() {
                 change({ infinite });
                 changeCase(infiniteTask(infinite));
               }}
-            />
-          )}
-          {modal === "triggers" && (
-            <TriggerEditor
-              t={t}
-              items={rules}
-              mix={mix}
-              save={(next) =>
-                void triggers
-                  .put(next, "order")
-                  .catch(() =>
-                    notify(t("Enregistrement impossible", "Could not save")),
-                  )
-              }
             />
           )}
           {modal === "mode" && (
@@ -3033,83 +3426,6 @@ function App() {
               {notice && <small role="alert">{notice}</small>}
             </form>
           )}
-          {modal === "profile" && (
-            <div className="stack">
-              <div className="identity">
-                <UserRound />
-                <h3>
-                  {prefs.nickname.trim() || t("Mon profil", "My profile")}
-                </h3>
-              </div>
-              <label>
-                {t("Pseudo", "Name")}
-                <input
-                  type="text"
-                  maxLength={24}
-                  value={prefs.nickname}
-                  onChange={(e) => change({ nickname: e.target.value })}
-                />
-              </label>
-              <div className="row">
-                <small>
-                  {eventNames[event]} · {t("Temps manuels", "Manual times")}
-                </small>
-                <b>{manual.length}</b>
-              </div>
-              <div className="row">
-                <small>
-                  {t("Résolutions GAN validées", "Valid GAN solves")}
-                </small>
-                <b>
-                  {all.filter((a) => a.source === "gan" && eligible(a)).length}
-                </b>
-              </div>
-              <small>
-                {t(
-                  "Données enregistrées sur ce navigateur uniquement.",
-                  "Your data is stored in this browser only.",
-                )}
-              </small>
-              <button className="border" onClick={() => go(3)}>
-                <ChartNoAxesCombined />
-                {labels[3]}
-              </button>
-            </div>
-          )}
-          {modal === "history" && (
-            <>
-              <small>
-                {page === 3
-                  ? eventNames[event] +
-                    " · " +
-                    t("Tous les essais", "All attempts")
-                  : trained || timerCase
-                    ? caseName(task)
-                    : eventNames[event]}
-              </small>
-              {page === 0 && recent.length > 1 && (
-                <button onClick={() => go(3)}>
-                  <Trace times={recent} />
-                  {t("Tendance", "Trend")}
-                </button>
-              )}
-              {trained && flow && rows.length ? (
-                <FlowReview rows={rows} t={t} detail={detail} />
-              ) : (
-                history(page === 3 ? eventRows : rows)
-              )}
-              {page === 0 && (
-                <button
-                  disabled={!mix.length}
-                  className="border"
-                  onClick={() => open("entry")}
-                >
-                  <Plus />
-                  {titles.entry}
-                </button>
-              )}
-            </>
-          )}
           {modal === "connect" &&
             (d?.synced ? (
               <>
@@ -3164,147 +3480,6 @@ function App() {
             ) : (
               connection
             ))}
-          {modal === "detail" && selected && (
-            <>
-              <div className="row">
-                <h2>{resultTime(selected)}</h2>
-                <span>
-                  {!selected.caseId && eventNames[eventOf(selected)] + " · "}
-                  {selected.caseId &&
-                    (selected.section?.name ??
-                      selected.custom?.name ??
-                      selected.caseId) + " · "}
-                  {selected.variant && variantLabel(selected, t) + " · "}
-                  {sources[selected.source]}
-                  {selected.status !== "ok" &&
-                    " · " + statuses[selected.status]}
-                </span>
-              </div>
-              {selected.flow ? (
-                <p className="alg">
-                  {caseLabel(selected)} ·{" "}
-                  {selected.moves.map((m) => m.move).join(" ")}
-                </p>
-              ) : (
-                <>
-                  {selected.multi ? (
-                    selected.multi.map((m, i) => (
-                      <p key={i} className="alg">
-                        {i + 1}. {m.join(" ")}
-                      </p>
-                    ))
-                  ) : (
-                    <p className="alg">
-                      <Sequence moves={selected.scramble} rules={rules} />
-                    </p>
-                  )}
-                </>
-              )}
-              {selected.moves.length > 0 && (
-                <>
-                  <Replay
-                    start={replayStart}
-                    attempt={selected}
-                    t={t}
-                    run={trainSection}
-                  />
-                  <small>
-                    {selected.flow ? (
-                      t("Cube virtuel", "Virtual cube")
-                    ) : (
-                      <>
-                        {t("Réaction estimée", "Estimated reaction")}{" "}
-                        {selected.reaction === undefined ||
-                        selected.moves[0].recovered
-                          ? "—"
-                          : format(selected.reaction) + " s"}
-                      </>
-                    )}{" "}
-                    · {selected.moves.length} {t("mouvements", "moves")} ·{" "}
-                    {selected.flow && !selected.flow.timed
-                      ? t("Chrono désactivé", "Timer off")
-                      : (timingNotice(selected) ??
-                        t("Temps à réception", "Reception time"))}
-                  </small>
-                  <button
-                    className="primary"
-                    onClick={() => practice(selected)}
-                  >
-                    {selected.flow
-                      ? t("Reprendre cette position", "Retry this position")
-                      : t("Travailler ce cas", "Practice this case")}
-                  </button>
-                </>
-              )}
-              <div className="row">
-                <div>
-                  {(["ok", "+2", "DNF"] as const).map((p) => (
-                    <button
-                      key={p}
-                      className={selected.penalty === p ? "chosen" : ""}
-                      onClick={async () => {
-                        const a = { ...selected, penalty: p };
-                        await attempts.update(a.id, { penalty: p });
-                        select((current) =>
-                          current?.id === a.id
-                            ? { ...current, penalty: p }
-                            : current,
-                        );
-                        if (a.id === last?.id) show(a);
-                      }}
-                    >
-                      {p === "ok" ? "OK" : p}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  title={t("Supprimer", "Delete")}
-                  onClick={async () => {
-                    await attempts.delete(selected.id);
-                    undo(selected);
-                    if (last?.id === selected.id) show(undefined);
-                    open(null);
-                  }}
-                >
-                  <Trash2 />
-                </button>
-              </div>
-            </>
-          )}
-          {modal === "help" && (
-            <>
-              <Shortcuts keys={keys} set={(keys) => change({ keys })} t={t} />
-              <p>
-                {t(
-                  "Bibliothèque · Maj + clic sélectionne plusieurs cas pour modifier leur statut. Échap quitte la sélection.",
-                  "Library · Shift + click selects several cases to update their status. Escape cancels selection.",
-                )}
-              </p>
-              <p>
-                {keyLabel} ·{" "}
-                {t(
-                  "Maintenez puis relâchez pour démarrer. Appuyez à nouveau pour arrêter. Échap annule.",
-                  "Hold then release to start. Press again to stop. Escape cancels.",
-                )}
-              </p>
-              <p>
-                {t(
-                  "Cube connecté · Échap pour recommencer. Maj + " +
-                    labelKey(keys.repeat, t) +
-                    " pour enchaîner après un essai.",
-                  "Smart cube · Escape to restart. Shift + " +
-                    labelKey(keys.repeat, t) +
-                    " for the next attempt.",
-                )}
-              </p>
-              <p>
-                {t(
-                  "Simulateur · U R F D L B, Maj pour le sens inverse.",
-                  "Simulator · U R F D L B, Shift for inverse turns.",
-                )}
-              </p>
-            </>
-          )}
         </Dialog>
       )}
       {(notice || deleted) && (

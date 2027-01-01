@@ -86,7 +86,7 @@
   font-weight: 680;
   background: var(--tint);
   padding: 0.08em 0.2em;
-  border-radius: 5px;
+  border-radius: var(--edge);
 }
 .smartStatus,
 .app .desk .timerTools .activeLink {
@@ -292,7 +292,7 @@
 }
 .app .shortcuts button {
   font: 500 14px var(--ui);
-  border-radius: 8px;
+  border-radius: var(--edge);
   padding: 8px 10px;
 }
 .app .shortcuts button:not(:last-child) {
@@ -303,7 +303,7 @@
   background: var(--tint);
 }
 .shortcuts kbd {
-  border-radius: 5px;
+  border-radius: var(--edge);
   padding: 5px 8px;
   background: var(--quiet);
   font: 500 13px var(--numbers);
@@ -368,7 +368,7 @@
   gap: clamp(6px, 0.65vw, 12px);
 }
 .app .catalog .caseSet button {
-  border-radius: 10px;
+  border-radius: var(--edge);
   gap: 8px;
   padding: clamp(9px, 1.55svh, 18px) 2px;
 }

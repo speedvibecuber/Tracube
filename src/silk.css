@@ -59,7 +59,7 @@ select {
     background-color 0.2s,
     color 0.2s,
     scale 0.25s;
-  border-radius: 6px;
+  border-radius: var(--edge);
 }
 [data-motion="true"] :is(button, nav a, .upload):active:not(:disabled) {
   scale: 0.95;
@@ -231,7 +231,7 @@ kbd {
   font: 500 12px Inter;
   padding: 4px 10px;
   border: 1px solid var(--dim);
-  border-radius: 5px;
+  border-radius: var(--edge);
   color: var(--ink);
   background: none;
 }
@@ -275,34 +275,15 @@ dialog {
   background: var(--base);
   color: var(--ink);
   border: 1px solid var(--dim);
-  border-radius: 14px;
+  border-radius: var(--panel-edge);
   box-shadow: 0 20px 70px #0003;
 }
 dialog::backdrop {
   background: #0007;
   backdrop-filter: none;
 }
-dialog.drawer {
-  margin: 14px auto 14px 14px;
-  height: calc(100dvh - 28px);
-  max-height: none;
-  width: min(92vw, 425px);
-}
-.drawer .dialogBody {
-  height: 100%;
-  justify-content: flex-start;
-  gap: 7px;
-}
-.drawer .history {
-  max-height: none;
-  min-height: 0;
-  flex: 1;
-}
-.drawer .empty {
-  flex: 1;
-}
 .history button {
-  border-radius: 10px;
+  border-radius: var(--edge);
   overflow-wrap: anywhere;
 }
 .history small {
@@ -310,7 +291,7 @@ dialog.drawer {
 }
 select,
 input:not([type="checkbox"], [type="range"], [type="file"]) {
-  border-radius: 7px;
+  border-radius: var(--edge);
 }
 
 .toast {
@@ -437,9 +418,6 @@ input:not([type="checkbox"], [type="range"], [type="file"]) {
 }
 [data-motion="true"] dialog[open] {
   animation: enter 0.27s ease-out;
-}
-[data-motion="true"] .drawer[open] {
-  animation: slide 0.32s cubic-bezier(0.22, 0.7, 0.25, 1);
 }
 [data-motion="true"] main,
 [data-motion="true"] .record span {
@@ -584,9 +562,6 @@ input:not([type="checkbox"], [type="range"], [type="file"]) {
   .hint {
     font-size: 12px;
     white-space: nowrap;
-  }
-  .drawer .dialogBody {
-    padding: 17px;
   }
 }
 @media (max-width: 640px) {

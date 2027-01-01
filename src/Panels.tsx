@@ -210,7 +210,7 @@ export function PanelData({
   }
   if (!values.length || (id === "trend" && values.length < 2))
     return (
-      <small>
+      <small className={id === "trend" ? "emptyTrend" : undefined}>
         {id === "trend"
           ? t("Dès deux temps valides", "After two valid solves")
           : t("Aucun temps valide", "No valid solves")}

@@ -29,7 +29,7 @@
 .app .widget[data-surface="true"][data-flat="false"]:not([data-mini="true"]) {
   padding: clamp(12px, 1.1vw, 20px);
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: var(--panel-edge);
   background: color-mix(in srgb, var(--bg) 83%, #9197b2 6%);
   backdrop-filter: blur(16px);
   box-shadow: 0 6px 16px #0000000a;
@@ -172,7 +172,7 @@
   gap: 0.32em;
   padding: 0.7em 0.25em;
   background: var(--quiet);
-  border-radius: 8px;
+  border-radius: var(--edge);
 }
 .miniMetrics b {
   color: var(--ink);
@@ -355,27 +355,6 @@
   }
 }
 /* Widget studio */
-.app .drawer:has(.widgetEditor) {
-  margin: auto;
-  inset: 0;
-  width: min(990px, 95vw);
-  max-width: 95vw;
-  height: min(766px, 92dvh);
-  border-radius: 20px;
-  overflow: hidden;
-}
-.app .drawer:has(.widgetEditor)::backdrop {
-  background: #05060a77;
-  backdrop-filter: blur(7px);
-}
-.app .drawer:has(.widgetEditor) .dialogBody {
-  /* Size the two scroll panes from the dialog, not the height of all cards. */
-  height: 100%;
-  padding: 18px 22px 22px;
-  gap: 14px;
-  overflow: hidden;
-  min-height: 0;
-}
 .app .widgetEditor {
   display: grid;
   grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
@@ -445,7 +424,7 @@
 .app .widgetEditor .arrange button,
 .app .tune .metricsChoice button {
   background: var(--quiet);
-  border-radius: 7px;
+  border-radius: var(--edge);
   min-width: 0;
   color: var(--muted);
   font: 500 12px var(--ui);
@@ -458,7 +437,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 6px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--panel-edge);
   background: color-mix(in srgb, var(--bg) 80%, transparent);
   padding: 8px;
 }
@@ -473,7 +452,7 @@
 .mapZone {
   background: var(--quiet);
   padding: 6px;
-  border-radius: 9px;
+  border-radius: var(--edge);
 }
 .zoneHead {
   display: flex;
@@ -563,7 +542,7 @@
   margin: 0.5em 0;
   border: none;
   background: var(--quiet);
-  border-radius: 10px;
+  border-radius: var(--edge);
   padding: 12px;
   display: grid;
   gap: 10px;
@@ -597,17 +576,11 @@
   width: 6em;
   border: 1px solid var(--line);
   padding: 0.5em;
-  border-radius: 6px;
+  border-radius: var(--edge);
   background: var(--bg);
   color: var(--ink);
 }
 @media (max-width: 800px) {
-  .app .drawer:has(.widgetEditor) .dialogBody {
-    padding: 14px;
-    overflow-y: auto;
-    scrollbar-width: none;
-    overflow-x: hidden;
-  }
   .app .widgetEditor {
     display: flex;
     min-height: auto;

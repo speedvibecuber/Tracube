@@ -17,7 +17,7 @@
   background: var(--quiet);
   padding: 4px;
   gap: 3px;
-  border-radius: 14px;
+  border-radius: var(--panel-edge);
 }
 .app header nav a,
 .app .tools button,
@@ -26,7 +26,7 @@
 .focusSwitch,
 .app .methodTabs button,
 .app .afterSolve button {
-  border-radius: 10px;
+  border-radius: var(--edge);
   transition:
     background 0.19s,
     color 0.19s;
@@ -133,7 +133,7 @@
 .app .afterSolve .resultActions {
   padding: 3px;
   background: var(--quiet);
-  border-radius: 12px;
+  border-radius: var(--panel-edge);
   gap: 0;
 }
 .app .afterSolve button {
@@ -278,7 +278,7 @@
 }
 .sessionList > button {
   overflow-wrap: anywhere;
-  border-radius: 10px;
+  border-radius: var(--edge);
   padding: 12px 14px;
   justify-content: flex-start;
 }
@@ -301,7 +301,7 @@
   flex: 1;
   background: var(--quiet);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--edge);
   color: var(--ink);
 }
 .battleLobby code {
@@ -315,7 +315,7 @@
   gap: 6px;
   font-size: 13px;
   background: var(--quiet);
-  border-radius: 12px;
+  border-radius: var(--panel-edge);
   padding: 20px 4px;
 }
 .battleLobby b {
@@ -346,7 +346,7 @@
 }
 .app .preferencesPage aside button {
   padding: 11px 13px;
-  border-radius: 9px;
+  border-radius: var(--edge);
   font-size: 14px;
   justify-content: flex-start;
 }
@@ -371,7 +371,7 @@
   padding: clamp(14px, 2.4vw, 36px);
   gap: 16px;
   background: var(--base);
-  border-radius: 18px;
+  border-radius: var(--panel-edge);
   border: 1px solid var(--line);
   scroll-padding-top: 18px;
 }
@@ -425,12 +425,11 @@
   border: 1px solid var(--line);
   box-shadow: 0 4px 20px #0000000c;
   backdrop-filter: blur(var(--cardBlur));
-  border-radius: 16px;
+  border-radius: var(--panel-edge);
 }
 .app[data-glass="true"]
   :is(.desk, .compactWidgets)
-  .widget[data-surface="true"][data-flat="false"]:not([data-mini="true"]),
-.app[data-glass="true"] .drawer:has(.widgetEditor) {
+  .widget[data-surface="true"][data-flat="false"]:not([data-mini="true"]) {
   background:
     linear-gradient(148deg, #ffffff0e, transparent 35%, #afa3ff08),
     color-mix(in srgb, var(--panelColor) 68%, transparent);
@@ -463,19 +462,14 @@
 }
 .app .widget .miniMetrics > div {
   background: var(--quiet);
-  border-radius: 8px;
-}
-.app .drawer:has(.widgetEditor) {
-  background: color-mix(in srgb, var(--base) 96%, var(--ink));
-  border: 1px solid var(--line);
-  box-shadow: 0 24px 90px #0005;
+  border-radius: var(--edge);
 }
 .app .widgetEditor .widgetChoice {
   flex: none;
   padding: 12px;
   background: var(--quiet);
   border: 1px solid transparent;
-  border-radius: 13px;
+  border-radius: var(--panel-edge);
   transition:
     background 0.2s,
     border-color 0.2s;
@@ -494,15 +488,15 @@
 }
 .app .widgetEditor .mapDesk {
   background: var(--bg);
-  border-radius: 14px;
+  border-radius: var(--panel-edge);
 }
 .app .widgetEditor .mapZone {
-  border-radius: 11px;
+  border-radius: var(--edge);
 }
 .app .widgetEditor .mapTime {
   background: var(--soft);
   color: var(--accent);
-  border-radius: 10px;
+  border-radius: var(--edge);
 }
 .app .widgetEditor .planPane > * {
   flex: none;
@@ -531,9 +525,6 @@
   font: 550 1.65em var(--numbers);
   color: var(--ink);
 }
-.app dialog:has(.replay) {
-  width: min(94vw, 580px);
-}
 .app .replay canvas.film {
   height: clamp(124px, 24svh, 250px);
   width: auto;
@@ -546,19 +537,8 @@
   scrollbar-width: thin;
 }
 @media (max-height: 700px) {
-  .app dialog:has(.replay) .dialogBody,
   .app .replay {
     gap: 9px;
-  }
-  .app dialog:has(.replay) .dialogBody {
-    padding: 14px;
-  }
-  .app dialog:has(.replay) .dialogBody > .row:first-child {
-    padding-bottom: 6px;
-  }
-  .app dialog:has(.replay) .alg {
-    font-size: 13px;
-    line-height: 1.4;
   }
 }
 .app canvas.film {
@@ -581,7 +561,7 @@
   position: relative;
   align-items: center;
   gap: 2px;
-  border-radius: 6px;
+  border-radius: var(--edge);
 }
 .track > i {
   height: 100%;
@@ -621,7 +601,7 @@
   grid-template-columns: 86px 60px minmax(0, 1fr);
   padding: 7px 8px;
   text-align: left;
-  border-radius: 8px;
+  border-radius: var(--edge);
   gap: 8px;
   font: 500 12px var(--ui);
   font-variant-numeric: tabular-nums;
@@ -677,7 +657,7 @@
 }
 .app .academySplit[data-lab="false"] .lessons > section {
   background: color-mix(in srgb, var(--base) 65%, transparent);
-  border-radius: 16px;
+  border-radius: var(--panel-edge);
   padding: 20px;
 }
 .app .academySplit .lessons h2 {
@@ -686,7 +666,7 @@
   margin: 0 0 14px;
 }
 .app .academySplit .lessons section > div > button {
-  border-radius: 10px;
+  border-radius: var(--edge);
   background: var(--quiet);
   color: var(--muted);
   transition:
@@ -721,7 +701,7 @@
   min-height: 0;
   min-width: 0;
   background: color-mix(in srgb, var(--base) 65%, transparent);
-  border-radius: 16px;
+  border-radius: var(--panel-edge);
   padding: 16px;
 }
 .app .progress .curve {
@@ -740,7 +720,7 @@
 .solveProfile {
   background: var(--base);
   padding: 16px;
-  border-radius: 14px;
+  border-radius: var(--panel-edge);
   margin-bottom: 12px;
 }
 .solveProfile > div,
@@ -895,7 +875,7 @@
   gap: 4px;
   padding: 0.7em 0.5em;
   background: var(--quiet);
-  border-radius: 8px;
+  border-radius: var(--edge);
   font-size: 0.81em;
   text-align: center;
 }
@@ -948,7 +928,7 @@
   height: 20px;
   transform: translateX(-50%);
   background: var(--ink);
-  border-radius: 8px;
+  border-radius: var(--edge);
   box-shadow: 0 1px 5px #0007;
   pointer-events: none;
 }

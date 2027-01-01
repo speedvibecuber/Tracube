@@ -8,7 +8,13 @@ Chronomètre multi-épreuve et atelier CFOP pour Chrome sur ordinateur. L’appl
 
 ## Chrono et widgets
 
-Le chrono s’ouvre sur un fond sombre **Uni** avec l’accent Lilas. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Uni** et **Accent → Lilas**.
+Le chrono s’ouvre sur un fond sombre **Uni** avec l’accent **Violet**. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Uni** et **Accent → Violet**.
+
+**Navigation.** Le trait violet repère l’onglet actif. Dans les réglages et l’entraînement, une ligne colorée indique la rubrique ou la méthode sélectionnée. Les pages secondaires affichent une flèche de retour et le nom de la page précédente. Échap ou Précédent permet de revenir. On peut recharger une page ou l’enregistrer comme favori, par exemple [Widgets](https://speedvibecuber.github.io/Tracube/#timer/widgets), [Historique](https://speedvibecuber.github.io/Tracube/#timer/history) ou [Groupes de mouvements](https://speedvibecuber.github.io/Tracube/#settings/triggers). Un lien vers un temps identifie l’enregistrement local. Il ne transfère aucune donnée vers un autre appareil. Les modifications d’un formulaire de bibliothèque doivent être enregistrées avant de quitter la page.
+
+**Recherche.** La galerie se filtre par nom ou par description, avec ou sans accents. L’historique accepte une durée, un cas, une source ou une suite de coups. Le filtre s’applique à toute la série, même si seuls les 100 premiers résultats sont affichés. « Voir plus » prolonge la liste. Le retour depuis un détail conserve la recherche et la position dans la liste. Pour les résolutions manuelles avec un mélange simple, un patron 2D permet de vérifier chaque coup du mélange.
+
+Voir aussi la [revue d’usage simulée](REVUE-INTERFACE.md).
 
 - Cliquer sur un coup du mélange pour voir la position correspondante. Cliquer à nouveau ou choisir **Fin** pour revenir au mélange complet. Faire glisser le cube pour le tourner et double-cliquer pour le recentrer. Le modèle **Speed** est sélectionné par défaut. **Widgets → Modèle du cube** permet de revenir au modèle **Classique** sur tous les écrans.
 - Appuyer une fois pour inspecter, puis maintenir la touche configurée ou les chiffres et relâcher au vert. Pendant la résolution, le chrono se recentre et les commandes s’effacent. Appuyer à nouveau pour arrêter. Un nouveau record déclenche une onde si les animations sont actives.
@@ -217,7 +223,7 @@ Si Chromium est déjà installé, définir `CHROMIUM_PATH` pour utiliser son ex�
 
 Dans **Settings → Pages → Build and deployment → Source**, sélectionner **GitHub Actions**. Vérifier que les Actions sont autorisées. Le [workflow](.github/workflows/pages.yml) vérifie les PR et les push vers `main`. Sur push uniquement, après tous les contrôles, il publie le contenu de `dist` avec les actions officielles. Après activation, relancer le déploiement du dernier push si nécessaire. Vérifier l’URL fournie par le job et son lien direct `#training`.
 
-La base locale est `/tracube/`. En CI, `PAGES_BASE` reprend la casse du dépôt, actuellement `/Tracube/`. Pour reproduire la CI en shell POSIX, lancer `export PAGES_BASE=/Tracube/` avant la compilation et les tests. Le manifeste, les fichiers de police et le service worker sont locaux. Le build inclut les notices des dépendances dans `third-party.txt`. La vidéo de démonstration se charge à la demande en ligne depuis les réglages. Le service worker précharge le reste de la distribution et laisse une nouvelle version en attente tant que l’ancienne possède des onglets ouverts. Une première visite en ligne est nécessaire.
+La base locale est `/tracube/`. En CI, `PAGES_BASE` reprend la casse du dépôt, actuellement `/Tracube/`. Pour reproduire la CI en shell POSIX, lancer `export PAGES_BASE=/Tracube/` avant la compilation et les tests. Le manifeste, les fichiers de police et le service worker sont locaux. Le build inclut les notices des dépendances dans `third-party.txt`. Le service worker précharge la distribution et laisse une nouvelle version en attente tant que l’ancienne possède des onglets ouverts. Une première visite en ligne est nécessaire.
 
 ## Transférer ses temps
 

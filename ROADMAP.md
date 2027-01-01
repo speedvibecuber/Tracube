@@ -2,6 +2,14 @@
 
 Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessitant un cube et la publication du site.
 
+## Interface graphite et violet
+
+- [x] Harmoniser les angles des panneaux et des commandes, les barres de navigation et les états de sélection. Préserver les préférences existantes.
+- [x] Donner une adresse aux outils, aux éditeurs de la bibliothèque et aux reconstitutions avec retour au clavier et navigation du navigateur.
+- [x] Filtrer les widgets et l’historique, conserver les numéros des temps et retrouver la position de lecture. Vérifier la lisibilité à partir de 320 px.
+- [x] Vérifier le mélange enregistré coup par coup avec le patron 2D et afficher les étapes du GAN à côté du cube sur ordinateur.
+- [x] Documenter les [critiques simulées et leurs corrections](REVUE-INTERFACE.md).
+
 ## Chrono, suivi et duels
 
 - [x] Inspection par défaut, mode focus et enchaînement automatique avec le GAN. Arrêt manuel, correction et suppression sous le temps.
@@ -85,7 +93,7 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 
 ### Recette logicielle
 
-129 tests Vitest et 58 scénarios Playwright. Les essais incluent le défilement à la molette, la lecture des quatre paires F2L, le suivi du gyroscope et deux manches WebRTC entre deux navigateurs avec une signalisation simulée. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
+129 tests Vitest et 62 scénarios Playwright. Les essais incluent le défilement à la molette, la lecture des quatre paires F2L, le suivi du gyroscope et deux manches WebRTC entre deux navigateurs avec une signalisation simulée. La suite couvre notamment la correction d’un mauvais tour, les rafales, les doublons, les pertes, la coupure, la sauvegarde unique, les variantes strictes, l’AUF, deux essais de suite, les pénalités, les imports répétés, la migration IndexedDB, les groupes mixtes, le suivi de la souris, le redémarrage hors ligne, les exercices CFOP, la reprise d’une étape de replay, les révisions et le CSV. Les tests de mise en page utilisent 1366 × 768 et 1920 × 1080 en français et anglais dans les deux thèmes. Le centrage et les commandes sont également vérifiés à 320 × 568, 390 × 844 et 667 × 375. Les événements matériels de test sont fictifs. Voir [les commandes](README.md#contrôles).
 
 ## Phase 2 · Apprentissage
 

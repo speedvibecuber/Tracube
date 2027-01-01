@@ -10,6 +10,8 @@ import {
   ArrowLeft,
   Timer,
   History,
+  Folder,
+  FolderOpen,
 } from "lucide-react";
 import { Cube, CubeNet, Diagram, FaceIcon } from "./Cube";
 import { LiveCube } from "./LiveCube";
@@ -580,6 +582,7 @@ export function Academy({
             role="group"
             aria-label={t("Méthode", "Method")}
           >
+            <h2>{t("Méthode", "Method")}</h2>
             {methodsList.map((m) => (
               <button
                 key={m}
@@ -587,6 +590,7 @@ export function Academy({
                 aria-pressed={method === m}
                 onClick={() => selectMethod(m)}
               >
+                {method === m ? <FolderOpen /> : <Folder />}
                 {m}
                 <small>{methods[m].length + (m === "CFOP" ? 2 : 0)}</small>
               </button>

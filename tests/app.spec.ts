@@ -50,14 +50,19 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
   await p.keyboard.down("Space");
   await p.keyboard.up("Space");
   await p.keyboard.press("KeyH");
-  await expect(p.locator("dialog[open]")).toBeVisible();
-  await expect(p.locator("dialog .history button")).toHaveCount(1);
+  await expect(p.locator("main[data-screen=history]")).toBeVisible();
+  await expect(
+    p.locator("main[data-screen=history] .history button"),
+  ).toHaveCount(1);
   await p.keyboard.press("Escape");
+  await expect(clock).toBeVisible();
   await p.reload();
   await expect(clock).toBeVisible();
   await p.keyboard.press("KeyH");
-  await expect(p.locator("dialog[open]")).toBeVisible();
-  await expect(p.locator("dialog .history button")).toHaveCount(1);
+  await expect(p.locator("main[data-screen=history]")).toBeVisible();
+  await expect(
+    p.locator("main[data-screen=history] .history button"),
+  ).toHaveCount(1);
   await p.keyboard.press("Escape");
   await p.getByTitle("Saisie manuelle").click();
   const field = p.locator("input[name=seconds]");
@@ -69,13 +74,17 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
   await expect(p.locator(".history button")).toHaveCount(2);
   await p.locator(".history button").first().click();
   await p
-    .getByRole("dialog")
+    .locator("main[data-screen=detail]")
     .getByRole("button", { name: "+2", exact: true })
     .click();
-  await p.getByRole("dialog").getByTitle("Supprimer", { exact: true }).click();
+  await p
+    .locator("main[data-screen=detail]")
+    .getByTitle("Supprimer", { exact: true })
+    .click();
   await click(p, "Annuler");
-  await p.keyboard.press("KeyH");
-  await expect(p.getByText("14.34 +")).toBeVisible();
+  await expect(
+    p.locator("main[data-screen=history] .history b").first(),
+  ).toHaveText("14.34 +");
 });
 test("PLL T correction, live moves, replay, repeated case and isolation", async ({
   page: p,
@@ -849,17 +858,18 @@ test("personal GAN variant stays separate and replayable after deletion", async 
   await expect(p.locator(".caseToolbar")).toContainText("Inverse");
 });
 
-test("the local profile and history drawer keep their data after reload", async ({
+test("the local profile and history page keep their data after reload", async ({
   page: p,
 }) => {
   await p.goto("./");
   await click(p, "Profil local");
   await p.getByLabel("Pseudo").fill("Lune");
   await p.keyboard.press("Escape");
+  await expect(p.getByTestId("timer")).toBeVisible();
   await p.keyboard.press("KeyH");
-  await expect(p.locator("dialog.drawer")).toBeVisible();
+  await expect(p.locator("main[data-screen=history]")).toBeVisible();
   await p
-    .locator("dialog.drawer")
+    .locator("main[data-screen=history]")
     .getByRole("button", { name: "Saisie manuelle" })
     .click();
   await p.locator("input[name=seconds]").fill("145.56");
@@ -869,10 +879,13 @@ test("the local profile and history drawer keep their data after reload", async 
   await click(p, "Profil local");
   await expect(p.getByLabel("Pseudo")).toHaveValue("Lune");
   await p.keyboard.press("Escape");
+  await expect(p.getByTestId("timer")).toBeVisible();
   await p.keyboard.press("KeyH");
-  await expect(p.locator(".drawer .history b")).toHaveText("2:25.56");
+  await expect(p.locator("main[data-screen=history] .history b")).toHaveText(
+    "2:25.56",
+  );
   await p.keyboard.press("Escape");
-  await expect(p.locator("dialog.drawer")).toHaveCount(0);
+  await expect(p.locator("main[data-screen=history]")).toHaveCount(0);
 });
 
 test("portrait and landscape keep the timer centred, with pointer controls and focus mode", async ({
@@ -918,8 +931,10 @@ test("portrait and landscape keep the timer centred, with pointer controls and f
   await p.mouse.click(196, 420);
   await expect(p.locator("nav")).toBeVisible();
   await p.keyboard.press("KeyH");
-  await expect(p.locator("dialog[open]")).toBeVisible();
-  await expect(p.locator("dialog .history button")).toHaveCount(1);
+  await expect(p.locator("main[data-screen=history]")).toBeVisible();
+  await expect(
+    p.locator("main[data-screen=history] .history button"),
+  ).toHaveCount(1);
   await p.keyboard.press("Escape");
 });
 
@@ -973,6 +988,8 @@ test("personal cases and mixed groups train in order and survive offline reload"
   await p.goto("./#library");
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await click(p, "Nouveau cas");
+  await expect(p).toHaveURL(/#library\/new-case$/);
+  await expect(p.getByRole("dialog")).toHaveCount(0);
   await p
     .getByRole("textbox", { name: "Nom", exact: true })
     .fill("Insertion droite");
@@ -1053,7 +1070,8 @@ test("custom GAN case keeps its recorded solution after an edit and removal", as
   await click(p, "Modifier le cas");
   await click(p, "Supprimer le cas");
   await click(p, "Supprimer");
-  await expect(p.locator("dialog[open]")).toHaveCount(0);
+  await expect(p).toHaveURL(/#library$/);
+  await expect(p.locator(".collectionEditor")).toHaveCount(0);
   await p.getByRole("link", { name: "Progression" }).click();
   await p.getByLabel("Série").selectOption({ index: 1 });
   await p
@@ -1085,6 +1103,9 @@ test("mobile library can reorder, rename and remove a group without losing cases
   const items = p.locator(".diagramGrid button");
   await expect(items).toHaveText(["PLL T", "OLL 27"]);
   await click(p, "Modifier le groupe");
+  await expect(p).toHaveURL(/#library\/group\//);
+  await p.reload();
+  await expect(name).toHaveValue("Révision");
   await name.fill("Échauffement");
   await pll.uncheck();
   await pll.check();
@@ -1367,7 +1388,7 @@ test("piece tracking gives immediate colour feedback and a reversible replay for
 }) => {
   await p.goto("./#training");
   await click(p, "Repérage");
-  const dialog = p.getByRole("dialog");
+  const dialog = p.locator("main[data-screen=vision]");
   await p.keyboard.press("ArrowRight");
   await expect(dialog.getByRole("status")).toContainText(/Correct|Réponse/);
   await p.keyboard.press("Space");
@@ -1404,7 +1425,7 @@ test("widget layout, model and independent presets survive offline and mobile", 
   expect(await cube.innerHTML()).not.toBe(initial);
   await click(p, "5 / 20 · Fin");
   await click(p, "Widgets");
-  const editor = p.locator("dialog");
+  const editor = p.locator("main.screen");
   await editor.getByLabel("Modèle du cube").selectOption("classic");
   await editor.getByLabel("Position · Derniers temps").selectOption("right");
   await editor.getByTitle("Monter · Derniers temps").click();
@@ -1415,6 +1436,7 @@ test("widget layout, model and independent presets survive offline and mobile", 
   await click(p, "Simple");
   await expect(cube).toHaveCount(0);
   await p.keyboard.press("Escape");
+  await expect(editor).toHaveCount(0);
   await context.setOffline(true);
   await p.reload();
   await expect(cube).toHaveCount(0);
@@ -1631,15 +1653,19 @@ test("event selector, independent history and interactive averages survive reloa
   await expect(p.locator(".eventGrid button")).toHaveCount(17);
   await click(p, "3×3 OH");
   await p.keyboard.press("KeyH");
-  await expect(p.locator("dialog[open]")).toBeVisible();
-  await expect(p.locator("dialog .history button")).toHaveCount(0);
+  await expect(p.locator("main[data-screen=history]")).toBeVisible();
+  await expect(
+    p.locator("main[data-screen=history] .history button"),
+  ).toHaveCount(0);
   await p.keyboard.press("Escape");
   for (const s of ["23", "21", "25", "19", "17"]) await entry(s);
   await p.reload();
   await expect(p.locator(".mode")).toHaveText("3×3 OH");
   await p.keyboard.press("KeyH");
-  await expect(p.locator("dialog[open]")).toBeVisible();
-  await expect(p.locator("dialog .history button")).toHaveCount(5);
+  await expect(p.locator("main[data-screen=history]")).toBeVisible();
+  await expect(
+    p.locator("main[data-screen=history] .history button"),
+  ).toHaveCount(5);
   await p.keyboard.press("Escape");
   await p.getByRole("link", { name: "Progression" }).click();
   await expect(p.locator(".history button")).toHaveCount(5);
@@ -1682,6 +1708,7 @@ test("move groups edit, override an overlap, persist and leave the raw moves int
   }
   await expect(p.locator("output")).toHaveText("R (U R') U'");
   await p.keyboard.press("Escape");
+  await expect(p.locator(".moveTrack")).toBeVisible();
   expect(await p.locator(".moveTrack button").allTextContents()).toEqual(
     original,
   );
@@ -1830,7 +1857,11 @@ test("custom shortcut conflicts, persistence and reset", async ({
   await p.keyboard.press("KeyM");
   await expect(bindings.locator("kbd").nth(1)).toHaveText("M");
   await p.reload();
+  await expect(p).toHaveURL(/#timer\/help$/);
+  await expect(bindings.locator("kbd").nth(1)).toHaveText("M");
+  await p.keyboard.press("Escape");
   const moves = p.locator(".moveTrack");
+  await expect(moves).toBeVisible();
   const mix = await moves.innerText();
   await p.keyboard.press("KeyN");
   await expect(moves).toHaveText(mix);
@@ -1973,7 +2004,7 @@ test("replay follows all four pair insertions and scrubs without moving the cube
     "U",
   ];
   await openGanReplay(p, seq, 260);
-  await p.locator("dialog").evaluate((e) => (e.scrollTop = 0));
+  await p.locator(".screenBody").evaluate((e) => (e.scrollTop = 0));
   const list = p.locator(".replay .segments");
   await expect(list.locator("button > span")).toHaveText([
     "Cross",

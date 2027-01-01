@@ -17,7 +17,7 @@ import { GanSequence } from "./ganSequence";
 type Info = { battery?: number; firmware?: string; name?: string };
 export function useDrill(
   onSave: (a: Attempt) => void,
-  surface: "timer" | "exercise" | null,
+  surface: "timer" | "exercise" | "suspended" | null,
   onLoss: (timed: boolean) => void,
   correctTiming: (attempt: Attempt) => void,
 ) {
@@ -54,7 +54,9 @@ export function useDrill(
   useRoute(current.current, refresh);
   const generation = useRef(0);
   const live = current.current;
-  const active = surface === (live?.task.id === freeId ? "timer" : "exercise");
+  const active =
+    (surface === "suspended" && live?.source === "sim") ||
+    surface === (live?.task.id === freeId ? "timer" : "exercise");
   useLayoutEffect(() => {
     if (!live) return;
     if (!active && !surface && live.source === "sim") return close();

@@ -3,9 +3,11 @@ import { Arrange, Preferences } from "./Arrange";
 
 import { PuzzleView } from "./Session";
 import { localCube, type EventID } from "./events";
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Bluetooth,
+  Search,
+  Plus,
   Target,
   ChartColumn,
   ChartNoAxesColumn,
@@ -227,6 +229,7 @@ export function WidgetEditor({
   t: Translate;
   children: ReactNode;
 }) {
+  const [query, search] = useState("");
   const mode = layouts.current;
   const items = layouts[mode];
   const labels = names(t);
@@ -259,6 +262,11 @@ export function WidgetEditor({
     bottom: t("Sous le chrono", "Below timer"),
   };
   const update = (next: Widget[]) => save({ ...layouts, [mode]: next });
+  const clean = (value: string) =>
+    value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim();
+  const results = items.filter(({ id }) =>
+    clean(labels[id] + " " + descriptions[id]).includes(clean(query)),
+  );
   return (
     <div className="widgetEditor">
       <div className="planPane">
@@ -298,13 +306,26 @@ export function WidgetEditor({
       </div>
       <div className="inventory" key={mode}>
         <div className="galleryIntro">
+          <label className="searchBox">
+            <Search />
+            <input
+              type="search"
+              placeholder={t("Filtrer les widgets", "Filter widgets")}
+              aria-label={t("Filtrer les widgets", "Filter widgets")}
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
           <span>
             {t("Affichés", "Visible")} · {items.filter((w) => w.visible).length}
             /{items.length}
           </span>
           <span>{t("Temps d’exemple", "Sample times")}</span>
         </div>
-        {items.map((item) => {
+        {!results.length && (
+          <p>{t("Aucun widget trouvé.", "No matching widgets.")}</p>
+        )}
+        {results.map((item) => {
           const { id, lane, pinned, size, visible } = item;
           const label = labels[id];
           const patch = (p: Partial<Widget>) =>
@@ -312,7 +333,12 @@ export function WidgetEditor({
           const siblings = items.filter((w) => w.visible && w.lane === lane);
           const index = siblings.indexOf(item);
           return (
-            <div key={id} className="widgetChoice" data-panel={id}>
+            <div
+              key={id}
+              className="widgetChoice"
+              data-panel={id}
+              data-enabled={visible}
+            >
               <div className="widgetInfo">
                 <label>
                   <span className="widgetSample" aria-hidden>
@@ -438,6 +464,7 @@ type Props = {
   detail: (a: Attempt, n?: number) => void;
   last?: Attempt;
   history: () => void;
+  addTime?: () => void;
 
   t: Translate;
   running: boolean;
@@ -462,7 +489,7 @@ export function Desk({
   reset,
   detail,
   history,
-
+  addTime,
   t,
   running,
   means,
@@ -541,14 +568,12 @@ export function Desk({
               {labels.recent}
               <ChevronRight />
             </button>
-            {manual.length > 0 && (
-              <div className="recentRow">
-                <span>#</span>
-                <span>{t("Temps", "Time")}</span>
-                <span>Ao5</span>
-                <span>Ao12</span>
-              </div>
-            )}
+            <div className="recentRow">
+              <span>#</span>
+              <span>{t("Temps", "Time")}</span>
+              <span>Ao5</span>
+              <span>Ao12</span>
+            </div>
             <div className="timeList">
               {manual
                 .slice(0, item.limit === 0 ? undefined : (item.limit ?? 50))
@@ -573,15 +598,19 @@ export function Desk({
                 })}
             </div>
             {!manual.length && (
-              <small>{t("Aucun temps", "No solves yet")}</small>
+              <div className="emptyTimes">
+                <span>{t("Aucun temps", "No solves yet")}</span>
+                {addTime && (
+                  <button onClick={addTime}>
+                    <Plus />
+                    {t("Ajouter un temps", "Add a time")}
+                  </button>
+                )}
+              </div>
             )}
           </>
         );
       case "stats":
-        if (!summary.length)
-          return (
-            <small>{t("Dès le premier temps", "After the first solve")}</small>
-          );
         return (
           <table>
             <thead>
@@ -592,13 +621,16 @@ export function Desk({
               </tr>
             </thead>
             <tbody>
-              {summary.map(([now, best], i) => (
-                <tr key={i}>
-                  <th>{i ? "ao" + windows[i] : t("Temps", "Single")}</th>
-                  <td>{now}</td>
-                  <td>{best}</td>
-                </tr>
-              ))}
+              {windows.slice(0, Math.max(3, summary.length)).map((n, i) => {
+                const [now, best] = summary[i] ?? ["—", "—"];
+                return (
+                  <tr key={i}>
+                    <th>{i ? "Ao" + n : t("Temps", "Single")}</th>
+                    <td>{now}</td>
+                    <td>{best}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         );
@@ -648,12 +680,10 @@ export function Desk({
                 )}
               </>
             ) : (
-              <small>
-                {t(
-                  "Le dernier essai apparaîtra ici",
-                  "Your latest solve will appear here",
-                )}
-              </small>
+              <div className="pendingSplit">
+                <span>{t("Dernier temps", "Last time")}</span>
+                <b>—</b>
+              </div>
             )}
           </>
         );

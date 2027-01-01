@@ -62,7 +62,7 @@
   color: var(--accent);
   font-weight: 550;
   padding: 10px 15px;
-  border-radius: 7px;
+  border-radius: var(--edge);
   border-color: transparent;
 }
 .app .primary:hover {
@@ -76,7 +76,7 @@
   box-shadow: none;
   background: var(--quiet);
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--edge);
 }
 .app .border:hover,
 .app .chosen {
@@ -133,7 +133,7 @@
 }
 .app .diagramGrid button {
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--edge);
   color: var(--muted);
 }
 .app .diagramGrid button[aria-pressed="true"],
@@ -182,7 +182,7 @@
   border: 1px solid var(--line);
   color: var(--ink);
   padding: 9px 14px;
-  border-radius: 8px;
+  border-radius: var(--edge);
   font-size: 13px;
 }
 .app .toast button {
@@ -229,38 +229,15 @@
 .app:is(.running, .solving):not([data-sky="personal"]) .wall {
   opacity: calc(var(--strength) * 0.12);
 }
-
-/* The settings drawer leaves the result of a change visible. */
 .app dialog {
   background: var(--base);
   border: 1px solid var(--line);
   box-shadow: 0 12px 64px #0002;
-  border-radius: 14px;
+  border-radius: var(--panel-edge);
 }
 .app dialog::backdrop {
   background: #07090d79;
   backdrop-filter: none;
-}
-.app .drawer:has(.preferences) {
-  margin-left: auto;
-  margin-right: 14px;
-}
-.app .drawer:has(:is(.preferences, .widgetEditor))::backdrop {
-  background: #05060826;
-}
-.app .drawer:has(.preferences) .dialogBody {
-  height: auto;
-  padding: 20px;
-  gap: 12px;
-}
-.app .drawer .dialogBody > .row:first-child {
-  position: sticky;
-  top: -20px;
-  z-index: 2;
-  margin-top: -10px;
-  padding-block: 12px;
-  background: var(--base);
-  border-color: var(--line);
 }
 .app .dialogBody h2 {
   font-size: 21px;
@@ -295,7 +272,7 @@
   width: 47%;
   padding: 7px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--edge);
   background: var(--quiet);
 }
 .preferences .accentLine {
@@ -368,20 +345,7 @@
 .app input[type="range"] {
   accent-color: var(--accent);
 }
-.app .drawer {
-  scrollbar-width: thin;
-  scrollbar-color: var(--dim) transparent;
-}
 @media (max-width: 500px) {
-  .app .drawer:has(.preferences) {
-    margin-inline: auto;
-  }
-  .app .drawer .dialogBody > .row:first-child {
-    top: -16px;
-  }
-  .app .drawer:has(.preferences) .dialogBody {
-    padding: 16px;
-  }
   .app .widgetChoice label {
     gap: 7px;
   }
@@ -406,25 +370,6 @@
 }
 [data-motion="true"] .app :is(button, a, .upload):active:not(:disabled) {
   scale: 0.98;
-}
-[data-motion="true"] .app .drawer[open] {
-  animation: drawer-in 0.32s var(--ease);
-}
-.app .drawer {
-  --axis: -18px;
-}
-.app .drawer:has(.preferences, .widgetEditor) {
-  --axis: 18px;
-}
-@keyframes drawer-in {
-  from {
-    opacity: 0;
-    translate: var(--axis) 0;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
 }
 [data-motion="true"]
   .app
