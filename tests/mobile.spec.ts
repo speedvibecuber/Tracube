@@ -33,13 +33,11 @@ test("Android history is searchable across sessions, with a working replay and n
     ],
   };
   for (const n of [2, 0]) {
-    await page
-      .getByLabel("JSON", { exact: true })
-      .setInputFiles({
-        name: "Tracube.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(backup)),
-      });
+    await page.getByLabel("JSON", { exact: true }).setInputFiles({
+      name: "Tracube.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
     await expect(page.getByRole("status")).toContainText("importés · " + n);
   }
   await page.goto("./#timer/history");
@@ -90,6 +88,9 @@ test("clock, accent and in-place widget controls survive a reload", async ({
   await page.getByTitle("Widgets").click();
   await page.getByLabel("Taille du chrono").fill("85");
   await page.keyboard.press("Escape");
+  // Escape uses browser history. Reload only once the timer route is active.
+  await expect(page.getByTestId("timer")).toBeVisible();
+  await expect(page.getByRole("main", { name: "Widgets" })).toHaveCount(0);
   await page.reload();
   await expect(app).toHaveCSS("--dial", "0.85");
   await expect(app).toHaveAttribute("data-gradient", "sunset");

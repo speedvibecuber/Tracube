@@ -5,7 +5,7 @@ Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessit
 ## Échange avec Android 1.64
 
 - [x] [Importer le JSON Android 1.63](SYNCHRONISATION.md) et rejouer les mouvements horodatés. Préserver les sessions, les sept disciplines, les mélanges, les temps bruts et les pénalités.
-- [x] Fusionner les historiques dans les deux sens par fichier ou par WebRTC avec double confirmation. Tester deux échanges successifs sur deux profils Chromium, avec les fichiers de l’APK et une signalisation locale. Les suppressions restent locales.
+- [x] Fusionner les historiques dans les deux sens par fichier ou par WebRTC avec double confirmation. Tester deux échanges successifs sur deux profils Chromium, avec les fichiers de l’APK, la signalisation locale puis PeerJS Cloud. Les suppressions restent locales.
 - [x] Aligner l’inspection, les sons et les corrections du mélange sur Android. Afficher les probabilités et les variantes des 78 OLL et PLL, avec 16 cas en deux temps.
 - [x] Rendre les widgets et le chrono redimensionnables, intégrer les réglages des objectifs, déplacer les commandes en haut et appliquer le verre et les dégradés aux nouveaux profils.
 - [x] Distinguer l’historique filtrable, la progression par série et le profil global 3×3 avec pistes de travail.

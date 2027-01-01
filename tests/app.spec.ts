@@ -64,6 +64,7 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
     p.locator("main[data-screen=history] .history button"),
   ).toHaveCount(1);
   await p.keyboard.press("Escape");
+  await expect(p.locator("main[data-screen=history]")).toHaveCount(0);
   await p.getByTitle("Saisie manuelle").click();
   const field = p.locator("input[name=seconds]");
   await field.press("Space", { delay: 350 });
@@ -1664,6 +1665,7 @@ test("event selector, independent history and interactive averages survive reloa
     p.locator("main[data-screen=history] .history button"),
   ).toHaveCount(0);
   await p.keyboard.press("Escape");
+  await expect(p.locator("main[data-screen=history]")).toHaveCount(0);
   for (const s of ["23", "21", "25", "19", "17"]) await entry(s);
   await p.reload();
   await expect(p.locator(".mode")).toHaveText("3×3 OH");
@@ -1673,6 +1675,7 @@ test("event selector, independent history and interactive averages survive reloa
     p.locator("main[data-screen=history] .history button"),
   ).toHaveCount(5);
   await p.keyboard.press("Escape");
+  await expect(p.locator("main[data-screen=history]")).toHaveCount(0);
   await p.getByRole("link", { name: "Progression" }).click();
   await expect(p.locator("article .count")).toHaveText("5");
   await click(p, "Ao5");
@@ -1682,6 +1685,7 @@ test("event selector, independent history and interactive averages survive reloa
   await click(p, "Historique");
   await expect(p.locator(".history b")).toHaveText(["9.00"]);
   await p.keyboard.press("Escape");
+  await expect(p.locator("main[data-screen=history]")).toHaveCount(0);
   await click(p, "3×3");
   await click(p, "2×2");
   await expect(p.locator(".firstSolve")).toContainText("2×2");
