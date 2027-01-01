@@ -1,3 +1,4 @@
+import { markRemoved } from "./account";
 import { cue } from "./sound";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -133,6 +134,7 @@ export function ResultActions({
         edit(a);
       } else {
         await attempts.delete(last.id);
+        markRemoved(last.mobile?.syncId ?? "w-" + last.id);
         remove(last);
       }
     } catch {

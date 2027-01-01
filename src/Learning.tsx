@@ -20,6 +20,7 @@ import {
   Star,
   X,
 } from "lucide-react";
+import { phoneCase } from "./phoneCases";
 import { Diagram } from "./Cube";
 import type { Task } from "./catalog";
 import { caseName } from "./custom";
@@ -76,7 +77,6 @@ export function CaseGrid({
   list,
   task,
   scoped,
-  ordered,
   review,
   stars,
   choose,
@@ -85,7 +85,6 @@ export function CaseGrid({
   list: Task[];
   task: Task;
   scoped: boolean;
-  ordered: boolean;
   review: boolean;
   stars: string[];
   choose: (item: Task) => void;
@@ -114,11 +113,6 @@ export function CaseGrid({
   const visible = active?.items ?? list;
   const ids = new Set(visible.map((item) => item.id));
   const all = !!picked && [...ids].every((id) => picked.has(id));
-  // User-curated groups and due dates keep their intentional order.
-  const sections =
-    ordered || active || buckets.length < 2
-      ? [{ state: undefined, items: visible }]
-      : buckets;
   useEffect(() => {
     if (!selecting) return;
     function cancel(e: KeyboardEvent) {
@@ -262,64 +256,66 @@ export function CaseGrid({
         data-selecting={selecting}
         ref={grid}
       >
-        {sections.map(({ state, items }) => (
-          <div className="caseSet" key={state ?? "all"}>
-            {state && (
-              <h3 data-level={state}>
-                {text[state]}
-                <small>{items.length}</small>
-              </h3>
-            )}
-            {items.map((item) => {
-              const name =
-                caseName(item) +
-                (item.variant ? " · " + variantLabel(item, t) : "");
-              const status = level(item.id);
-              const checked = picked?.has(item.id);
-              const Indicator = selecting
-                ? checked
-                  ? Check
-                  : Circle
-                : markers[status];
-              return (
-                <button
-                  key={item.id + "|" + variantKey(item)}
-                  aria-label={name}
-                  aria-description={text[status]}
-                  data-level={status}
-                  title={
-                    name +
-                    " · " +
-                    text[status] +
-                    (selecting ? "" : t(" · Maj + clic", " · Shift + click"))
-                  }
-                  aria-pressed={
-                    checked ??
-                    (task.id === item.id &&
-                      (!review || variantKey(item) === variantKey(task)))
-                  }
-                  onClick={(e) => press(e, item)}
-                >
-                  <Diagram task={item} perspective={in3d} />
-                  <span>
-                    {scoped
-                      ? item.family === "F2L"
-                        ? item.focus?.slot + " " + item.id.slice(-2)
-                        : (item.focus?.slot ?? "#" + item.id.slice(-2)) +
-                          " · " +
-                          item.solution.length +
-                          t(" c.", " mv.")
-                      : name}
-                  </span>
-                  {(selecting || status !== "new") && (
-                    <Indicator className="levelMark" />
-                  )}
-                  {stars.includes(item.id) && <Star />}
-                </button>
-              );
-            })}
-          </div>
-        ))}
+        <div className="caseSet">
+          {visible.map((item) => {
+            const odds = phoneCase(item.id)?.odds;
+            const name =
+              caseName(item) +
+              (item.variant ? " · " + variantLabel(item, t) : "");
+            const status = level(item.id);
+            const checked = picked?.has(item.id);
+            const Indicator = selecting
+              ? checked
+                ? Check
+                : Circle
+              : markers[status];
+            return (
+              <button
+                key={item.id + "|" + variantKey(item)}
+                aria-label={name}
+                aria-description={text[status]}
+                data-level={status}
+                title={
+                  name +
+                  " · " +
+                  text[status] +
+                  (selecting ? "" : t(" · Maj + clic", " · Shift + click"))
+                }
+                aria-pressed={
+                  checked ??
+                  (task.id === item.id &&
+                    (!review || variantKey(item) === variantKey(task)))
+                }
+                onClick={(e) => press(e, item)}
+              >
+                <Diagram task={item} perspective={in3d} />
+                <span>
+                  {scoped
+                    ? item.family === "F2L"
+                      ? item.focus?.slot + " " + item.id.slice(-2)
+                      : (item.focus?.slot ?? "#" + item.id.slice(-2)) +
+                        " · " +
+                        item.solution.length +
+                        t(" c.", " mv.")
+                    : name}
+                </span>
+                {odds && (
+                  <small className="caseOdds">
+                    1/{odds} ·{" "}
+                    {(100 / odds).toLocaleString(t("fr", "en"), {
+                      maximumFractionDigits: 2,
+                    })}
+                    %
+                  </small>
+                )}
+                {(selecting || status !== "new") && (
+                  <Indicator className="levelMark" />
+                )}
+                {stars.includes(item.id) && <Star />}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </>
   );

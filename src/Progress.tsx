@@ -334,6 +334,7 @@ export function Progress({
   const available = series.filter((s) => s.list.length);
   const active =
     available.find((s) => s.key === selected) ??
+    available.find((s) => s.key === "regular") ??
     available.find((s) => s.key === "manual") ??
     available.find((s) => s.key === "free") ??
     available[0] ??

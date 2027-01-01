@@ -29,7 +29,7 @@ export function eligible(a: Attempt) {
   );
 }
 // Newest first, within one discipline. Mo3 keeps every attempt. Trim 5% per tail for larger windows.
-export function average(attempts: Attempt[], n: 3 | 5 | 12 | 50 | 100 | 1000) {
+export function average(attempts: Attempt[], n: number) {
   const trim = n === 3 ? 0 : Math.ceil(n * 0.05);
   const results = attempts
     .filter(eligible)

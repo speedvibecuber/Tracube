@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { Play, Pause, ChevronLeft, ChevronRight } from "lucide-react";
+import { breakDown } from "./splits";
+import { SkipBack, SkipForward } from "lucide-react";
 import { turn } from "./cube";
 import { SplitPanel } from "./SplitPanel";
 import type { Task } from "./catalog";
@@ -84,6 +86,7 @@ export function Replay({
   const end = pos === moves.length;
   const cursor = useRef<HTMLDivElement>(null);
   const [base, setBase] = useState("");
+  const bottom = useMemo(() => breakDown(attempt, base)?.base, [attempt, base]);
   // Absolute offsets keep playback in sync even if an animation frame is dropped.
   useEffect(() => {
     if (!playing) return;
@@ -115,6 +118,7 @@ export function Replay({
   return (
     <section className="replay">
       <LiveCube
+        bottom={bottom}
         className="cube film"
         duration={
           playing
@@ -131,14 +135,26 @@ export function Replay({
         state={states[pos]}
       />
       <div className="row">
-        {pos} / {moves.length}
+        <span>
+          {pos} / {moves.length}
+        </span>
         <strong>{moves[pos - 1]?.move}</strong>
-        {attempt.clock === "unavailable"
-          ? "—"
-          : (end && attempt.clock === "estimated" ? "≈ " : "") +
-            format(pos ? offsets[pos - 1] : 0)}
+        <span>
+          {attempt.clock === "unavailable"
+            ? "—"
+            : (end && attempt.clock === "estimated" ? "≈ " : "") +
+              format(pos ? offsets[pos - 1] : 0)}
+          {attempt.ms > 0 && " / " + format(attempt.ms)}
+        </span>
       </div>
       <div className="row">
+        <button
+          aria-label={t("Début", "Start")}
+          disabled={!pos}
+          onClick={() => go(0)}
+        >
+          <SkipBack />
+        </button>
         <button
           aria-label={t("Précédent", "Previous")}
           disabled={!pos}
@@ -162,6 +178,13 @@ export function Replay({
           onClick={() => go(pos + 1)}
         >
           <ChevronRight />
+        </button>
+        <button
+          aria-label={t("Fin", "End")}
+          disabled={end}
+          onClick={() => go(moves.length)}
+        >
+          <SkipForward />
         </button>
         <select
           aria-label={t("Vitesse", "Speed")}
@@ -196,7 +219,10 @@ export function Replay({
       {!attempt.mobile &&
         attempt.source === "gan" &&
         attempt.flow?.timed !== false && (
-          <ClockReport attempt={attempt} t={t} />
+          <details className="clockReport">
+            <summary>{t("Horodatage", "Timing data")}</summary>
+            <ClockReport attempt={attempt} t={t} />
+          </details>
         )}
     </section>
   );

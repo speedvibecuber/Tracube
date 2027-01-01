@@ -36,7 +36,7 @@ export function useDrill(
   const [help, setHelp] = useState<PairingHelp | null>(null);
   const readTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [info, setInfo] = useState<Info>({});
-  const gyroFrame = useRef<number>(0);
+
   const [gyro] = useState(() => new Orientation());
   const originSet = useRef(false);
   const [origin, center] = useState<number[]>();
@@ -72,8 +72,6 @@ export function useDrill(
     }
   }, [active, surface, live, live?.synced]);
   function stopSequence() {
-    cancelAnimationFrame(gyroFrame.current);
-    gyroFrame.current = 0;
     clearTimeout(readTimeout.current);
     sequence.current?.close();
     sequence.current = null;
@@ -114,26 +112,13 @@ export function useDrill(
         latestGyro.current = e.q;
         // LiveCube schedules its own draw with the latest quaternion. Do not
         // put a second frame between the radio event and the canvas.
-        if (d.task.id === freeId && !d.calibration && !d.paused) {
+        if (!d.calibration && !d.paused) {
           if (!originSet.current) {
             center(e.q);
             originSet.current = true;
           }
           gyro.set(e.q);
           return;
-        }
-        // Coalesce only the camera updates. Every MOVE still gets its own
-        // timestamp and is processed immediately, even in a hidden tab.
-        if (!d.calibration && !d.paused && !gyroFrame.current) {
-          gyroFrame.current = requestAnimationFrame(() => {
-            gyroFrame.current = 0;
-            if (d !== current.current || d.calibration || d.paused) return;
-            if (!originSet.current) {
-              center(e.q);
-              originSet.current = true;
-            }
-            gyro.set(latestGyro.current);
-          });
         }
         return;
       case "info":

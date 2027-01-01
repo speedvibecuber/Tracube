@@ -31,7 +31,11 @@ function read() {
   const [section, panel, key] = location.hash.slice(1).split("/");
   const page = Math.max(0, routes.indexOf(section));
   const view =
-    isPage(panel) && (!isEditor(panel) || section === "library") ? panel : null;
+    section === "history"
+      ? "history"
+      : isPage(panel) && (!isEditor(panel) || section === "library")
+        ? panel
+        : null;
   let id = "";
   if ((view === "detail" || isEditor(view)) && key) {
     try {
@@ -94,7 +98,10 @@ export function useNavigation(inLobby: boolean) {
       window.history.back();
     else visit("#" + routes[page], true);
   }
-  const ancestor = window.history.state?.parent?.split("/")[1];
+  const ancestor =
+    window.history.state?.parent === "#history"
+      ? "history"
+      : window.history.state?.parent?.split("/")[1];
   return {
     page,
     view,

@@ -1,0 +1,3 @@
+project_id = "tracube"
+[functions.tracube-account]
+verify_jwt = false

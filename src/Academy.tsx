@@ -101,17 +101,19 @@ type Method = keyof typeof methods;
 const methodsList = Object.keys(methods) as Method[];
 
 function Practice({
+  preferred,
   example,
   mode,
   t,
   close,
 }: {
+  preferred: Task[];
   example?: ReturnType<typeof question>;
   mode: Workout;
   t: Translate;
   close: () => void;
 }) {
-  const [q, set] = useState(() => example ?? question(mode, t));
+  const [q, set] = useState(() => example ?? question(mode, t, preferred));
   const slot = mode === "pair" ? findCase(q.name).focus?.slot : undefined;
   const [raw, type] = useState("");
   const [error, warn] = useState(false);
@@ -136,7 +138,7 @@ function Practice({
   const same = archive.filter((r) => r.mode === mode);
   const best = same.reduce((a, b) => (b.ok ? Math.min(a, b.ms) : a), Infinity);
   function next() {
-    const item = question(mode, t);
+    const item = question(mode, t, preferred);
     set(item);
     show(undefined);
     seek(undefined);
@@ -318,6 +320,9 @@ function Practice({
             )}
           </div>
           <p className="question">{q.prompt}</p>
+          {q.answer && q.name && q.solution.length > 0 && (
+            <strong className="leadName">{q.name}</strong>
+          )}
           {q.answer && q.solution.length > 0 && (
             <div className="setupAlg">
               {q.solution.map((m, i) => (
@@ -469,6 +474,7 @@ function Practice({
   );
 }
 export function Academy({
+  preferred,
   t,
   children,
   tools,
@@ -478,6 +484,7 @@ export function Academy({
   labOpen,
 }: {
   labOpen: boolean;
+  preferred: Task[];
   queue: Task[];
   current: string;
   choose: (item: Task) => void;
@@ -493,12 +500,13 @@ export function Academy({
   function selectMethod(m: Method) {
     switchMethod(m);
     const id = methods[m][0];
-    preview(m === "CFOP" ? undefined : question(id, t));
+    preview(m === "CFOP" ? undefined : question(id, t, preferred));
   }
   const [archive, open] = useState(false);
   if (mode)
     return (
       <Practice
+        preferred={preferred}
         key={mode}
         mode={mode}
         t={t}

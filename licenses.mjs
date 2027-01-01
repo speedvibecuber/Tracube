@@ -38,4 +38,4 @@ for (const pkg of [
       notices.push(await readFile(path + file, "utf8"));
   }
 }
-await writeFile("dist/third-party.txt", notices.join("\n\n"));
+await writeFile((process.argv[2] || "dist") + "/third-party.txt", notices.join("\n\n"));

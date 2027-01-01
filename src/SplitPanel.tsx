@@ -36,6 +36,19 @@ export function SplitPanel({
   const { measured, interpolated, splits, ambiguous, included } = report;
   const split = selected === undefined ? longest : splits[selected];
   const task = split && practiceSplit(attempt, split);
+  const phases = splits.map((s, i) => {
+    const wait = s.start ? (s.intervals[0] ?? 0) : 0;
+    return {
+      ...s,
+      wait,
+      cumulative: splits.slice(0, i + 1).reduce((n, x) => n + x.ms, 0),
+    };
+  });
+  const waiting = phases.reduce((n, x) => n + x.wait, 0);
+  const moves = attempt.moves.length;
+  const tm = (ms: number) =>
+    measured ? (interpolated ? "≈" : "") + format(ms) : "—";
+  const slowest = phases.reduce((a, b) => (a.wait > b.wait ? a : b));
   const shortcut = task && (
     <button className="practiceSplit" onClick={() => run(task)}>
       {t("Travailler", "Practice")} {task.section!.name}
@@ -77,15 +90,25 @@ export function SplitPanel({
       </small>
       <div className="splitRow">
         <span>CFOP</span>
+        <span
+          title={t(
+            "Intervalle avant le premier coup, estimation du temps de reconnaissance",
+            "Estimated recognition time before the first move",
+          )}
+        >
+          {t("Lecture ≈", "Read ≈")}
+        </span>
+        <span>{t("Exécution", "Execution")}</span>
+        <span>{t("Étape", "Step")}</span>
+        <span>{t("Cumul", "Elapsed")}</span>
         <span>{t("Coups", "Moves")}</span>
-        <span>{t("Temps", "Time")}</span>
         <span>TPS</span>
       </div>
-      {splits.map((item, i) => (
+      {phases.map((item, i) => (
         <button
           className="splitRow"
           key={item.name}
-          aria-pressed={split === item}
+          aria-pressed={split === splits[i]}
           disabled={!item.count}
           onClick={() => {
             select(i);
@@ -93,21 +116,37 @@ export function SplitPanel({
           }}
         >
           <span>{item.caseId ?? item.name}</span>
+          <span>{item.wait ? tm(item.wait) : "—"}</span>
+          <span>{item.count ? tm(item.ms - item.wait) : "—"}</span>
+          <span>{item.count ? tm(item.ms) : t("Saut", "Skip")}</span>
+          <span>{tm(item.cumulative)}</span>
           <span>{item.count || "—"}</span>
           <span>
-            {!item.count
-              ? t("Saut", "Skip")
-              : measured
-                ? (interpolated ? "≈" : "") + format(item.ms)
-                : "—"}
-          </span>
-          <span>
             {measured && item.ms > 0
-              ? ((1000 * item.count) / item.ms).toFixed(1)
+              ? ((1000 * item.count) / item.ms).toFixed(2)
               : "—"}
           </span>
         </button>
       ))}
+      <footer className="splitRow">
+        <span>Total</span>
+        <span>{tm(waiting)}</span>
+        <span>{tm(attempt.ms - waiting)}</span>
+        <span>{tm(attempt.ms)}</span>
+        <span>—</span>
+        <span>{moves}</span>
+        <span>
+          {measured && attempt.ms > 0
+            ? ((1000 * moves) / attempt.ms).toFixed(2)
+            : "—"}
+        </span>
+      </footer>
+      {measured && slowest.wait > 0 && (
+        <p className="splitNote">
+          {t("Pause la plus longue avant une étape", "Longest transition")} ·{" "}
+          <b>{slowest.caseId ?? slowest.name}</b> · {tm(slowest.wait)} s
+        </p>
+      )}
       {split && measured && (
         <small>
           {split.name} · {Math.round((split.ms / attempt.ms) * 100)} % ·{" "}

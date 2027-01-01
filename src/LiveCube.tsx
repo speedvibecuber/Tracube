@@ -7,7 +7,16 @@ import {
   useCubeColors,
   Orientation,
 } from "./Cube";
-import { faces, normals, stickers, down, right, turn, type Vec } from "./cube";
+import {
+  crossDown,
+  faces,
+  normals,
+  stickers,
+  down,
+  right,
+  turn,
+  type Vec,
+} from "./cube";
 
 const still = new Orientation();
 const identity = [0, 0, 0, 1];
@@ -25,12 +34,22 @@ function relative([a, b, c, d]: number[], [i, j, k, l]: number[]) {
     d * l + a * i + b * j + c * k,
   ]);
 }
-const turns = [...faces].flatMap((f) => [f, f + "'", f + "2"]);
-// Only interpolate consecutive physical states. A burst or a resync jumps
-// directly to the confirmed facelets, never delaying the next sensor event.
-const singleTurn = (before: string, after: string) =>
-  turns.find((m) => turn(before, m) === after);
-
+// Compile the facelet permutations once. Checking a candidate stops at the
+// first mismatch, avoiding up to 36 full cube strings per incoming move.
+const labels = String.fromCharCode(...Array.from({ length: 54 }, (_, i) => i));
+const turns = [...faces]
+  .flatMap((f) => [f, f + "'", f + "2"])
+  .map((move) => ({
+    move,
+    indices: Uint8Array.from([...turn(labels, move)], (s) => s.charCodeAt(0)),
+  }));
+function singleTurn(before: string, after: string) {
+  candidate: for (const { move, indices } of turns) {
+    for (let i = 0; i < 54; i++)
+      if (before[indices[i]] !== after[i]) continue candidate;
+    return move;
+  }
+}
 function project([x, y, z, w]: number[], yaw: number, pitch: number) {
   const cy = Math.cos(yaw),
     sy = Math.sin(yaw),
@@ -194,6 +213,7 @@ function renderer(
 export function LiveCube({
   state,
   gyro = still,
+  bottom,
   origin = identity,
   motion: animate,
   label,
@@ -204,6 +224,7 @@ export function LiveCube({
 }: {
   state: string;
   gyro?: Orientation;
+  bottom?: string;
   origin?: number[];
   motion?: boolean;
   pair?: string;
@@ -258,8 +279,9 @@ export function LiveCube({
     function draw(now: number) {
       frame = 0;
       const target = relative(gyro.read(), origin);
-      const sign = dot(target, q) < 0 ? -1 : 1;
-      const remaining = 1 - Math.abs(dot(target, q));
+      const alignment = dot(target, q);
+      const sign = alignment < 0 ? -1 : 1;
+      const remaining = 1 - Math.abs(alignment);
       const amount =
         motion && remaining > 1e-7
           ? 1 - Math.exp(-Math.min(32, now - last) / 22)
@@ -268,9 +290,10 @@ export function LiveCube({
       last = now;
       const t = move ? Math.min(1, (now - started) / turnMs) : 1;
       if (t >= 1) move = undefined;
+      const camera = project(q, yaw, pitch);
       render(
         move ? prior : painted,
-        project(q, yaw, pitch),
+        bottom ? (v) => camera(crossDown(v, bottom)) : camera,
         move,
         interval.current
           ? Math.max(0, t) ** 2 * (3 - 2 * Math.max(0, t))
@@ -322,13 +345,14 @@ export function LiveCube({
       node.removeEventListener("dblclick", home);
       node.removeEventListener("pointermove", drag);
     };
-  }, [gyro, origin, speed, palette, motion, front, pair]);
+  }, [gyro, origin, speed, palette, motion, front, pair, bottom]);
   useLayoutEffect(() => {
     startState.current = state;
     update.current(state);
   }, [state]);
   return (
     <canvas
+      data-bottom={bottom}
       className={className}
       data-slot={pair}
       ref={canvas}

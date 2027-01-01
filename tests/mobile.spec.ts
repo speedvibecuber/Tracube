@@ -110,14 +110,97 @@ test("phone probability and alternative algorithm can be practiced", async ({
 }) => {
   await page.goto("./#library");
   await expect(page.locator(".odds")).toContainText("1/18");
-  await page.locator(".algorithmList").click();
+  await expect(
+    page.locator(".diagramGrid button[aria-pressed=true] .caseOdds"),
+  ).toContainText("1/18");
   const choices = page.locator(".altAlgorithm");
   await expect(choices).toHaveCount(3);
-  await expect(choices.filter({ hasText: "Conseillé" })).toHaveCount(1);
+  await expect(page.locator(".altAlgorithm[data-best=true]")).toHaveCount(1);
   await choices.nth(1).click();
-  await expect(page.locator(".algorithmList")).toContainText("№ 2");
+  await expect(choices.nth(1)).toHaveAttribute("aria-pressed", "true");
   await page
     .getByRole("button", { name: "Travailler ce cas", exact: true })
     .click();
   await expect(page.locator(".caseToolbar")).toContainText("Algo 2");
+});
+
+test("import selects the mobile session, refreshes the timer and profile, exports only selected stats", async ({
+  page,
+}) => {
+  await page.goto("./#settings");
+  const backup = {
+    version: 1,
+    sessions: ["Club"],
+    solves: [10, 9, 13, 11, 12].map((time, i) => ({
+      session: 0,
+      event: 0,
+      timeMs: time * 1000,
+      date: 1700000000000 + i,
+      penalty: "none",
+      scramble: "U R",
+    })),
+  };
+  await page
+    .getByLabel("JSON", { exact: true })
+    .setInputFiles({
+      name: "club.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+  await expect(page.getByRole("status")).toContainText("importés · 5");
+  await page.getByRole("link", { name: "Chrono", exact: true }).click();
+  await expect(page.locator(".timeList")).toContainText("13.00");
+  await expect(page.locator(".sessionSwitch")).toContainText("Club");
+  await page.getByRole("link", { name: "Progression" }).click();
+  await expect(page.locator("article .count")).toHaveText("5");
+  await page.getByRole("link", { name: "Historique" }).click();
+  await expect(page.locator(".historyItem")).toHaveCount(5);
+  await page.locator("header button.profile").click();
+  await expect(page.locator(".statCard dd")).toHaveText([
+    "9.00",
+    "11.00",
+    "—",
+    "—",
+  ]);
+  await page.getByLabel("Pseudo").fill("Lune");
+  await page
+    .getByRole("button", { name: "Personnaliser", exact: true })
+    .click();
+  await page
+    .locator(".cardEditor fieldset")
+    .getByRole("button", { name: "TPS", exact: true })
+    .click();
+  await page
+    .locator(".cardEditor fieldset")
+    .getByRole("button", { name: "Ao12", exact: true })
+    .click();
+  await page
+    .locator(".cardEditor fieldset")
+    .getByRole("button", { name: "Moyenne", exact: true })
+    .click();
+  await page.locator(".cardEditor input[type=number]").fill("7");
+  await page.locator(".cardEditor input[type=number]").press("Enter");
+  await page.reload();
+  await expect(page.locator(".statCard dt")).toHaveText([
+    "Record",
+    "Ao5",
+    "Moyenne",
+    "Ao7",
+  ]);
+  await expect(page.locator(".statCard dd")).toHaveText([
+    "9.00",
+    "11.00",
+    "11.00",
+    "—",
+  ]);
+  await expect(page.locator(".cardName")).toContainText("Lune");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exporter en PNG" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("Tracube.png");
+  const chunks = [];
+  for await (const part of await file.createReadStream()) chunks.push(part);
+  const png = Buffer.concat(chunks);
+  expect(png.toString("ascii", 1, 4)).toBe("PNG");
+  expect(png.readUInt32BE(16)).toBe(1080);
 });

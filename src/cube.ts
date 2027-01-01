@@ -4,6 +4,23 @@ export const solved = [...faces].map((f) => f.repeat(9)).join("");
 export const pll = "R U R' U' R' F R2 U' R' U' R U R' F'".split(" ");
 export const validMove = (m: string) => /^[URFDLB]['2]?$/.test(m);
 export type Vec = [number, number, number];
+// Rotate the entire cube and its moving slices, keeping notation in sensor coordinates.
+export function crossDown([x, y, z]: Vec, base: string): Vec {
+  switch (base) {
+    case "U":
+      return [-x, -y, z];
+    case "R":
+      return [y, -x, z];
+    case "L":
+      return [-y, x, z];
+    case "F":
+      return [x, -z, y];
+    case "B":
+      return [x, z, -y];
+    default:
+      return [x, y, z];
+  }
+}
 export const normals: Vec[] = [
   [0, 1, 0],
   [1, 0, 0],

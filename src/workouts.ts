@@ -115,7 +115,15 @@ export type Question = {
   goal?: (s: string) => boolean;
   mid?: (s: string) => boolean;
 };
-function predict(mode: Workout, t: Translate): Question {
+export function classifyLead(item: Task): Task | undefined {
+  const state = apply(inverse(item.solution));
+  if (firstLayers(state))
+    return oriented(state) ? undefined : { ...item, family: "OLL" };
+  const d = rings.find((r) => r.base === "D")!;
+  if (d.cross(state) && d.pairs.filter((p) => !p.done(state)).length === 1)
+    return { ...item, family: "F2L" };
+}
+function predict(mode: Workout, t: Translate, preferred: Task[]): Question {
   const afterOLL = mode === "predictPLL" || mode === "cp";
   const read = mode === "pllRead" || mode === "ollRead";
   const family = afterOLL || mode === "pllRead" ? "PLL" : "OLL";
@@ -126,12 +134,23 @@ function predict(mode: Workout, t: Translate): Question {
     if (!models.includes(task)) models.push(task);
   }
   const end = pick(models);
-  const lead = afterOLL ? pick(oll) : pick(insert);
+  const learned = preferred.filter(
+    (item) => item.family === (afterOLL ? "OLL" : "F2L"),
+  );
+  const lead = pick(learned.length ? learned : afterOLL ? oll : insert);
   const solution = read ? [] : lead.solution;
   // Construct the state backwards from the case being predicted.
   const initial = apply(inverse(solution), apply(pick(auf), end.target));
   const result = apply(solution, initial);
-  const base = { initial, solution, name: read ? "" : lead.id };
+  const base = {
+    initial,
+    solution,
+    name: read
+      ? ""
+      : lead.personal
+        ? lead.id + " · " + lead.personal.name
+        : (lead.custom?.name ?? lead.id),
+  };
   if (mode === "cp") {
     const options = [
       t("Coins placés", "Solved up to AUF"),
@@ -187,13 +206,17 @@ function exercise(
     goal,
   };
 }
-export function question(mode: Workout, t: Translate): Question {
+export function question(
+  mode: Workout,
+  t: Translate,
+  preferred: Task[] = [],
+): Question {
   if (
     ["predictPLL", "predictOLL", "cp", "eo", "pllRead", "ollRead"].includes(
       mode,
     )
   )
-    return predict(mode, t);
+    return predict(mode, t, preferred);
   if (mode === "corners" || mode === "edges") {
     const edge = mode === "edges";
     const initial = apply(scramble());

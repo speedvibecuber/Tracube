@@ -1,3 +1,4 @@
+import { keyFor } from "./account";
 import { phoneCase } from "./phoneCases";
 import { validTriggers, type Trigger } from "./triggers";
 import { eventOf, isEvent, validScramble } from "./events";
@@ -16,7 +17,7 @@ import {
 } from "./custom";
 import { sectionTask } from "./splits";
 import { validMove, solved } from "./cube";
-export const db = new Dexie("tracube-v1");
+export const db = new Dexie(keyFor("tracube-v1"));
 db.version(1).stores({ attempts: "id,date,source" });
 db.version(2).stores({ variants: "[caseId+name]" });
 db.version(3).stores({ customCases: "id", studyGroups: "id" });
@@ -76,7 +77,7 @@ export function backup(
 }
 const finite = (n: unknown) =>
   typeof n === "number" && Number.isFinite(n) && n >= 0;
-function valid(a: Attempt) {
+export function valid(a: Attempt) {
   if (!a || typeof a !== "object" || !Array.isArray(a.scramble)) return false;
   if (
     a.sessionId !== undefined &&

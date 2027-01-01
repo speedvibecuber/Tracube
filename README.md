@@ -1,16 +1,24 @@
 # Tracube
 
-Chronomètre multi-épreuve et atelier CFOP pour Chrome sur ordinateur. L’application fonctionne en local, sans compte ni télémétrie. Voir [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md) et la [fiche GAN i4](GAN.md).
+Chronomètre multi-épreuve et atelier CFOP pour Chrome sur ordinateur. Le mode invité fonctionne en local. Un compte facultatif synchronise les résolutions et la carte de profil entre Web, Windows et Android 1.65. Voir [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md) et la [fiche GAN i4](GAN.md).
 
 ## Accès public
 
 [Ouvrir Tracube sur GitHub Pages](https://speedvibecuber.github.io/Tracube/). Aucun compte ni accès à un portail privé n’est nécessaire. Si une ancienne version apparaît, fermer tous les onglets et fenêtres Tracube, puis rouvrir le lien.
 
+## Carte de profil et version Windows
+
+[Mon profil](https://speedvibecuber.github.io/Tracube/#timer/profile) permet de sélectionner jusqu’à quatre statistiques, dont une Ao personnalisée, et d’exporter sa carte en PNG. Voir le [guide des comptes, du transfert et de l’auto-hébergement](COMPTES.md).
+
+[Télécharger Tracube pour Windows x64](https://speedvibecuber.github.io/Tracube/Tracube.exe) · [SHA-256](https://speedvibecuber.github.io/Tracube/Tracube.exe.sha256). Le programme portable non signé utilise Chrome ou Edge installé. Une fenêtre dédiée embarque le site hors ligne et utilise un profil distinct du navigateur habituel. Le serveur local n’écoute que sur `127.0.0.1:31653` et s’arrête à la fermeture de l’application. Utiliser le compte ou un export JSON pour récupérer un historique existant. Pour mettre à jour le programme, le fermer et remplacer le fichier EXE.
+
+Pour construire le programme depuis Linux, préparer les dépendances Web avec `npm ci`, lancer `npm run build` et installer Chromium avec `npx playwright install chromium`. Avec Go 1.24 ou plus récent, lancer `bash windows/build.sh`. Le résultat se trouve dans `windows/Tracube.exe`. Le flux Pages le construit après les tests et l’ajoute au téléchargement hors du cache de la PWA.
+
 ## Chrono et widgets
 
 Le chrono s’ouvre sur un fond sombre **Uni** avec l’accent **Violet**. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Uni** et **Accent → Violet**.
 
-**Navigation.** Le trait violet repère l’onglet actif. Dans les réglages et l’entraînement, une ligne colorée indique la rubrique ou la méthode sélectionnée. Les pages secondaires affichent une flèche de retour et le nom de la page précédente. Échap ou Précédent permet de revenir. On peut recharger une page ou l’enregistrer comme favori, par exemple [Widgets](https://speedvibecuber.github.io/Tracube/#timer/widgets), [Historique](https://speedvibecuber.github.io/Tracube/#timer/history) ou [Groupes de mouvements](https://speedvibecuber.github.io/Tracube/#settings/triggers). Un lien vers un temps identifie l’enregistrement local. Il ne transfère aucune donnée vers un autre appareil. Les modifications d’un formulaire de bibliothèque doivent être enregistrées avant de quitter la page.
+**Navigation.** Le trait violet repère l’onglet actif. Dans les réglages et l’entraînement, une ligne colorée indique la rubrique ou la méthode sélectionnée. Les pages secondaires affichent une flèche de retour et le nom de la page précédente. Échap ou Précédent permet de revenir. On peut recharger une page ou l’enregistrer comme favori, par exemple [Widgets](https://speedvibecuber.github.io/Tracube/#timer/widgets), [Historique](https://speedvibecuber.github.io/Tracube/#history) ou [Groupes de mouvements](https://speedvibecuber.github.io/Tracube/#settings/triggers). Un lien vers un temps identifie l’enregistrement local. Il ne transfère aucune donnée vers un autre appareil. Les modifications d’un formulaire de bibliothèque doivent être enregistrées avant de quitter la page.
 
 **Recherche.** La galerie se filtre par nom ou par description, avec ou sans accents. L’historique accepte une durée, un cas, une source ou une suite de coups. Le filtre s’applique à toute la série, même si seuls les 100 premiers résultats sont affichés. « Voir plus » prolonge la liste. Le retour depuis un détail conserve la recherche et la position dans la liste. Pour les résolutions manuelles avec un mélange simple, un patron 2D permet de vérifier chaque coup du mélange.
 
@@ -146,7 +154,7 @@ Dans la [bibliothèque](https://speedvibecuber.github.io/Tracube/#library), choi
 
 Pour la croix et la X-Cross, le filtre 3, 5 ou 7 coups correspond à la longueur de la solution proposée. Un demi-tour compte pour un coup. Aucune optimalité n’est garantie. Le mode objectif accepte tout trajet qui atteint le but. Le mode strict exige la séquence affichée, avec les équivalences des demi-tours.
 
-Le catalogue Android fournit les probabilités et 207 variantes pour les 57 OLL et 21 PLL. Le badge **Conseillé** reprend uniquement un choix indiqué par le mobile. **Entraînement → En deux temps** permet aussi de travailler les arêtes et les coins séparément.
+Le catalogue Android fournit les probabilités et 207 variantes pour les 57 OLL et 21 PLL. Les vignettes indiquent les probabilités. Les boutons numérotés sélectionnent les variantes. Le repère **Conseillé** reprend la recommandation mobile ou, en son absence, la séquence la plus courte en notation à centres fixes. **Entraînement → En deux temps** permet aussi de travailler les arêtes et les coins séparément.
 
 Les préparations viennent de `src/cfop.ts`. La numérotation F2L diffère entre le Web et Android. La correspondance utilise les positions des pièces. Après compilation du projet mobile, `node scripts/mobile-catalog.mjs ../Tracube-mobile --check` vérifie les 164 positions, les variantes du dernier étage et leurs recommandations. Retirer `--check` pour régénérer les données du catalogue mobile. Avec Node 24, `node scripts/pairs.mjs` régénère les insertions en explorant les positions du coin et de l’arête, à un ajustement U près. Les tests simulent les 308 préparations et leurs solutions dans les deux sens de décomposition des demi-tours.
 
@@ -155,6 +163,8 @@ Les préparations viennent de `src/cfop.ts`. La numérotation F2L diffère entre
 Dans **Détails**, une résolution 3×3 complète avec ses mouvements donne accès à un découpage estimé. La première croix alignée détermine la couleur proposée. En cas de doute, choisir la couleur dans le replay pour recalculer la vue. La correction est temporaire. Une croix qui apparaît brièvement pendant une autre étape peut fausser ce choix.
 
 Les étapes F2L correspondent à la dernière insertion des paires encore en place aux points où la croix est alignée, jusqu’à ce que les deux premiers étages soient complets. Les mouvements de l’OLL qui rouvrent ensuite une paire restent dans l’OLL. Une paire déjà présente à la fin de la croix est comptée dans la X-Cross. Les insertions simultanées sont regroupées. Le replay identifie les motifs OLL et PLL du catalogue, les sauts et l’ajustement final. Une méthode différente de CFOP peut conduire à des frontières imprécises.
+
+La croix détectée est placée en bas du cube. La colonne Lecture estime le temps de transition par l’intervalle précédant le premier mouvement de chaque étape. Elle ne mesure pas directement la reconnaissance visuelle. Utiliser les commandes près du résultat pour ajouter ou retirer une pénalité ou supprimer le temps.
 
 Glisser le curseur pour parcourir les mouvements ou utiliser les flèches du clavier. La liste suit la lecture en gardant le cube visible. Cliquer sur une étape pour revoir son début, sa durée, sa part du temps, les coups et les tours par seconde. Le seuil des pauses compte les intervalles entre coups à partir de 500 ms par défaut. Les temps interpolés portent le signe ≈. Le comptage des pauses exige des intervalles mesurés. Un temps global estimé masque les durées des étapes.
 
@@ -174,7 +184,9 @@ La Mo3 conserve les trois essais. Les moyennes d’entraînement Ao5, Ao12, Ao50
 
 Dans la [bibliothèque](https://speedvibecuber.github.io/Tracube/#library), faire **Maj + clic** sur un cas, puis cliquer sur les autres vignettes à modifier. Sur téléphone ou au clavier, utiliser **Sélectionner**. Le compteur permet de tout sélectionner ou désélectionner dans la liste affichée. Choisir **En cours**, **Non appris** ou **Appris**. **Échap** quitte la sélection sans changement.
 
-Les cas en cours apparaissent en bleu, les cas non appris en gris et les cas appris en vert. Des symboles distinguent aussi les statuts. Les filtres indiquent les effectifs. Les groupes personnels et les révisions conservent leur ordre. Le bouton de vue alterne entre les schémas de dessus et les cubes 3D. Le modèle Speed ou Classique choisi pour le chrono s’applique aussi aux vignettes.
+Les cas gardent leur place. Les fonds orange indiquent les cas en cours, les gris les cas non appris et les verts les cas appris. Des symboles distinguent aussi les statuts. Les filtres indiquent les effectifs. Les groupes personnels et les révisions conservent leur ordre. Le bouton de vue alterne entre les schémas de dessus et les cubes 3D. Le modèle Speed ou Classique choisi pour le chrono s’applique aussi aux vignettes.
+
+En prédiction, les séquences apprises et les variantes personnelles compatibles sont prioritaires. Le nom de la séquence est affiché avant la réponse.
 
 Dans [Entraînement](https://speedvibecuber.github.io/Tracube/#training), cliquer sur une vignette **En cours d’apprentissage** pour préparer le cas, puis sur **Voir la fiche** pour consulter sa solution. Le statut se modifie aussi depuis la fiche et le sélecteur d’exercice. Il est commun aux variantes du cas. Les chronos, les révisions automatiques et les variantes restent indépendants du classement manuel.
 

@@ -101,7 +101,7 @@ export function asAttempt(s: PhoneSolve, sessionId?: string): Attempt {
     },
   };
 }
-const uid = (a: Attempt) => a.mobile?.syncId ?? "w-" + a.id;
+export const uid = (a: Attempt) => a.mobile?.syncId ?? "w-" + a.id;
 export async function mergePhone(input: unknown) {
   const data = await packet(input);
   const ids = await Promise.all(
@@ -151,6 +151,12 @@ export async function phoneSnapshot() {
     attempts,
     async () => Promise.all([sessions.toArray(), attempts.toArray()]),
   );
+  return mobilePacket(named, rows);
+}
+export function mobilePacket(
+  named: { id: string; name: string }[],
+  rows: Attempt[],
+) {
   const names = ["Principale", ...named.map((s) => s.name)];
   const indexes = new Map(named.map((s, i) => [s.id, i + 1]));
   const solves: PhoneSolve[] = [];

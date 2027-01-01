@@ -20,27 +20,26 @@ test("Shift-select, classify, filter and resume in training offline", async ({
   await p.goto("./#library");
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   const grid = p.locator(".diagramGrid");
+  const order = () =>
+    grid
+      .locator("button")
+      .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
+  const initial = await order();
   const detail = p.locator(".caseDetail>h2");
   await button(p, "PLL H").click({ modifiers: ["Shift"] });
   await expect(detail).toContainText("PLL T");
   await button(p, "PLL Z").click();
   await expect(grid.locator("[aria-pressed=true]")).toHaveCount(2);
   await button(p, "En cours").click();
-  await expect(grid.locator("button").first()).toHaveAttribute(
-    "aria-label",
-    "PLL H",
-  );
+  expect(await order()).toEqual(initial);
   await expect(grid.locator("button[data-level=learning]")).toHaveCount(2);
   await button(p, "PLL T").click({ modifiers: ["Shift"] });
   await button(p, "Appris").click();
-  await expect(grid.locator("button").last()).toHaveAttribute(
-    "aria-label",
-    "PLL T",
-  );
+  expect(await order()).toEqual(initial);
   await context.setOffline(true);
   await p.reload();
   await button(p, "En cours · 2").click();
-  await expect(grid.locator("button")).toHaveText(["PLL H", "PLL Z"]);
+  await expect(grid.locator("button > span")).toHaveText(["PLL H", "PLL Z"]);
   await p.getByRole("link", { name: "Entraînement" }).click();
   await button(p, "Travailler · PLL Z").click();
   await expect(p.getByLabel("Exercice")).toHaveValue("PLL Z");

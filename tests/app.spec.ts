@@ -80,12 +80,12 @@ test("keyboard hold, auto-repeat, save once, manual entry and undo", async ({
     .click();
   await p
     .locator("main[data-screen=detail]")
-    .getByTitle("Supprimer", { exact: true })
+    .getByTitle("Supprimer ce temps", { exact: true })
     .click();
   await click(p, "Annuler");
   await expect(
     p.locator("main[data-screen=history] .history b").first(),
-  ).toHaveText("14.34 +");
+  ).toHaveText("14.34+2");
 });
 test("PLL T correction, live moves, replay, repeated case and isolation", async ({
   page: p,
@@ -524,7 +524,7 @@ test("library favorites, OLL practice and continuous case selection", async ({
   await click(p, "Favori");
   await p.reload();
   await click(p, "Favoris 1");
-  await expect(p.locator(".diagramGrid button")).toHaveText("OLL 27");
+  await expect(p.locator(".diagramGrid button > span")).toHaveText("OLL 27");
   await click(p, "Travailler ce cas");
   await click(p, "Simulateur");
   const task = findCase("OLL 27");
@@ -1021,7 +1021,7 @@ test("personal cases and mixed groups train in order and survive offline reload"
   await p.getByLabel("Filtrer").fill("PLL T");
   await p.getByRole("checkbox", { name: "PLL T", exact: true }).check();
   await click(p, "Enregistrer le groupe");
-  await expect(p.locator(".diagramGrid button")).toHaveText([
+  await expect(p.locator(".diagramGrid button > span")).toHaveText([
     "Insertion droite",
     "PLL T",
   ]);
@@ -1108,7 +1108,7 @@ test("mobile library can reorder, rename and remove a group without losing cases
   await pll.check();
   await p.getByRole("checkbox", { name: "OLL 27", exact: true }).check();
   await click(p, "Enregistrer le groupe");
-  const items = p.locator(".diagramGrid button");
+  const items = p.locator(".diagramGrid button > span");
   await expect(items).toHaveText(["PLL T", "OLL 27"]);
   await click(p, "Modifier le groupe");
   await expect(p).toHaveURL(/#library\/group\//);

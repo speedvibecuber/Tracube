@@ -2,6 +2,16 @@
 
 Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessitant un cube et la publication du site.
 
+## Profils et comptes 1.65
+
+- [x] Proposer une carte privée synchronisée, configurable sur Web et Android. Exporter le PNG depuis le Web et Windows.
+- [x] Vérifier sur le projet gratuit la séparation des comptes, la synchronisation d’une reconstitution, une nouvelle saisie, une pénalité, une suppression et la personnalisation de la carte dans deux profils Chromium indépendants.
+- [x] Actualiser widgets et statistiques à l’import. Placer l’historique dans la navigation et regrouper les temps par jour.
+- [x] Afficher la croix en bas du lecteur, les mouvements par étape, les intervalles estimés, le temps d’exécution, le cumul et la vitesse.
+- [x] Stabiliser l’ordre des cas, indiquer les probabilités et recommander une variante. Utiliser les séquences apprises et personnelles en prédiction.
+- [x] Produire un programme Windows x64 et intégrer sa construction au déploiement Pages.
+- [ ] Vérifier les performances sur un PC Windows et un Android physiques avec le GAN i4. Signer les distributions de production avec les clés de l’éditeur.
+
 ## Échange avec Android 1.64
 
 - [x] [Importer le JSON Android 1.63](SYNCHRONISATION.md) et rejouer les mouvements horodatés. Préserver les sessions, les sept disciplines, les mélanges, les temps bruts et les pénalités.

@@ -25,8 +25,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        env:
+          VITE_WINDOWS_DOWNLOAD: "1"
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - uses: actions/setup-go@v6
+        if: github.event_name == 'push'
+        with:
+          go-version: stable
+          cache: false
+      - name: Build and verify Windows x64
+        if: github.event_name == 'push'
+        run: |
+          bash windows/build.sh
+          cp windows/Tracube.exe dist/Tracube.exe
+          (cd dist && sha256sum Tracube.exe > Tracube.exe.sha256)
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push'
         with:

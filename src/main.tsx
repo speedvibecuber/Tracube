@@ -1,6 +1,11 @@
+import { classifyLead } from "./workouts";
+import { Account, useAccount } from "./Account";
+import { ProfileCard } from "./ProfileCard";
+import { account, keyFor } from "./account";
+import { Play as HistoryPlay, Trophy } from "lucide-react";
 import { mobileChoice } from "./phoneCases";
 import { standardSolves } from "./profile";
-import { Insights } from "./Insights";
+
 import { armAudio, cue } from "./sound";
 import { History as HistoryIcon, Scan } from "lucide-react";
 import { Activity } from "react";
@@ -36,6 +41,7 @@ import {
   eventNames,
   eventOf,
   isEvent,
+  events,
   manualFor,
   localCube,
   type EventID,
@@ -76,7 +82,6 @@ import {
   Bluetooth,
   SlidersHorizontal,
   UserRound,
-  Trophy,
   Box,
   ChevronDown,
   Shuffle,
@@ -90,7 +95,6 @@ import {
   Target,
   X,
   Keyboard,
-  Trash2,
   Play,
   Repeat2,
   Download,
@@ -165,6 +169,7 @@ import "./panels.css";
 import "./night.css";
 import "./desktop.css";
 import "./polish.css";
+import "./finish65.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -296,7 +301,9 @@ function Dialog({
 
 function App() {
   const [prefs, setPrefs] = useState<typeof defaults>(() => {
-    const saved = JSON.parse(localStorage.getItem("tracube.options") || "{}");
+    const saved = JSON.parse(
+      localStorage.getItem(keyFor("tracube.options")) || "{}",
+    );
     const motion =
       saved.motion === false || saved.motion === "off"
         ? "off"
@@ -361,7 +368,7 @@ function App() {
     prefs.motion === "on" || (prefs.motion === "system" && !reduced);
   function change(p: Partial<typeof defaults>) {
     const next = { ...prefs, ...p };
-    localStorage.setItem("tracube.options", JSON.stringify(next));
+    localStorage.setItem(keyFor("tracube.options"), JSON.stringify(next));
     setPrefs(next);
   }
   const t = (fr: string, en: string) => (lang === "fr" ? fr : en);
@@ -487,6 +494,24 @@ function App() {
     ],
     [cases],
   );
+  const predictionLeads = useMemo(() => {
+    const leads = tasks.filter(
+      (item) =>
+        levels.get(item.id) === "learned" &&
+        (item.family === "OLL" || item.family === "F2L"),
+    );
+    for (const variant of personal ?? []) {
+      const candidate = personalVariant(variant);
+      if (candidate?.family === "OLL" || candidate?.family === "F2L")
+        leads.push(candidate);
+    }
+    for (const item of tasks)
+      if (item.custom) {
+        const match = classifyLead(item);
+        if (match) leads.push(match);
+      }
+    return leads;
+  }, [levels, tasks, personal]);
   const exerciseOptions = useMemo(
     () =>
       [
@@ -574,7 +599,7 @@ function App() {
     () => all.filter((a) => eventOf(a) === event),
     [all, event],
   );
-  const { manual, series } = useMemo(() => {
+  const { manual, series, regular } = useMemo(() => {
     const manual = eventRows.filter((a) => manualFor(a, event));
     const groups = new Map<string, Attempt[]>();
     for (const a of eventRows) {
@@ -589,7 +614,19 @@ function App() {
       groups.get(id)!.push(a);
     }
 
+    const regular = eventRows.filter(
+      (a) => eligible(a) && (manualFor(a, event) || a.caseId === freeId),
+    );
     const series = [
+      ...(regular.length > manual.length && manual.length
+        ? [
+            {
+              key: "regular",
+              label: eventNames[event] + t(" · Tous", " · All"),
+              list: regular,
+            },
+          ]
+        : []),
       {
         key: "manual",
         label:
@@ -610,7 +647,7 @@ function App() {
         };
       }),
     ];
-    return { manual, series };
+    return { manual, series, regular };
   }, [eventRows, event, lang]);
   const [submitted, setSubmitted] = useState<string>();
   const [savingEntry, setSavingEntry] = useState(false);
@@ -880,7 +917,9 @@ function App() {
     mode: t("Épreuve", "Event"),
     triggers: t("Groupes de mouvements", "Move groups"),
     help: t("Raccourcis", "Shortcuts"),
-    profile: t("Profil local", "Local profile"),
+    profile: account
+      ? t("Mon compte", "My account")
+      : t("Profil local", "Local profile"),
     "new-case": t("Nouveau cas", "New case"),
     "new-group": t("Nouveau groupe", "New group"),
     case: t("Modifier le cas", "Edit case"),
@@ -1282,42 +1321,60 @@ function App() {
     return list.length ? (
       <div className="history">
         {list.map((a, i) => (
-          <button key={a.id} onClick={() => detail(a)}>
-            <span>#{indices?.get(a.id) ?? total - i}</span>
-            <b>
-              {resultTime(a)}
-              {a.penalty === "+2" ? " +" : ""}
-            </b>
-            <small>
-              {view === "history" &&
-                globalHistory &&
-                historySession === "*" &&
-                a.sessionId &&
-                (sessionLabels.get(a.sessionId) ?? "") + " · "}
-              {view === "history" &&
-                globalHistory &&
-                !a.caseId &&
-                eventNames[eventOf(a)] + " · "}
-              {a.caseId && (globalHistory || a.caseId !== defaultId)
-                ? (a.flow?.slots.join("+") ??
-                    a.section?.name ??
-                    a.custom?.name ??
-                    a.caseId) + " · "
-                : ""}
-              {a.variant && variantLabel(a, t) + " · "}
-              {a.assisted
-                ? t("Assisté", "Assisted")
-                : a.status === "ok"
-                  ? sources[a.source]
-                  : statuses[a.status]}
-            </small>
-            <time>
-              {view === "history" && (
-                <span>{dateLabels.day.format(a.date)} · </span>
+          <div className="historyItem" key={a.id}>
+            {(!i ||
+              new Date(a.date).toDateString() !==
+                new Date(list[i - 1].date).toDateString()) && (
+              <h3>
+                {new Date(a.date).toLocaleDateString(lang, {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
+              </h3>
+            )}
+            <button onClick={() => detail(a)} data-penalty={a.penalty}>
+              <span>#{indices?.get(a.id) ?? total - i}</span>
+              <b>
+                {resultTime(a)}
+                {a.penalty === "+2" && <em>+2</em>}
+                {pbId === a.id && <Trophy aria-label={t("Record", "Best")} />}
+              </b>
+              <small>
+                {view === "history" &&
+                  globalHistory &&
+                  historySession === "*" &&
+                  a.sessionId &&
+                  (sessionLabels.get(a.sessionId) ?? "") + " · "}
+                {view === "history" &&
+                  globalHistory &&
+                  !a.caseId &&
+                  eventNames[eventOf(a)] + " · "}
+                {a.caseId && (globalHistory || a.caseId !== defaultId)
+                  ? (a.flow?.slots.join("+") ??
+                      a.section?.name ??
+                      a.custom?.name ??
+                      a.caseId) + " · "
+                  : ""}
+                {a.variant && variantLabel(a, t) + " · "}
+                {a.assisted
+                  ? t("Assisté", "Assisted")
+                  : a.status === "ok"
+                    ? sources[a.source]
+                    : statuses[a.status]}
+              </small>
+              <time>{dateLabels.hour.format(a.date)}</time>
+              {a.moves.length ? (
+                <HistoryPlay
+                  className="hasReplay"
+                  aria-label={t("Reconstitution", "Replay")}
+                />
+              ) : (
+                <ChevronRight />
               )}
-              {dateLabels.hour.format(a.date)}
-            </time>
-          </button>
+            </button>
+          </div>
         ))}
       </div>
     ) : (
@@ -1333,8 +1390,8 @@ function App() {
     );
   }
   const displayRows = useMemo(
-    () => (smart || timerCase ? rows.filter(eligible) : manual),
-    [smart, timerCase, rows, manual],
+    () => (timerCase ? rows.filter(eligible) : regular),
+    [timerCase, rows, regular],
   );
   const best = useMemo(
     () => displayRows.reduce((pb, a) => Math.min(pb, time(a)), Infinity),
@@ -1746,7 +1803,8 @@ function App() {
   };
   const [historySession, filterSession] = useState<string>();
   const [historyEvent, filterEvent] = useState<string>();
-  const globalHistory = page === 3 || (page === 0 && !timerCase);
+  const globalHistory =
+    location.hash === "#history" || page === 3 || (page === 0 && !timerCase);
   const sessionLabels = useMemo(
     () => new Map(named?.map((s) => [s.id, s.name])),
     [named],
@@ -1783,6 +1841,80 @@ function App() {
       sessionLabels.get(a.sessionId ?? ""),
     ].join(" "),
   );
+  const pbId = useMemo(() => {
+    if (view !== "history") return;
+    let best = Infinity,
+      id = "";
+    for (const a of historyList)
+      if (eligible(a) && time(a) < best) {
+        id = a.id;
+        best = time(a);
+      }
+    return id;
+  }, [historyList, view]);
+  async function afterImport(automatic = false) {
+    if (!automatic) {
+      filterEvent("*");
+      filterSession("*");
+    }
+    const saved = await attempts.orderBy("date").reverse().toArray();
+    const old = new Set(stored?.map((a) => a.id));
+    const imported = saved.filter((a) => !old.has(a.id) && eligible(a));
+    const regular = imported.filter((a) => !a.caseId || a.caseId === freeId);
+    const target =
+      regular.find((a) => eventOf(a) === event) ?? regular[0] ?? imported[0];
+    if (last)
+      show((current) =>
+        current?.id === last.id ? saved.find((a) => a.id === last.id) : current,
+      );
+    if (
+      !target ||
+      solving ||
+      active ||
+      smart ||
+      inLobby ||
+      (automatic && stored?.length)
+    )
+      return;
+    setTimerCase(undefined);
+    seekMix(undefined);
+    show(undefined);
+    const id = eventOf(target);
+    change({
+      sessionId: target.sessionId ?? "",
+      event: events.includes(id) ? id : event,
+    });
+  }
+  const cloud = useAccount(
+    stored,
+    !active && !solving && inspecting === undefined,
+    () => void afterImport(true),
+    t,
+  );
+  const routeIndex =
+    view === "history" || view === "detail"
+      ? 1
+      : view === "profile"
+        ? 7
+        : page === 0
+          ? 0
+          : page + 1;
+  const previousRoute = useRef(routeIndex);
+  useLayoutEffect(() => {
+    const direction = Math.sign(routeIndex - previousRoute.current);
+    previousRoute.current = routeIndex;
+    if (!motion || !direction || active || solving) return;
+    const node = Array.from(
+      document.querySelectorAll<HTMLElement>(".app main"),
+    ).find((el) => el.getClientRects().length && el.offsetWidth);
+    node?.animate(
+      [
+        { opacity: 0.35, translate: direction * -18 + "px 0" },
+        { opacity: 1, translate: "0 0" },
+      ],
+      { duration: 245, easing: "cubic-bezier(.2,.7,.25,1)" },
+    );
+  }, [routeIndex, motion]);
   const pageTitle = view ? titles[view] : (labels[page] ?? titles.settings);
   useEffect(() => {
     document.title = pageTitle + " · Tracube";
@@ -1889,19 +2021,46 @@ function App() {
           <span className="wordmark">tracube</span>
         </a>
         <nav aria-label={t("Navigation principale", "Main navigation")}>
-          {[Timer, Target, LibraryBig, ChartNoAxesCombined].map((Icon, n) => (
-            <a
-              aria-current={
-                page === n ? (view ? "location" : "page") : undefined
-              }
-              aria-label={labels[n]}
-              title={labels[n]}
-              key={n}
-              href={"#" + routes[n]}
-            >
-              <Icon />
-            </a>
-          ))}
+          {[Timer, Target, LibraryBig, ChartNoAxesCombined].flatMap(
+            (Icon, n) => [
+              n === 1 ? (
+                <a
+                  key="history"
+                  href="#history"
+                  aria-label={titles.history}
+                  title={
+                    page === 1
+                      ? t("Tous les temps", "All solves")
+                      : titles.history
+                  }
+                  aria-current={
+                    view === "history"
+                      ? "page"
+                      : view === "detail"
+                        ? "location"
+                        : undefined
+                  }
+                >
+                  <HistoryIcon />
+                </a>
+              ) : null,
+              <a
+                aria-current={
+                  page === n && view !== "history" && view !== "detail"
+                    ? view
+                      ? "location"
+                      : "page"
+                    : undefined
+                }
+                aria-label={labels[n]}
+                title={labels[n]}
+                key={n}
+                href={"#" + routes[n]}
+              >
+                <Icon />
+              </a>,
+            ],
+          )}
         </nav>
         {page === 0 && !view && (
           <div className="timerTools">
@@ -1991,16 +2150,6 @@ function App() {
                 <LayoutDashboard />
               </button>
             </>
-          )}
-          {!view && page === 0 && (
-            <button
-              className="archiveLink"
-              title={titles.history}
-              aria-label={titles.history}
-              onClick={() => open("history")}
-            >
-              <HistoryIcon />
-            </button>
           )}
           <div className="utility">
             {page === 0 &&
@@ -2380,6 +2529,7 @@ function App() {
               task.id === infiniteId
             }
             t={t}
+            preferred={predictionLeads}
             queue={tasks.filter((item) => level(item.id) === "learning")}
             current={task.id}
             choose={(item) => {
@@ -3024,13 +3174,11 @@ function App() {
               <h3 id="pref3">{titles.help}</h3>
               <Shortcuts keys={keys} set={(keys) => change({ keys })} t={t} />
               <h3 id="pref4">{t("Données", "Data")}</h3>
-              <Sync
-                t={t}
-                onMerged={() => {
-                  filterEvent("*");
-                  filterSession("*");
-                }}
-              />
+              <button onClick={() => open("profile")}>
+                <UserRound />
+                {t("Compte et carte de profil", "Account and profile card")}
+              </button>
+              <Sync t={t} onMerged={() => void afterImport()} />
               <small>
                 {t(
                   "Le bouton Importer accepte aussi le JSON Android 1.63 et ses reconstitutions.",
@@ -3091,10 +3239,7 @@ function App() {
                       e.currentTarget.value = "";
                       try {
                         const n = await restore(await file.text());
-                        if (n) {
-                          filterEvent("*");
-                          filterSession("*");
-                        }
+                        if (n) await afterImport();
                         notify(
                           t("Essais importés", "Imported attempts") + " · " + n,
                         );
@@ -3128,6 +3273,26 @@ function App() {
                   "Back up your times before changing browsers or sites.",
                 )}
               </small>
+              {import.meta.env.MODE !== "windows" &&
+                import.meta.env.VITE_WINDOWS_DOWNLOAD === "1" && (
+                  <a
+                    className="windowsDownload"
+                    href={import.meta.env.BASE_URL + "Tracube.exe"}
+                    download="Tracube.exe"
+                  >
+                    <Download />
+                    {t(
+                      "Télécharger pour Windows 64 bits",
+                      "Download for Windows x64",
+                    )}
+                    <small>
+                      {t(
+                        "Chrome ou Edge · Non signé",
+                        "Chrome or Edge · Unsigned",
+                      )}
+                    </small>
+                  </a>
+                )}
             </div>
           </main>
         )}
@@ -3197,41 +3362,20 @@ function App() {
             />
           )}
           {view === "profile" && (
-            <div className="stack profileSheet">
-              <div className="identity">
-                <UserRound />
-                <h3>
-                  {prefs.nickname.trim() || t("Mon profil", "My profile")}
-                </h3>
-              </div>
-              <label>
-                {t("Pseudo", "Name")}
-                <input
-                  type="text"
-                  maxLength={24}
-                  value={prefs.nickname}
-                  onChange={(e) => change({ nickname: e.target.value })}
+            <div className="accountGrid">
+              <div className="profileSheet">
+                <ProfileCard
+                  name={prefs.nickname}
+                  t={t}
+                  list={globalSolves}
+                  rename={(nickname) => change({ nickname })}
                 />
-              </label>
-              <div className="row">
-                <small>
-                  {eventNames[event]} · {t("Temps manuels", "Manual times")}
-                </small>
-                <b>{manual.length}</b>
+                <button className="border" onClick={() => go(3)}>
+                  <ChartNoAxesCombined />
+                  {labels[3]}
+                </button>
               </div>
-              <div className="row">
-                <small>
-                  {t("Résolutions GAN validées", "Valid GAN solves")}
-                </small>
-                <b>
-                  {all.filter((a) => a.source === "gan" && eligible(a)).length}
-                </b>
-              </div>
-              <Insights list={globalSolves} t={t} global />
-              <button className="border" onClick={() => go(3)}>
-                <ChartNoAxesCombined />
-                {labels[3]}
-              </button>
+              <Account cloud={cloud} t={t} />
             </div>
           )}
           {view === "history" && (
@@ -3370,6 +3514,20 @@ function App() {
                   {selected.status !== "ok" &&
                     " · " + statuses[selected.status]}
                 </span>
+                <ResultActions
+                  last={selected}
+                  t={t}
+                  edit={(a) => {
+                    select(a);
+                    if (a.id === last?.id) show(a);
+                  }}
+                  remove={(a) => {
+                    undo(a);
+                    if (last?.id === a.id) show(undefined);
+                    select(undefined);
+                    back();
+                  }}
+                />
               </div>
               {selected.flow ? (
                 <p className="alg">
@@ -3394,9 +3552,12 @@ function App() {
                       rules={rules}
                     />
                   ) : (
-                    <p className="alg">
-                      <Sequence moves={selected.scramble} rules={rules} />
-                    </p>
+                    <details className="replayMix">
+                      <summary>{t("Mélange", "Scramble")}</summary>
+                      <p className="alg">
+                        <Sequence moves={selected.scramble} rules={rules} />
+                      </p>
+                    </details>
                   )}
                 </>
               )}
@@ -3441,43 +3602,6 @@ function App() {
                   )}{" "}
                 </>
               )}
-              <div className="row">
-                <div>
-                  {(["ok", "+2", "DNF"] as const).map((p) => (
-                    <button
-                      key={p}
-                      className={selected.penalty === p ? "chosen" : ""}
-                      onClick={async () => {
-                        const a = { ...selected, penalty: p };
-                        await attempts.update(a.id, {
-                          penalty: p,
-                          edited: Date.now(),
-                        });
-                        select((current) =>
-                          current?.id === a.id
-                            ? { ...current, penalty: p }
-                            : current,
-                        );
-                        if (a.id === last?.id) show(a);
-                      }}
-                    >
-                      {p === "ok" ? "OK" : p}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  title={t("Supprimer", "Delete")}
-                  onClick={async () => {
-                    await attempts.delete(selected.id);
-                    undo(selected);
-                    if (last?.id === selected.id) show(undefined);
-                    select(undefined);
-                    back();
-                  }}
-                >
-                  <Trash2 />
-                </button>
-              </div>
             </>
           )}
           {view === "help" && (
@@ -3721,7 +3845,7 @@ function App() {
           {deleted && (
             <button
               onClick={() => {
-                void attempts.put(deleted);
+                void attempts.put({ ...deleted, edited: Date.now() });
                 undo(undefined);
               }}
             >
@@ -3751,5 +3875,9 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
-if (import.meta.env.PROD && "serviceWorker" in navigator)
+if (
+  import.meta.env.PROD &&
+  import.meta.env.MODE !== "windows" &&
+  "serviceWorker" in navigator
+)
   void navigator.serviceWorker.register(base + "sw.js");

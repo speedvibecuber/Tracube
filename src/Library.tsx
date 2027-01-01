@@ -106,7 +106,15 @@ export function Library({
     return new Map([...buckets].map(([key, rows]) => [key, schedule(rows)]));
   }, [attempts]);
   const alternatives = phoneCase(task.id);
-  const [picked, pickAlt] = useState(false);
+  const recommended = !alternatives
+    ? -1
+    : alternatives.recommended >= 0
+      ? alternatives.recommended
+      : alternatives.choices.reduce(
+          (best, c, i, all) =>
+            c.turns.length < all[best].turns.length ? i : best,
+          0,
+        );
   const due = useMemo(() => {
     const result: { item: Task; due: number }[] = [];
     for (const item of tasks) {
@@ -152,7 +160,6 @@ export function Library({
       )
     : options;
   function choose(item: Task, exact = false) {
-    pickAlt(false);
     select(
       !exact && !item.focus && !item.custom && task.variant === "two-look"
         ? twoLook(item.id)
@@ -370,7 +377,7 @@ export function Library({
             list={list}
             task={task}
             scoped={scoped}
-            ordered={!!group || filter === "review"}
+
             review={filter === "review"}
             stars={stars}
             choose={(item) => choose(item, filter === "review")}
@@ -455,48 +462,42 @@ export function Library({
           />
         )}
         {alternatives && (
-          <div className="phoneVariants">
-            <button
-              aria-expanded={picked}
-              className="algorithmList"
-              onClick={() => pickAlt(!picked)}
-            >
-              {t("Algorithmes", "Algorithms")} · {alternatives.choices.length}
-              <span>
-                {task.variant === "mobile"
-                  ? "№ " + (task.phoneIndex! + 1)
-                  : alternatives.recommended >= 0
-                    ? t("Conseillé", "Recommended") +
-                      " · " +
-                      (alternatives.recommended + 1)
-                    : ""}{" "}
-                {picked ? "⌃" : "⌄"}
-              </span>
-            </button>
-            {picked &&
-              alternatives.choices.map((choice, i) => (
-                <button
-                  className="altAlgorithm"
-                  key={i}
-                  aria-pressed={
-                    task.variant === "mobile" && i === task.phoneIndex
-                  }
-                  onClick={() => {
-                    select(mobileChoice(task, i));
-                    go(0);
-                    pickAlt(false);
-                  }}
-                >
-                  <span>
-                    № {i + 1}{" "}
-                    {alternatives.recommended === i && (
-                      <b>{t("Conseillé", "Recommended")}</b>
-                    )}
-                  </span>
-                  <code>{choice.text}</code>
-                </button>
-              ))}
-            {!picked && task.variant === "mobile" && (
+          <div className="algorithmNumbers">
+            {alternatives.choices.map((choice, i) => (
+              <button
+                type="button"
+                className="altAlgorithm"
+                key={i}
+                title={choice.text}
+                aria-label={
+                  t("Algorithme ", "Algorithm ") +
+                  (i + 1) +
+                  (recommended === i ? t(" conseillé", " recommended") : "")
+                }
+                data-best={recommended === i}
+                aria-pressed={
+                  task.variant === "mobile" && i === task.phoneIndex
+                }
+                onClick={() => {
+                  select(mobileChoice(task, i));
+                  go(0);
+                }}
+              >
+                {i + 1}
+              </button>
+            ))}
+            {alternatives.choices.length > 1 && (
+              <small
+                title={
+                  alternatives.recommended < 0
+                    ? t("Séquence la plus courte", "Shortest sequence")
+                    : "Tracube Mobile"
+                }
+              >
+                {t("Conseillé", "Recommended")} · {recommended + 1}
+              </small>
+            )}
+            {task.variant === "mobile" && (
               <code>{alternatives.choices[task.phoneIndex!].text}</code>
             )}
           </div>
