@@ -81,6 +81,16 @@
 .app .digits span {
   text-shadow: 0 6px 40px color-mix(in srgb, var(--accent) 6%, transparent);
 }
+/* Only promote the two changing surfaces for the duration of a solve. */
+.app .digits span.liveTime {
+  contain: layout;
+  will-change: transform;
+  text-shadow: none;
+}
+.app.solving .linkedStage canvas,
+.app .replay canvas {
+  will-change: transform;
+}
 .app .guided .doneMove {
   color: var(--accent);
   opacity: 0.8;
@@ -520,6 +530,36 @@
 .recap b {
   font: 550 1.65em var(--numbers);
   color: var(--ink);
+}
+.app dialog:has(.replay) {
+  width: min(94vw, 580px);
+}
+.app .replay canvas.film {
+  height: clamp(124px, 24svh, 250px);
+  width: auto;
+  align-self: center;
+}
+.app .replay .segments {
+  max-height: max(115px, 22svh);
+  overflow: auto;
+  position: relative;
+  scrollbar-width: thin;
+}
+@media (max-height: 700px) {
+  .app dialog:has(.replay) .dialogBody,
+  .app .replay {
+    gap: 9px;
+  }
+  .app dialog:has(.replay) .dialogBody {
+    padding: 14px;
+  }
+  .app dialog:has(.replay) .dialogBody > .row:first-child {
+    padding-bottom: 6px;
+  }
+  .app dialog:has(.replay) .alg {
+    font-size: 13px;
+    line-height: 1.4;
+  }
 }
 .app canvas.film {
   aspect-ratio: 1;

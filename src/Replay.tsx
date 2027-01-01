@@ -138,14 +138,6 @@ export function Replay({
           : (end && attempt.clock === "estimated" ? "≈ " : "") +
             format(pos ? offsets[pos - 1] : 0)}
       </div>
-      <Timeline
-        cursor={cursor}
-        attempt={attempt}
-        t={t}
-        pos={pos}
-        seek={go}
-        base={base}
-      />
       <div className="row">
         <button
           aria-label={t("Précédent", "Previous")}
@@ -183,6 +175,14 @@ export function Replay({
           ))}
         </select>
       </div>
+      <Timeline
+        cursor={cursor}
+        attempt={attempt}
+        t={t}
+        pos={pos}
+        seek={go}
+        base={base}
+      />
       {attempt.caseId === "3×3" && (
         <SplitPanel
           base={base}

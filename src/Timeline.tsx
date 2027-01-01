@@ -1,4 +1,10 @@
-import { useMemo, useRef, type CSSProperties, type RefObject } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type RefObject,
+} from "react";
 import type { Attempt } from "./training";
 import { breakDown } from "./splits";
 import { format } from "./timer";
@@ -46,6 +52,29 @@ export function Timeline({
   ];
   const display = report?.measured && a.ms > 0;
   const dragging = useRef(false);
+  const sequence = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = sequence.current;
+    if (!list || pos === undefined) return;
+    // Follow the highlighted turn without scrolling the cube out of view.
+    if (!pos) {
+      list.scrollTop = 0;
+      return;
+    }
+    const row = list.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!row) return;
+    const target =
+      row.offsetHeight <= list.clientHeight
+        ? row
+        : (row.querySelector<HTMLElement>(".now") ?? row);
+    const top = target.offsetTop;
+    const bottom = top + Math.min(target.offsetHeight, list.clientHeight);
+    if (top < list.scrollTop || bottom > list.scrollTop + list.clientHeight)
+      list.scrollTop = Math.max(
+        0,
+        top - (list.clientHeight - (bottom - top)) / 2,
+      );
+  }, [pos, base]);
   const inverseRatio = (percent: number) => {
     if (!display) return Math.round(percent * a.moves.length);
     if (percent <= 0) return 0;
@@ -110,7 +139,7 @@ export function Timeline({
           />
         )}
       </div>
-      <div className="segments">
+      <div className="segments" ref={sequence}>
         {segments.map((s, i) => (
           <button
             key={s.name}

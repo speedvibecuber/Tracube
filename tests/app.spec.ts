@@ -1134,12 +1134,7 @@ test("cross colour, X-Cross and F2L slots remain available in strict training", 
   await expect(p.getByLabel("Exercice")).toHaveValue("F2L FL 05");
 });
 
-test("replay overrides the cross colour, seeks a pair and trains it from the actual position", async ({
-  page: p,
-}) => {
-  await p.emulateMedia({ reducedMotion: "reduce" });
-  await p.goto("./");
-  const seq = ["L", "F", "R", "R", "U", "R'", "U"];
+async function openGanReplay(p: Page, seq: string[], interval: number) {
   const scramble = inverse(seq);
   const data = {
     format: "tracube",
@@ -1152,15 +1147,15 @@ test("replay overrides the cross colour, seeks a pair and trains it from the act
         caseId: "3×3",
         initial: apply(scramble),
         scramble,
-        ms: 600,
+        ms: (seq.length - 1) * interval,
         clock: "cube",
         status: "ok",
         penalty: "ok",
         moves: seq.map((move, i) => ({
           move,
           serial: i,
-          at: i * 100,
-          cubeMs: i * 100,
+          at: i * interval,
+          cubeMs: i * interval,
           recovered: false,
         })),
       },
@@ -1177,6 +1172,15 @@ test("replay overrides the cross colour, seeks a pair and trains it from the act
   await p.getByRole("link", { name: "Progression" }).click();
   await p.locator(".history button").click();
   await p.getByLabel("Couleur de la croix").selectOption("D");
+}
+
+test("replay overrides the cross colour, seeks a pair and trains it from the actual position", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("./");
+  const seq = ["L", "F", "R", "R", "U", "R'", "U"];
+  await openGanReplay(p, seq, 100);
   await expect(
     p.locator(".splits button").filter({ hasText: "PLL" }),
   ).toContainText("Saut");
@@ -1957,3 +1961,47 @@ for (const stop of ["Space", "click"]) {
     },
   );
 }
+
+test("replay follows all four pair insertions and scrubs without moving the cube", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("./");
+  const seq = [
+    ..."L F D R F U F' L U' L' R' U R R U R' R U R' U R U2 R'".split(" "),
+    ...pll,
+    "U",
+  ];
+  await openGanReplay(p, seq, 260);
+  await p.locator("dialog").evaluate((e) => (e.scrollTop = 0));
+  const list = p.locator(".replay .segments");
+  await expect(list.locator("button > span")).toHaveText([
+    "Cross",
+    "F2L FL",
+    "F2L BL",
+    "F2L BR",
+    "F2L FR",
+    "OLL 27",
+    "PLL T",
+    "AUF",
+  ]);
+  const cube = p.locator(".replay canvas");
+  const cursor = p.getByLabel("Curseur");
+  await cursor.hover();
+  await expect(cube).toBeInViewport({ ratio: 0.98 });
+  const old = (await cube.boundingBox())!.y;
+  const r = (await cursor.boundingBox())!;
+  await p.mouse.move(r.x + 1, r.y + r.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(r.x + r.width + 5, r.y + r.height / 2, { steps: 10 });
+  await p.mouse.up();
+  await expect(cursor).toHaveValue(String(seq.length));
+  await expect(list.locator('[aria-current="true"]')).toContainText("AUF");
+  await expect(list.locator(".now")).toBeInViewport();
+  expect(await list.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+  expect((await cube.boundingBox())!.y).toBeCloseTo(old, 0);
+  await cursor.press("Home");
+  await expect(cursor).toHaveValue("0");
+  await expect(list.locator('[aria-current="true"]')).toContainText("Cross");
+  await expect.poll(() => list.evaluate((e) => e.scrollTop)).toBe(0);
+});

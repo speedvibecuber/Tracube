@@ -8,10 +8,10 @@ Chronomètre multi-épreuve et atelier CFOP pour Chrome sur ordinateur. L’appl
 
 ## Chrono et widgets
 
-Le chrono s’ouvre sur un fond sombre **Uni** avec l’accent Lilas. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Uni** et **Accent → Miel**.
+Le chrono s’ouvre sur un fond sombre **Uni** avec l’accent Lilas. Les préférences déjà enregistrées sont conservées. Pour retrouver cette présentation, choisir **Réglages → Décor → Uni** et **Accent → Lilas**.
 
 - Cliquer sur un coup du mélange pour voir la position correspondante. Cliquer à nouveau ou choisir **Fin** pour revenir au mélange complet. Faire glisser le cube pour le tourner et double-cliquer pour le recentrer. Le modèle **Speed** est sélectionné par défaut. **Widgets → Modèle du cube** permet de revenir au modèle **Classique** sur tous les écrans.
-- Maintenir la touche configurée ou les chiffres, puis relâcher au vert. Pendant la résolution, le chrono se recentre et les commandes s’effacent. Appuyer à nouveau pour arrêter. Un nouveau record déclenche une onde si les animations sont actives.
+- Appuyer une fois pour inspecter, puis maintenir la touche configurée ou les chiffres et relâcher au vert. Pendant la résolution, le chrono se recentre et les commandes s’effacent. Appuyer à nouveau pour arrêter. Un nouveau record déclenche une onde si les animations sont actives.
 - Ouvrir **Widgets** en bas à droite. Chaque ligne affiche un aperçu. Les vues 3D et 2D reprennent le mélange en cours. Les chiffres et la courbe sont des exemples sans effet sur les statistiques. Cliquer sur la vignette ou sur son interrupteur pour ajouter ou masquer le widget. Les dispositions **Simple** et **Complet** sont indépendantes. La première conserve les moyennes sous le temps. La seconde ajoute les derniers temps, l’aperçu 2D sous les moyennes, les statistiques, la tendance et les objectifs. L’aperçu 3D est disponible sur demande. **Détails** affiche le découpage du dernier 3×3 connecté exploitable. **Cube connecté** affiche les mouvements du GAN et son orientation en direct.
 - Réduire un widget avec **−** au survol ou dans **Widgets**. Cliquer sur son nom pour le développer. Sa place et sa taille sont conservées. Décocher un widget le masque entièrement.
 - Le patron **Aperçu 2D** affiche les six faces du mélange. Il évolue coup par coup avec le cube 3D. Placer un aperçu au centre échange les deux vues si l’autre y est déjà. Détacher d’abord une vue épinglée pour la déplacer.
@@ -26,7 +26,7 @@ Le sélecteur d’épreuve au-dessus du mélange propose aussi le mélange du jo
 
 La page **Réglages** permet de choisir indépendamment la police du site et celle du chrono, parmi Sora (par défaut), Inter, Space Grotesk et JetBrains Mono. Le disque à côté de la liste des accents ouvre le sélecteur de couleur. Tracube adapte la luminosité des couleurs personnalisées pour conserver un contraste lisible.
 
-Dans **Décor → Personnalisé**, choisir une image fixe (JPG, PNG, WebP ou AVIF) ou une vidéo (MP4 ou WebM compatible avec le navigateur). Le fichier reste en local dans IndexedDB et ne figure pas dans l’export JSON. Le bouton de corbeille du tiroir retire le fichier. Les vidéos sont muettes. À l’import, **Intensité** revient à 100 % et la photo est affichée en entier, avec ses proportions et ses couleurs d’origine. Choisir **Cadrage → Remplir l’écran** pour recadrer les bords.
+Dans **Décor → Personnalisé**, choisir une image fixe (JPG, PNG, WebP ou AVIF) ou une vidéo (MP4 ou WebM compatible avec le navigateur). Le fichier reste en local dans IndexedDB et ne figure pas dans l’export JSON. La corbeille dans les réglages retire le fichier. Les vidéos sont muettes. À l’import, **Intensité** revient à 100 % et la photo est affichée en entier, avec ses proportions et ses couleurs d’origine. Choisir **Cadrage → Remplir l’écran** pour recadrer les bords.
 
 Le fichier local est conservé sans réencodage jusqu’à 1 Gio selon l’espace disponible. Le fond **Uni** est utilisé pour les anciens décors prédéfinis. L’opacité et le flou des panneaux se règlent dans **Réglages → Widgets**. Le rendu Liquid Glass est facultatif.
 
@@ -65,7 +65,7 @@ Dans le simulateur, les touches de rotation U, R, F, D, L et B gardent la priori
 
 Avec Node.js 24 et npm, exécuter `npm ci`, puis `npm run dev`. Ouvrir l’URL affichée sous `/tracube/`.
 
-- **Chrono** — Maintenir Espace pendant 300 ms, relâcher pour démarrer, appuyer pour arrêter. Échap annule. La durée du maintien se règle dans les préférences et la touche dans **Raccourcis**. Le bouton + accepte une durée en secondes. Cliquer sur un temps pour appliquer +2 ou DNF ou le supprimer avec possibilité d’annuler.
+- **Chrono** — Appuyer sur Espace pour inspecter. Maintenir ensuite Espace pendant 300 ms, relâcher pour démarrer et appuyer pour arrêter. Échap annule. La durée du maintien se règle dans les préférences et la touche dans **Raccourcis**. Le bouton + accepte une durée en secondes. Cliquer sur un temps pour appliquer +2 ou DNF ou le supprimer avec possibilité d’annuler.
 - **Entraînement** — Choisir **CFOP**, **ZB**, **2×2** ou **BLD**, puis un exercice. Dans CFOP, les cas guidés fonctionnent aussi avec le simulateur et le GAN. Pendant un cas, suivre les coups sur le cube. Le bilan conserve les mesures de l’essai. Pour une résolution complète, ouvrir **Chrono**.
 - **GAN i4** — Sélectionner le cube une seule fois dans Chrome. L’adresse est détectée automatiquement lorsque les annonces Bluetooth sont accessibles. En cas d’indisponibilité, la saisie de secours peut être mémorisée localement après lecture du cube. Voir [la connexion sans saisie](GAN.md#connexion-sans-saisie).
 - **Calibrage facultatif** — Le repère standard permet de commencer directement. Si les faces ne correspondent pas au rendu, choisir **Calibrer les faces** sous le cube résolu. En cas d’erreur, annuler le geste indiqué pour continuer. Tenir le GAN i4 face verte devant soi avec un peu de jaune visible en haut pour les algorithmes, de blanc pour le 3×3 libre. Effectuer un quart de tour puis son inverse sur chacune des six faces. La séquence ne compte ni dans le mélange ni dans les temps. Pour essayer sans cube, choisir **Entraînement → Simulateur → Calibrer les faces**. Voir le [protocole de test](GAN.md#protocole-gan-i4).
@@ -98,7 +98,7 @@ Les [familles d’exercices publiques de xcross.gg](https://xcross.gg/practice) 
 
 Pendant l’exécution, le chrono est indicatif. Une fois la cible atteinte, **Temps du cube** indique que la mesure provient de l’horloge du GAN. **Temps à réception** indique que Tracube a utilisé les deux horodatages de réception directe du pilote ou, à défaut, ceux du navigateur. Les deux bornes utilisent toujours la même horloge.
 
-**Revoir** permet de comparer les durées et de consulter le nombre de coups récupérés. Sur la même connexion, un horodatage tardif du même geste peut corriger l’essai sans le dupliquer, même après avoir changé de cas ou commencé le mélange suivant. Les anciens essais GAN sont recalculés à la lecture quand leurs données le permettent. Les enregistrements d’origine et leur export sont conservés. Voir les [règles de chronométrage](GAN.md#horloges-et-coupures).
+**Détails** permet de comparer les durées et de consulter le nombre de coups récupérés. Sur la même connexion, un horodatage tardif du même geste peut corriger l’essai sans le dupliquer, même après avoir changé de cas ou commencé le mélange suivant. Les anciens essais GAN sont recalculés à la lecture quand leurs données le permettent. Les enregistrements d’origine et leur export sont conservés. Voir les [règles de chronométrage](GAN.md#horloges-et-coupures).
 
 ### Mélange intelligent
 
@@ -106,7 +106,7 @@ Sur le chrono, ouvrir **Widgets → Cube connecté** puis **Connecter un cube**,
 
 Au centre, le cube en direct remplace temporairement l’aperçu 3D du mélange. La vue 2D reste sur la cible. Le rendu Canvas utilise la cadence de l’écran et vise 60 images par seconde. Chaque mouvement est traité à réception, indépendamment du dessin. Une fois la cible atteinte, le premier mouvement lance le chrono et le dernier termine la résolution. **Clavier** rend la main au chrono manuel en gardant la liaison Bluetooth. Le widget peut être réactivé sans nouvel appairage.
 
-Le prochain tour apparaît en surbrillance. Une erreur de face ou de sens entraîne une correction immédiate. Après deux erreurs consécutives, le guide s’efface. Il attend 350 ms sans mouvement avec le GAN ou 1,5 seconde en simulation, puis calcule un trajet depuis la position réelle vers la même cible. Le premier calcul peut prendre quelques secondes. Chaque trajet est vérifié sur les 54 facettes. Le calcul est local, fonctionne hors ligne après installation du cache et ne garantit pas la distance minimale.
+Le guide affiche le mélange complet, colore les mouvements exécutés avec la couleur d’accent et souligne le prochain tour. Une erreur de face ou de sens entraîne une correction immédiate. Après deux erreurs consécutives, le guide s’efface. Il attend 350 ms sans mouvement avec le GAN ou 1,5 seconde en simulation, puis calcule un trajet depuis la position réelle vers la même cible. Le premier calcul peut prendre quelques secondes. Chaque trajet est vérifié sur les 54 facettes. Le calcul est local, fonctionne hors ligne après installation du cache et ne garantit pas la distance minimale.
 
 ### Infinite F2L
 
@@ -140,11 +140,11 @@ Les préparations viennent de `src/cfop.ts`. Les identifiants F2L sont propres �
 
 ### Découpage CFOP et révision
 
-Dans **Revoir**, une résolution 3×3 complète avec ses mouvements donne accès à un découpage estimé. La première croix alignée détermine la couleur proposée. En cas de doute, choisir la couleur dans le replay pour recalculer la vue. La correction est temporaire. Une croix qui apparaît brièvement pendant une autre étape peut fausser ce choix.
+Dans **Détails**, une résolution 3×3 complète avec ses mouvements donne accès à un découpage estimé. La première croix alignée détermine la couleur proposée. En cas de doute, choisir la couleur dans le replay pour recalculer la vue. La correction est temporaire. Une croix qui apparaît brièvement pendant une autre étape peut fausser ce choix.
 
 Les étapes F2L correspondent à la dernière insertion des paires encore en place aux points où la croix est alignée, jusqu’à ce que les deux premiers étages soient complets. Les mouvements de l’OLL qui rouvrent ensuite une paire restent dans l’OLL. Une paire déjà présente à la fin de la croix est comptée dans la X-Cross. Les insertions simultanées sont regroupées. Le replay identifie les motifs OLL et PLL du catalogue, les sauts et l’ajustement final. Une méthode différente de CFOP peut conduire à des frontières imprécises.
 
-Cliquer sur une étape pour revoir son début, sa durée, sa part du temps, les coups et les tours par seconde. Le seuil des pauses compte les intervalles entre coups à partir de 500 ms par défaut. Les temps interpolés portent le signe ≈. Le comptage des pauses exige des intervalles mesurés. Un temps global estimé masque les durées des étapes.
+Glisser le curseur pour parcourir les mouvements ou utiliser les flèches du clavier. La liste suit la lecture en gardant le cube visible. Cliquer sur une étape pour revoir son début, sa durée, sa part du temps, les coups et les tours par seconde. Le seuil des pauses compte les intervalles entre coups à partir de 500 ms par défaut. Les temps interpolés portent le signe ≈. Le comptage des pauses exige des intervalles mesurés. Un temps global estimé masque les durées des étapes.
 
 **Travailler** prépare la position de départ du passage et demande de retrouver sa position finale. L’essai conserve la séquence dans sa sauvegarde. Le raccourci de fin de résolution propose le passage répétable le plus long de cette résolution, hors DNF et temps estimés ou interpolés. Il faut au moins deux gestes et une cible distincte, atteinte pour la première fois au dernier geste.
 

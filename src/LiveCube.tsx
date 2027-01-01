@@ -107,7 +107,33 @@ function renderer(
           (move?.endsWith("'") ? -1 : move?.endsWith("2") ? 2 : 1),
       );
     const fixed = normals.map(view);
-    const moving = rotate ? normals.map((n) => view(rotate(n))) : fixed;
+    if (!rotate) {
+      // A rotating cuboid with no moving layer is convex. Project each
+      // visible face once, avoiding a sort and 27 individual transforms
+      // for every gyro sample.
+      for (let f = 0; f < fixed.length; f++) {
+        const n = fixed[f];
+        if (n[2] < 0.001) continue;
+        const u = view(right[f]),
+          v = view(down[f]);
+        ctx.setTransform(
+          unit * u[0],
+          unit * u[1],
+          unit * v[0],
+          unit * v[1],
+          size / 2 + unit * 1.5 * (n[0] - u[0] - v[0]),
+          size / 2 + unit * 1.5 * (n[1] - u[1] - v[1]),
+        );
+        ctx.fillStyle = plastic;
+        ctx.fillRect(-0.013, -0.013, 3.026, 3.026);
+        for (let i = 0; i < 9; i++) {
+          ctx.fillStyle = palette[faces.indexOf(state[9 * f + i])] ?? "#414047";
+          ctx.fill(tiles[i]);
+        }
+      }
+      return;
+    }
+    const moving = normals.map((n) => view(rotate(n)));
     const surface = [];
     for (const [index, { p }] of stickers.entries()) {
       const face = Math.floor(index / 9),

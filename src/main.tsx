@@ -211,15 +211,21 @@ function Clock({ start, value }: { start?: number; value: number }) {
     if (start === undefined || !node) return;
     // A queued frame belongs only to the live span. It must never write
     // over the measured result when React switches to the stopped clock.
-    let frame = 0;
+    // Keep both text nodes in place. Replacing children every centisecond
+    // invalidates layout selectors all the way up to the dashboard.
+    const seconds = node.children[0].firstChild as Text;
+    const decimals = node.children[2].firstChild as Text;
+    let frame = 0,
+      places = 0;
     const tick = () => {
       const next = format(performance.now() - start);
-      if (node.textContent?.length !== next.length)
-        node.style.setProperty("--places", String(next.length));
+      if (places !== next.length) {
+        places = next.length;
+        node.style.setProperty("--places", String(places));
+      }
       const [whole, fraction] = next.split(".");
-      if (node.children[0].textContent !== whole)
-        node.children[0].textContent = whole;
-      node.children[2].textContent = fraction;
+      if (seconds.data !== whole) seconds.data = whole;
+      if (decimals.data !== fraction) decimals.data = fraction;
       frame = requestAnimationFrame(tick);
     };
     tick();
@@ -241,10 +247,10 @@ function Clock({ start, value }: { start?: number; value: number }) {
       )}
     </span>
   ) : (
-    <span key="live" ref={ref}>
-      <b />
+    <span className="liveTime" key="live" ref={ref}>
+      <b>0</b>
       <i>.</i>
-      <b />
+      <b>00</b>
     </span>
   );
 }
@@ -3169,7 +3175,9 @@ function App() {
                       selected.custom?.name ??
                       selected.caseId) + " · "}
                   {selected.variant && variantLabel(selected, t) + " · "}
-                  {sources[selected.source]} · {statuses[selected.status]}
+                  {sources[selected.source]}
+                  {selected.status !== "ok" &&
+                    " · " + statuses[selected.status]}
                 </span>
               </div>
               {selected.flow ? (
