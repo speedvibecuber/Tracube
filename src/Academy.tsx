@@ -66,7 +66,11 @@ const symbols = [
 ];
 function Glyph({ mode }: { mode: Workout }) {
   const pattern = symbols[groups.flat().indexOf(mode)];
-  return <FaceIcon pattern={pattern} />;
+  return (
+    <FaceIcon
+      pattern={pattern ?? (mode.startsWith("oll") ? "010111010" : "101010101")}
+    />
+  );
 }
 type Result = { mode: Workout; ok: boolean; ms: number; date: number };
 function results(): Result[] {

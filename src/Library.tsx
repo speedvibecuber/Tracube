@@ -1,3 +1,4 @@
+import { phoneCase, mobileChoice } from "./phoneCases";
 import { Screen, type EditorPage } from "./Navigation";
 import { sameSeries } from "./cfop";
 import { FocusControls, FocusLabel } from "./Focus";
@@ -14,7 +15,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { apply } from "./cube";
-import { forCase, variantKey, twoLook, personalVariant } from "./variants";
+import { variantKey, twoLook, personalVariant } from "./variants";
 import { VariantPicker } from "./VariantPicker";
 import { CollectionEditor, type Editor } from "./CollectionEditor";
 import { caseName, groupTasks, type StudyGroup } from "./custom";
@@ -23,8 +24,7 @@ import { CaseGrid, CaseStatus } from "./Learning";
 import { LiveCube } from "./LiveCube";
 import type { Translate } from "./Replay";
 import type { Attempt } from "./training";
-import { schedule, time, eligible } from "./analysis";
-import { format } from "./timer";
+import { schedule } from "./analysis";
 
 export function Library({
   task,
@@ -105,12 +105,17 @@ export function Library({
     }
     return new Map([...buckets].map(([key, rows]) => [key, schedule(rows)]));
   }, [attempts]);
-  const review = training.get(task.id + "|" + variantKey(task));
+  const alternatives = phoneCase(task.id);
+  const [picked, pickAlt] = useState(false);
   const due = useMemo(() => {
     const result: { item: Task; due: number }[] = [];
     for (const item of tasks) {
       const variants = [item];
       if (!item.focus && !item.custom) {
+        phoneCase(item.id)?.choices.forEach((_, i) => {
+          if (training.has(item.id + "|mobile-" + i))
+            variants.push(mobileChoice(item, i));
+        });
         if (training.has(item.id + "|two-look"))
           variants.push(twoLook(item.id));
         for (const p of personal.filter((p) => p.caseId === item.id)) {
@@ -147,6 +152,7 @@ export function Library({
       )
     : options;
   function choose(item: Task, exact = false) {
+    pickAlt(false);
     select(
       !exact && !item.focus && !item.custom && task.variant === "two-look"
         ? twoLook(item.id)
@@ -183,20 +189,6 @@ export function Library({
     setStars(next);
     localStorage.setItem("tracube.favorites", JSON.stringify(next));
   };
-  const results = useMemo(
-    () =>
-      attempts
-        .filter(forCase(task))
-        .filter(eligible)
-        .map(time)
-        .filter(Number.isFinite)
-        .sort((a, b) => a - b),
-    [attempts, task],
-  );
-  const mid = Math.floor(results.length / 2);
-  const median = results.length
-    ? (results[mid] + results[Math.floor((results.length - 1) / 2)]) / 2
-    : undefined;
   function go(n: number) {
     play(false);
     seek(Math.max(0, Math.min(n, end)));
@@ -407,6 +399,15 @@ export function Library({
       <section className="caseDetail">
         <h2>
           {caseName(task)}
+          {alternatives && (
+            <small className="odds" title={t("Probabilité", "Probability")}>
+              1/{alternatives.odds} ·{" "}
+              {(100 / alternatives.odds).toLocaleString(t("fr", "en"), {
+                maximumFractionDigits: 2,
+              })}{" "}
+              %
+            </small>
+          )}
           <button
             aria-label={t("Favori", "Favorite")}
             disabled={archived}
@@ -452,6 +453,53 @@ export function Library({
             }}
             pause={() => play(false)}
           />
+        )}
+        {alternatives && (
+          <div className="phoneVariants">
+            <button
+              aria-expanded={picked}
+              className="algorithmList"
+              onClick={() => pickAlt(!picked)}
+            >
+              {t("Algorithmes", "Algorithms")} · {alternatives.choices.length}
+              <span>
+                {task.variant === "mobile"
+                  ? "№ " + (task.phoneIndex! + 1)
+                  : alternatives.recommended >= 0
+                    ? t("Conseillé", "Recommended") +
+                      " · " +
+                      (alternatives.recommended + 1)
+                    : ""}{" "}
+                {picked ? "⌃" : "⌄"}
+              </span>
+            </button>
+            {picked &&
+              alternatives.choices.map((choice, i) => (
+                <button
+                  className="altAlgorithm"
+                  key={i}
+                  aria-pressed={
+                    task.variant === "mobile" && i === task.phoneIndex
+                  }
+                  onClick={() => {
+                    select(mobileChoice(task, i));
+                    go(0);
+                    pickAlt(false);
+                  }}
+                >
+                  <span>
+                    № {i + 1}{" "}
+                    {alternatives.recommended === i && (
+                      <b>{t("Conseillé", "Recommended")}</b>
+                    )}
+                  </span>
+                  <code>{choice.text}</code>
+                </button>
+              ))}
+            {!picked && task.variant === "mobile" && (
+              <code>{alternatives.choices[task.phoneIndex!].text}</code>
+            )}
+          </div>
         )}
         <LiveCube
           className="cube film"
@@ -568,22 +616,6 @@ export function Library({
             : t("Travailler ce cas", "Practice this case")}
           <ArrowRight />
         </button>
-        <small>
-          {results.length} {t("temps", "times")} · {t("Médiane", "Median")}{" "}
-          {median === undefined ? "—" : format(median)}
-        </small>
-        {review && review.total > 0 && (
-          <small className="reviewNote">
-            GAN · {review.passed} / {review.total} {t("réussis", "successful")}{" "}
-            · {t("Révision", "Review")}{" "}
-            {review.due <= Date.now()
-              ? t("maintenant", "now")
-              : new Date(review.due).toLocaleDateString(t("fr", "en"), {
-                  day: "numeric",
-                  month: "short",
-                })}
-          </small>
-        )}
       </section>
     </main>
   );

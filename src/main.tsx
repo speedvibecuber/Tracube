@@ -1,3 +1,8 @@
+import { mobileChoice } from "./phoneCases";
+import { standardSolves } from "./profile";
+import { Insights } from "./Insights";
+import { armAudio, cue } from "./sound";
+import { History as HistoryIcon, Scan } from "lucide-react";
 import { Activity } from "react";
 import { useSolveHistory } from "./useSolveHistory";
 import { ScrambleReview } from "./ScrambleReview";
@@ -10,6 +15,7 @@ import {
   Sessions,
   SessionButton,
 } from "./ClockTools";
+import { Sync } from "./Sync";
 import { sessions } from "./storage";
 import { inspectionPenalty } from "./timer";
 import { AnimationEnabled } from "./Cube";
@@ -158,6 +164,7 @@ import "./workspace.css";
 import "./panels.css";
 import "./night.css";
 import "./desktop.css";
+import "./polish.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -169,7 +176,11 @@ const defaults = {
   lang: "fr",
   theme: "dark",
   accent: "#6949e6",
-  glass: false,
+  glass: true,
+  gradient: "aurora",
+  sounds: true,
+  records: true,
+  alerts: true,
   cardOpacity: 86,
   cardBlur: 16,
   inspection: true,
@@ -313,12 +324,24 @@ function App() {
           ? saved.multiCount
           : 3,
       sky,
+      gradient:
+        saved.gradient ??
+        (!saved.accent || accent === defaults.accent ? "aurora" : ""),
       accent,
       motion,
       sceneryVersion: 2,
     };
   });
   const { lang, theme, accent, delay, keys, strict, auf } = prefs;
+  useEffect(() => {
+    if (!prefs.sounds && !prefs.records && !prefs.alerts) return;
+    window.addEventListener("pointerdown", armAudio, true);
+    window.addEventListener("keydown", armAudio, true);
+    return () => {
+      window.removeEventListener("pointerdown", armAudio, true);
+      window.removeEventListener("keydown", armAudio, true);
+    };
+  }, [prefs.sounds, prefs.records, prefs.alerts]);
   const sky = prefs.sky;
   const [layouts, setLayouts] = useState(readLayouts);
   function saveLayouts(next: Layouts) {
@@ -524,6 +547,10 @@ function App() {
         : undefined;
   }, [recordId, view, selectedAttempt, stored]);
   const named = useLiveQuery(() => sessions.orderBy("created").toArray());
+  const globalSolves = useMemo(
+    () => standardSolves(stored?.map(timedAttempt) ?? []),
+    [stored],
+  );
   const sessionId = prefs.sessionId;
   const all = useMemo(
     () =>
@@ -633,6 +660,7 @@ function App() {
       ...(timerCase && {
         caseId: timerCase.id,
         variant: timerCase.variant,
+        phoneIndex: timerCase.phoneIndex,
         personal: timerCase.personal,
         custom: timerCase.custom,
       }),
@@ -1030,9 +1058,11 @@ function App() {
             ? customTask(a.custom)!
             : a.personal
               ? personalVariant(a.personal)!
-              : a.variant === "two-look"
-                ? twoLook(a.caseId ?? defaultId)
-                : findCase(a.caseId);
+              : a.variant === "mobile"
+                ? mobileChoice(findCase(a.caseId), a.phoneIndex!)
+                : a.variant === "two-look"
+                  ? twoLook(a.caseId ?? defaultId)
+                  : findCase(a.caseId);
     if (
       item.id !== freeId &&
       !item.flow &&
@@ -1259,7 +1289,16 @@ function App() {
               {a.penalty === "+2" ? " +" : ""}
             </b>
             <small>
-              {a.caseId && a.caseId !== defaultId
+              {view === "history" &&
+                globalHistory &&
+                historySession === "*" &&
+                a.sessionId &&
+                (sessionLabels.get(a.sessionId) ?? "") + " · "}
+              {view === "history" &&
+                globalHistory &&
+                !a.caseId &&
+                eventNames[eventOf(a)] + " · "}
+              {a.caseId && (globalHistory || a.caseId !== defaultId)
                 ? (a.flow?.slots.join("+") ??
                     a.section?.name ??
                     a.custom?.name ??
@@ -1322,8 +1361,11 @@ function App() {
             : manualFor(b, eventOf(a))),
     );
     const pb = previous.reduce((v, b) => Math.min(v, time(b)), Infinity);
-    if (isFinite(pb) && Math.floor(time(a) / 10) < Math.floor(pb / 10))
+    if (isFinite(pb) && Math.floor(time(a) / 10) < Math.floor(pb / 10)) {
       celebrate(a.id);
+      if (prefs.records) cue("record");
+      else if (prefs.sounds) cue("solve");
+    } else if (prefs.sounds && a.source !== "entry") cue("solve");
     setSubmitted(undefined);
   }, [submitted, all]);
   useEffect(() => {
@@ -1487,11 +1529,7 @@ function App() {
   );
   function timingNotice(a: Attempt) {
     const issue = timingIssue(a);
-    if (issue === "estimated")
-      return t(
-        "Temps estimé · Dernier tour récupéré",
-        "Estimated time · Last turn recovered",
-      );
+    if (issue === "estimated") return t("Temps estimé", "Estimated time");
     if (issue === "start")
       return t(
         "Départ non horodaté · Hors records",
@@ -1570,14 +1608,14 @@ function App() {
   const recenter = (
     <button
       className="reset"
+      aria-label={t("Recentrer", "Recenter")}
       title={t("Recentrer", "Recenter")}
       onClick={() => {
         reset((c) => c + 1);
         device.recenter();
       }}
     >
-      <RotateCcw />
-      {t("Recentrer", "Recenter")}
+      <Scan />
     </button>
   );
 
@@ -1613,6 +1651,17 @@ function App() {
       ))}
     </div>
   );
+  const declareSolved = (
+    <button
+      className="reset solvedButton"
+      onClick={device.declareSolved}
+      aria-label={t("Déclarer le cube résolu", "Mark cube as solved")}
+      title={t("Déclarer le cube résolu", "Mark cube as solved")}
+    >
+      <Box />
+      <Check />
+    </button>
+  );
   const liveView = smart && (
     <div className="linkedStage">
       <LiveCube
@@ -1626,15 +1675,7 @@ function App() {
       />
       <div className="liveTools">
         {recenter}
-        {smart.state === solved &&
-          !smart.calibrated &&
-          !smart.result &&
-          !solving &&
-          !smart.calibration && (
-            <button onClick={device.calibrate}>
-              {t("Calibrer les faces", "Calibrate faces")}
-            </button>
-          )}
+        {!solving && !smart.calibration && declareSolved}
       </div>
     </div>
   );
@@ -1703,11 +1744,44 @@ function App() {
       !smart?.calibration &&
       averages(displayRows, true),
   };
-  const historyList = page === 3 ? eventRows : rows;
-  const historyView = useSolveHistory(
-    view,
-    historyList,
-    (a) => resultTime(a) + " " + sources[a.source],
+  const [historySession, filterSession] = useState<string>();
+  const [historyEvent, filterEvent] = useState<string>();
+  const globalHistory = page === 3 || (page === 0 && !timerCase);
+  const sessionLabels = useMemo(
+    () => new Map(named?.map((s) => [s.id, s.name])),
+    [named],
+  );
+  const historyList = useMemo(
+    () =>
+      view !== "history" || !globalHistory
+        ? rows
+        : (stored ?? [])
+            .filter(
+              (a) =>
+                (historySession === "*" ||
+                  (a.sessionId ?? "") === (historySession ?? sessionId)) &&
+                (historyEvent === "*" ||
+                  eventOf(a) === (historyEvent ?? event)),
+            )
+            .map(timedAttempt),
+    [
+      stored,
+      sessionId,
+      event,
+      rows,
+      historySession,
+      historyEvent,
+      globalHistory,
+      view,
+    ],
+  );
+  const historyView = useSolveHistory(view, historyList, (a) =>
+    [
+      resultTime(a),
+      sources[a.source],
+      eventNames[eventOf(a)],
+      sessionLabels.get(a.sessionId ?? ""),
+    ].join(" "),
   );
   const pageTitle = view ? titles[view] : (labels[page] ?? titles.settings);
   useEffect(() => {
@@ -1727,6 +1801,8 @@ function App() {
       data-fill={prefs.fillPhoto}
       style={
         {
+          "--dial": (layouts.style?.[layouts.current]?.clock ?? 100) / 100,
+          "--sideWidth": (layouts.style?.[layouts.current]?.rail ?? 20) + "vw",
           "--strength": prefs.intensity / 100,
           "--cardAlpha": prefs.cardOpacity + "%",
           "--cardBlur": prefs.cardBlur + "px",
@@ -1734,6 +1810,7 @@ function App() {
       }
       data-focus={isolate}
       data-glass={prefs.glass}
+      data-gradient={prefs.gradient || undefined}
       data-inspection={inspecting !== undefined}
       onClick={(e) => {
         if (
@@ -1752,7 +1829,12 @@ function App() {
         </div>
       )}
       {!view && page === 0 && inspecting !== undefined && (
-        <Inspection start={inspecting} digits={countdown} t={t} />
+        <Inspection
+          sound={prefs.alerts}
+          start={inspecting}
+          digits={countdown}
+          t={t}
+        />
       )}
       {stopConnected && (
         <button
@@ -1821,7 +1903,105 @@ function App() {
             </a>
           ))}
         </nav>
+        {page === 0 && !view && (
+          <div className="timerTools">
+            {sessionButton}{" "}
+            {timerCase ? (
+              <div className="caseToolbar">
+                <button
+                  disabled={solving}
+                  title={t("Revenir au chrono libre", "Back to free timer")}
+                  onClick={() => changeEvent(prefs.event)}
+                >
+                  <X />
+                </button>
+                {picker()}
+                {task.variant && <small>{variantLabel(task, t)}</small>}
+                <button
+                  disabled={solving}
+                  title={t("Fiche du cas", "Case details")}
+                  onClick={() => {
+                    setSelection(task);
+                    go(2);
+                  }}
+                >
+                  <LibraryBig />
+                </button>
+              </div>
+            ) : (
+              <button
+                className="mode"
+                title={titles.mode}
+                disabled={solving || inLobby}
+                onClick={() => open("mode")}
+              >
+                <EventIcon id={event} />
+                <strong>{eventNames[event]}</strong>
+                <ChevronDown />
+              </button>
+            )}
+            {smart ? (
+              <button
+                className="linkedAction activeLink"
+                disabled={solving}
+                aria-label={t("Cube connecté", "Smart cube")}
+                title={t("Cube connecté", "Smart cube")}
+                onClick={() => open("connect")}
+              >
+                <Bluetooth />
+                {smart.source === "sim" ? sources.sim : info.name || "GAN"}
+                {info.battery !== undefined && " · " + info.battery + "%"}
+              </button>
+            ) : (
+              event === "333" &&
+              d?.source === "gan" &&
+              d.synced && (
+                <button
+                  className="linkedAction"
+                  title={t("Mélange intelligent", "Smart scramble")}
+                  onClick={smartScramble}
+                >
+                  <Bluetooth />
+                  {t("Mélange intelligent", "Smart scramble")}
+                </button>
+              )
+            )}
+          </div>
+        )}
         <div className="tools">
+          {page === 0 && !view && (
+            <>
+              {" "}
+              {items.some((w) => w.lane !== "center" && w.visible) && (
+                <button
+                  className="showPanels"
+                  title={titles.panels}
+                  onClick={() => open("panels")}
+                >
+                  <PanelsTopLeft />
+                </button>
+              )}
+              <button
+                className="openWidgets"
+                disabled={solving}
+                aria-label="Widgets"
+                title="Widgets"
+                onClick={() => open("widgets")}
+              >
+                <LayoutDashboard />
+              </button>
+            </>
+          )}
+          {!view && page === 0 && (
+            <button
+              className="archiveLink"
+              title={titles.history}
+              aria-label={titles.history}
+              onClick={() => open("history")}
+            >
+              <HistoryIcon />
+            </button>
+          )}
           <div className="utility">
             {page === 0 &&
               (inLobby ||
@@ -1874,113 +2054,12 @@ function App() {
       <Activity mode={view && !isEditor(view) ? "hidden" : "visible"}>
         {page === 0 && (
           <main className="home desk">
+            {focus && !running && !solving && (
+              <div className="leaveFocus">
+                <FocusSwitch t={t} on toggle={() => setFocus(false)} />
+              </div>
+            )}
             <div className="scramble" inert={running}>
-              <div className="timerTools">
-                {sessionButton}{" "}
-                {timerCase ? (
-                  <div className="caseToolbar">
-                    <button
-                      disabled={solving}
-                      title={t("Revenir au chrono libre", "Back to free timer")}
-                      onClick={() => changeEvent(prefs.event)}
-                    >
-                      <X />
-                    </button>
-                    {picker()}
-                    {task.variant && <small>{variantLabel(task, t)}</small>}
-                    <button
-                      disabled={solving}
-                      title={t("Fiche du cas", "Case details")}
-                      onClick={() => {
-                        setSelection(task);
-                        go(2);
-                      }}
-                    >
-                      <LibraryBig />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    className="mode"
-                    title={titles.mode}
-                    disabled={solving || inLobby}
-                    onClick={() => open("mode")}
-                  >
-                    <EventIcon id={event} />
-                    <strong>{eventNames[event]}</strong>
-                    <ChevronDown />
-                  </button>
-                )}
-                {smart ? (
-                  <button
-                    className="linkedAction activeLink"
-                    disabled={solving}
-                    aria-label={t("Cube connecté", "Smart cube")}
-                    title={t("Cube connecté", "Smart cube")}
-                    onClick={() => open("connect")}
-                  >
-                    <Bluetooth />
-                    {smart.source === "sim" ? sources.sim : info.name || "GAN"}
-                    {info.battery !== undefined && " · " + info.battery + "%"}
-                  </button>
-                ) : (
-                  event === "333" &&
-                  d?.source === "gan" &&
-                  d.synced && (
-                    <button
-                      className="linkedAction"
-                      title={t("Mélange intelligent", "Smart scramble")}
-                      onClick={smartScramble}
-                    >
-                      <Bluetooth />
-                      {t("Mélange intelligent", "Smart scramble")}
-                    </button>
-                  )
-                )}
-                <div className="utility">
-                  {event === "333mbf" && session.batch.length > 0 && (
-                    <select
-                      aria-label={t("Cube à mélanger", "Cube to scramble")}
-                      value={session.index}
-                      onChange={(e) => session.focus(Number(e.target.value))}
-                    >
-                      {session.batch.map((_, i) => (
-                        <option key={i} value={i}>
-                          {i + 1} / {session.batch.length}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <button
-                    disabled={!mix.length}
-                    title={t("Copier", "Copy")}
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(mix.join(" "));
-                        copy(true);
-                        setTimeout(() => copy(false), 1600);
-                      } catch {
-                        notify(t("Copie impossible", "Could not copy"));
-                      }
-                    }}
-                  >
-                    {copied ? <Check /> : <Copy />}
-                  </button>
-                  {!inLobby && !(timerCase && smart?.result) && (
-                    <button
-                      title={
-                        timerCase
-                          ? t("Cas suivant", "Next case")
-                          : t("Nouveau mélange", "New scramble")
-                      }
-                      disabled={solving}
-                      onClick={smart || timerCase ? nextCase : session.generate}
-                    >
-                      {timerCase ? <ChevronRight /> : <Shuffle />}
-                    </button>
-                  )}
-                </div>
-              </div>{" "}
               {timerCase && !smart?.calibration && (
                 <div className="caseContext">
                   {groupIndicator}
@@ -2067,6 +2146,102 @@ function App() {
                   </small>
                 )}
               </div>
+              <div className="mixActions">
+                {smart ? (
+                  <>
+                    {smart.source === "sim" ? (
+                      <button disabled={solving} onClick={device.close}>
+                        <X />
+                        {t("Quitter", "Exit")}
+                      </button>
+                    ) : (
+                      <button
+                        disabled={solving}
+                        onClick={() =>
+                          saveLayouts({
+                            ...layouts,
+                            [layouts.current]: items.map((w) =>
+                              w.id === "connected"
+                                ? { ...w, visible: false }
+                                : w,
+                            ),
+                          })
+                        }
+                      >
+                        <Keyboard />
+                        {t("Clavier", "Keyboard")}
+                      </button>
+                    )}
+                    {!smart.result &&
+                      !smart.calibration &&
+                      (smart.preparation.length > 0 ||
+                        solving ||
+                        smart.plan) && (
+                        <button
+                          title={t("Recommencer", "Restart")}
+                          onClick={repeat}
+                        >
+                          <RotateCcw />
+                        </button>
+                      )}
+                  </>
+                ) : (
+                  <button
+                    disabled={!mix.length || inLobby}
+                    className="addTime"
+                    title={titles.entry}
+                    onClick={() => open("entry")}
+                  >
+                    <Plus />
+                    <span>{titles.entry}</span>
+                  </button>
+                )}
+
+                {!focus && (
+                  <FocusSwitch t={t} on={focus} toggle={() => setFocus(true)} />
+                )}
+                {event === "333mbf" && session.batch.length > 0 && (
+                  <select
+                    aria-label={t("Cube à mélanger", "Cube to scramble")}
+                    value={session.index}
+                    onChange={(e) => session.focus(Number(e.target.value))}
+                  >
+                    {session.batch.map((_, i) => (
+                      <option key={i} value={i}>
+                        {i + 1} / {session.batch.length}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  disabled={!mix.length}
+                  title={t("Copier", "Copy")}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(mix.join(" "));
+                      copy(true);
+                      setTimeout(() => copy(false), 1600);
+                    } catch {
+                      notify(t("Copie impossible", "Could not copy"));
+                    }
+                  }}
+                >
+                  {copied ? <Check /> : <Copy />}
+                </button>
+                {!inLobby && !(timerCase && smart?.result) && (
+                  <button
+                    title={
+                      timerCase
+                        ? t("Cas suivant", "Next case")
+                        : t("Nouveau mélange", "New scramble")
+                    }
+                    disabled={solving}
+                    onClick={smart || timerCase ? nextCase : session.generate}
+                  >
+                    {timerCase ? <ChevronRight /> : <Shuffle />}
+                  </button>
+                )}
+              </div>
             </div>
             {match && !solving && (
               <button className="roundChip" onClick={() => open("battle")}>
@@ -2082,13 +2257,14 @@ function App() {
             <Desk {...deskProps}>
               <section
                 className={
-                  "center " +
+                  "center clockWidget " +
                   (smart?.readyAt !== undefined && !solving && !smart.result
                     ? "ready"
                     : phase)
                 }
               >
                 <div
+                  data-widget="timer"
                   className="digits"
                   data-testid="timer"
                   onPointerDown={(e) => {
@@ -2150,8 +2326,7 @@ function App() {
                           ? statuses.strict
                           : last.manualStop
                             ? t("Arrêt manuel", "Manual stop")
-                            : (last.source === "gan" && timingNotice(last)) ||
-                              titles.detail}
+                            : titles.detail}
                         <ChevronRight />
                       </button>
                     </div>
@@ -2195,85 +2370,7 @@ function App() {
             )}
           </main>
         )}
-        {page === 0 && (
-          <footer inert={running}>
-            <div className="leftActions">
-              <FocusSwitch t={t} on={focus} toggle={() => setFocus(!focus)} />
-              {smart ? (
-                <>
-                  {smart.source === "sim" ? (
-                    <button disabled={solving} onClick={device.close}>
-                      <X />
-                      {t("Quitter", "Exit")}
-                    </button>
-                  ) : (
-                    <button
-                      disabled={solving}
-                      onClick={() =>
-                        saveLayouts({
-                          ...layouts,
-                          [layouts.current]: items.map((w) =>
-                            w.id === "connected" ? { ...w, visible: false } : w,
-                          ),
-                        })
-                      }
-                    >
-                      <Keyboard />
-                      {t("Clavier", "Keyboard")}
-                    </button>
-                  )}
-                  {!smart.result &&
-                    !smart.calibration &&
-                    (smart.preparation.length > 0 || solving || smart.plan) && (
-                      <button
-                        title={t("Recommencer", "Restart")}
-                        onClick={repeat}
-                      >
-                        <RotateCcw />
-                      </button>
-                    )}
-                </>
-              ) : (
-                <button
-                  disabled={!mix.length || inLobby}
-                  className="addTime"
-                  title={titles.entry}
-                  onClick={() => open("entry")}
-                >
-                  <Plus />
-                  <span>{titles.entry}</span>
-                </button>
-              )}
-            </div>
-            <div>
-              {items.some((w) => w.lane !== "center" && w.visible) && (
-                <button
-                  className="showPanels"
-                  title={titles.panels}
-                  onClick={() => open("panels")}
-                >
-                  <PanelsTopLeft />
-                </button>
-              )}
-              <button
-                className="openWidgets"
-                disabled={solving}
-                aria-label="Widgets"
-                title="Widgets"
-                onClick={() => open("widgets")}
-              >
-                <LayoutDashboard />
-                <span>Widgets</span>
-              </button>
-              <div className="utility">
-                <button title={titles.help} onClick={() => open("help")}>
-                  <Keyboard />
-                </button>
-                {fullscreenButton}
-              </div>
-            </div>
-          </footer>
-        )}
+
         {page === 1 && (browse || !d || !d.synced || d.task.id === freeId) && (
           <Academy
             labOpen={
@@ -2434,15 +2531,7 @@ function App() {
                 <div className="stage">
                   {cube()}
                   {recenter}
-                  {!d.calibration &&
-                    d.state === solved &&
-                    !d.calibrated &&
-                    !solving &&
-                    !d.result && (
-                      <button className="reset" onClick={device.calibrate}>
-                        {t("Calibrer les faces", "Calibrate faces")}
-                      </button>
-                    )}
+                  {!d.calibration && !solving && !d.flow && declareSolved}
                 </div>
                 <section className="guide">
                   {d.calibration ? (
@@ -2702,16 +2791,44 @@ function App() {
                   type="color"
                   aria-label={t("Couleur personnalisée", "Custom colour")}
                   value={accent}
-                  onChange={(e) => change({ accent: e.currentTarget.value })}
+                  onChange={(e) =>
+                    change({ accent: e.currentTarget.value, gradient: "" })
+                  }
                 />
                 <select
                   id="accent"
-                  value={accent}
-                  onChange={(e) => change({ accent: e.target.value })}
+                  value={prefs.gradient || accent}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    const gradients: Record<string, string> = {
+                      aurora: "#6949e6",
+                      lagoon: "#61ecce",
+                      sunset: "#ffa775",
+                      orchid: "#bc9aff",
+                    };
+                    change({
+                      gradient: gradients[v] ? v : "",
+                      accent: gradients[v] ?? v,
+                    });
+                  }}
                 >
                   {accent !== "#bc9aff" && !palettes.includes(accent) && (
                     <option value={accent}>{accent.toUpperCase()}</option>
                   )}
+                  <optgroup label={t("Dégradés", "Gradients")}>
+                    <option value="aurora">
+                      {t("Violet → Bleu", "Violet → Blue")}
+                    </option>
+                    <option value="lagoon">
+                      {t("Menthe → Océan", "Mint → Ocean")}
+                    </option>
+                    <option value="sunset">
+                      {t("Abricot → Corail", "Apricot → Coral")}
+                    </option>
+                    <option value="orchid">
+                      {t("Lilas → Rose", "Lilac → Rose")}
+                    </option>
+                  </optgroup>
                   <option value="#bc9aff">{t("Lilas", "Lilac")}</option>
                   <option value="#f4c64e">{t("Miel", "Honey")}</option>
                   <option value="#83e6ce">{t("Jade", "Jade")}</option>
@@ -2872,9 +2989,54 @@ function App() {
                 />
               </label>
               {fullscreenButton}
+              {(
+                [
+                  ["sounds", t("Son de fin", "Finish sound")],
+                  ["records", t("Son de record", "Record sound")],
+                  [
+                    "alerts",
+                    t(
+                      "Sons d’inspection · 8 et 12 s",
+                      "Inspection sounds · 8 and 12 s",
+                    ),
+                  ],
+                ] as const
+              ).map(([field, title]) => (
+                <label key={field}>
+                  {title}
+                  <input
+                    type="checkbox"
+                    checked={prefs[field]}
+                    onChange={(e) => {
+                      change({ [field]: e.target.checked });
+                      if (e.target.checked)
+                        cue(
+                          field === "records"
+                            ? "record"
+                            : field === "alerts"
+                              ? "eight"
+                              : "solve",
+                        );
+                    }}
+                  />
+                </label>
+              ))}
               <h3 id="pref3">{titles.help}</h3>
               <Shortcuts keys={keys} set={(keys) => change({ keys })} t={t} />
               <h3 id="pref4">{t("Données", "Data")}</h3>
+              <Sync
+                t={t}
+                onMerged={() => {
+                  filterEvent("*");
+                  filterSession("*");
+                }}
+              />
+              <small>
+                {t(
+                  "Le bouton Importer accepte aussi le JSON Android 1.63 et ses reconstitutions.",
+                  "Import also accepts Android 1.63 JSON and reconstructions.",
+                )}
+              </small>
               <ExportCsv all={stored?.map(timedAttempt) ?? []} t={t} full />
               <div className="choices">
                 <button
@@ -2926,8 +3088,13 @@ function App() {
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
+                      e.currentTarget.value = "";
                       try {
                         const n = await restore(await file.text());
+                        if (n) {
+                          filterEvent("*");
+                          filterSession("*");
+                        }
                         notify(
                           t("Essais importés", "Imported attempts") + " · " + n,
                         );
@@ -2972,7 +3139,7 @@ function App() {
             t={t}
             series={series}
             detail={detail}
-            history={history}
+            globalSolves={globalSolves}
             averages={averages}
             openHistory={() => open("history")}
             change={() => open("mode")}
@@ -3060,12 +3227,7 @@ function App() {
                   {all.filter((a) => a.source === "gan" && eligible(a)).length}
                 </b>
               </div>
-              <small>
-                {t(
-                  "Données enregistrées sur ce navigateur uniquement.",
-                  "Your data is stored in this browser only.",
-                )}
-              </small>
+              <Insights list={globalSolves} t={t} global />
               <button className="border" onClick={() => go(3)}>
                 <ChartNoAxesCombined />
                 {labels[3]}
@@ -3075,11 +3237,56 @@ function App() {
           {view === "history" && (
             <>
               <div className="historyTools" ref={historyView.tools}>
-                <strong>
-                  {trained || (page === 0 && timerCase)
-                    ? caseName(task)
-                    : eventNames[event]}
-                </strong>
+                {globalHistory ? (
+                  <>
+                    <select
+                      aria-label={t(
+                        "Session de l’historique",
+                        "History session",
+                      )}
+                      value={historySession ?? sessionId}
+                      onChange={(e) => {
+                        filterSession(e.target.value);
+                        historyView.search("");
+                      }}
+                    >
+                      <option value="*">
+                        {t("Toutes les sessions", "All sessions")}
+                      </option>
+                      <option value="">{t("Principale", "Main")}</option>
+                      {named?.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label={t("Épreuve de l’historique", "History event")}
+                      value={historyEvent ?? event}
+                      onChange={(e) => {
+                        filterEvent(e.target.value);
+                        historyView.search("");
+                      }}
+                    >
+                      <option value="*">
+                        {t("Toutes les épreuves", "All events")}
+                      </option>
+                      {[
+                        ...new Set([event, ...(stored ?? []).map(eventOf)]),
+                      ].map((id) => (
+                        <option key={id} value={id}>
+                          {eventNames[id]}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : (
+                  <strong>
+                    {trained || (page === 0 && timerCase)
+                      ? caseName(task)
+                      : eventNames[event]}
+                  </strong>
+                )}
                 <span>{historyView.count}</span>
                 {!(trained && flow) && (
                   <label className="searchBox">
@@ -3105,11 +3312,13 @@ function App() {
                 {page === 0 && (
                   <button
                     disabled={!mix.length}
-                    className="border"
+                    aria-label={titles.entry}
+                    title={titles.entry}
+                    className="border addTime"
                     onClick={() => open("entry")}
                   >
                     <Plus />
-                    {titles.entry}
+                    <span>{titles.entry}</span>
                   </button>
                 )}
               </div>
@@ -3169,7 +3378,9 @@ function App() {
                 </p>
               ) : (
                 <>
-                  {selected.multi ? (
+                  {selected.mobile?.raw && !selected.scramble.length ? (
+                    <p className="alg">{selected.mobile.raw}</p>
+                  ) : selected.multi ? (
                     selected.multi.map((m, i) => (
                       <p key={i} className="alg">
                         {i + 1}. {m.join(" ")}
@@ -3197,32 +3408,37 @@ function App() {
                     t={t}
                     run={trainSection}
                   />
-                  <small>
-                    {selected.flow ? (
-                      t("Cube virtuel", "Virtual cube")
-                    ) : (
-                      <>
-                        {t("Réaction estimée", "Estimated reaction")}{" "}
-                        {selected.reaction === undefined ||
-                        selected.moves[0].recovered
-                          ? "—"
-                          : format(selected.reaction) + " s"}
-                      </>
-                    )}{" "}
-                    · {selected.moves.length} {t("mouvements", "moves")} ·{" "}
-                    {selected.flow && !selected.flow.timed
-                      ? t("Chrono désactivé", "Timer off")
-                      : (timingNotice(selected) ??
-                        t("Temps à réception", "Reception time"))}
-                  </small>
-                  <button
-                    className="primary"
-                    onClick={() => practice(selected)}
-                  >
-                    {selected.flow
-                      ? t("Reprendre cette position", "Retry this position")
-                      : t("Travailler ce cas", "Practice this case")}
-                  </button>
+                  {!selected.mobile && (
+                    <>
+                      {" "}
+                      <small>
+                        {selected.flow ? (
+                          t("Cube virtuel", "Virtual cube")
+                        ) : (
+                          <>
+                            {t("Réaction estimée", "Estimated reaction")}{" "}
+                            {selected.reaction === undefined ||
+                            selected.moves[0].recovered
+                              ? "—"
+                              : format(selected.reaction) + " s"}
+                          </>
+                        )}{" "}
+                        · {selected.moves.length} {t("mouvements", "moves")} ·{" "}
+                        {selected.flow && !selected.flow.timed
+                          ? t("Chrono désactivé", "Timer off")
+                          : (timingNotice(selected) ??
+                            t("Temps à réception", "Reception time"))}
+                      </small>
+                      <button
+                        className="primary"
+                        onClick={() => practice(selected)}
+                      >
+                        {selected.flow
+                          ? t("Reprendre cette position", "Retry this position")
+                          : t("Travailler ce cas", "Practice this case")}
+                      </button>
+                    </>
+                  )}{" "}
                 </>
               )}
               <div className="row">
@@ -3233,7 +3449,10 @@ function App() {
                       className={selected.penalty === p ? "chosen" : ""}
                       onClick={async () => {
                         const a = { ...selected, penalty: p };
-                        await attempts.update(a.id, { penalty: p });
+                        await attempts.update(a.id, {
+                          penalty: p,
+                          edited: Date.now(),
+                        });
                         select((current) =>
                           current?.id === a.id
                             ? { ...current, penalty: p }
@@ -3439,6 +3658,20 @@ function App() {
                   </small>
                 )}
                 {task.family !== freeId && options}
+                {d.state === solved &&
+                  !d.calibration &&
+                  !d.calibrated &&
+                  !solving &&
+                  !d.result && (
+                    <button
+                      onClick={() => {
+                        open(null);
+                        device.calibrate();
+                      }}
+                    >
+                      {t("Repère des six faces", "Six-face orientation")}
+                    </button>
+                  )}
                 {!trained && (
                   <button
                     className="primary"

@@ -56,7 +56,7 @@ export function useSolveHistory(
               a.caseId,
               a.section?.name,
               a.custom?.name,
-              ...a.scramble,
+              a.mobile?.raw ?? a.scramble.join(" "),
             ].join(" "),
           ).includes(query);
           if (found) indices.set(a.id, list.length - i);

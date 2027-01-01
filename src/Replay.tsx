@@ -193,9 +193,11 @@ export function Replay({
           run={run}
         />
       )}
-      {attempt.source === "gan" && attempt.flow?.timed !== false && (
-        <ClockReport attempt={attempt} t={t} />
-      )}
+      {!attempt.mobile &&
+        attempt.source === "gan" &&
+        attempt.flow?.timed !== false && (
+          <ClockReport attempt={attempt} t={t} />
+        )}
     </section>
   );
 }

@@ -65,7 +65,7 @@ it("corrects one slip and rejects stale or invalid routes after further slips", 
   expect(apply(d.route, d.state)).toBe(target);
   send(d, ["L"]);
   const old = d.plan!;
-  expect(old.delay).toBe(350);
+  expect(old.delay).toBe(700);
   send(d, ["D"]);
   const current = d.plan!;
   expect(current).not.toBe(old);
@@ -154,4 +154,26 @@ it("checks a custom sequence against the case, including an early goal", () => {
   expect(check(["x", ...base.solution])).toBeUndefined();
   expect(check(["R", "U"])).toBeUndefined();
   expect(check([])).toBeUndefined();
+});
+
+it("accepts a return to the original path and keeps the raw sensor after declaring solved", () => {
+  const d = new Drill("gan");
+  send(d, ["B"]);
+  const stale = d.plan!;
+  expect(stale.delay).toBe(700);
+  send(d, ["B'", setup[0]]);
+  expect(d.plan).toBeUndefined();
+  expect(d.route).toEqual(setup.slice(1));
+  d.installRoute(stale, null);
+  expect(d.plan).toBeUndefined();
+  const raw = d.sensorState;
+  d.declareSolved(110);
+  expect(d.state).toBe(solved);
+  expect(d.sensorState).toBe(raw);
+  expect(d.route).toEqual(setup);
+  const resumed = new Drill("gan");
+  resumed.alignSensor(d);
+  resumed.startAt(raw, 120);
+  expect(resumed.state).toBe(solved);
+  expect(resumed.sensorState).toBe(raw);
 });

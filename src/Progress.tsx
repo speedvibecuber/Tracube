@@ -1,6 +1,7 @@
+import { Insights } from "./Insights";
 import { breakDown } from "./splits";
 import { useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, Timer } from "lucide-react";
+import { History, ChevronDown, Timer } from "lucide-react";
 import type { Translate } from "./Replay";
 import type { Attempt } from "./training";
 import { average, time } from "./analysis";
@@ -179,9 +180,15 @@ function Chart({
             preserveAspectRatio="none"
             aria-hidden="true"
           >
+            <defs>
+              <linearGradient id="chartAccent">
+                <stop stopColor="var(--accent)" />
+                <stop offset="1" stopColor="var(--accentEnd)" />
+              </linearGradient>
+            </defs>
             <path
               d={path}
-              stroke="var(--accent)"
+              stroke="url(#chartAccent)"
               fill="none"
               strokeWidth="2"
               vectorEffect="non-scaling-stroke"
@@ -227,7 +234,10 @@ function Profile({ list, t }: { list: Attempt[]; t: Translate }) {
     const recent = list
       .filter((a) => isFinite(time(a)) && a.ms > 0)
       .slice(0, 50);
-    const sensed = recent.filter((a) => a.moves.length && !a.manualStop);
+    const sensed = recent.filter(
+      (a) =>
+        a.moves.length && !a.manualStop && (!a.mobile || a.mobile.verified),
+    );
     const total = recent.reduce((sum, a) => sum + time(a), 0);
     const phases = new Map<
       string,
@@ -294,28 +304,8 @@ function Profile({ list, t }: { list: Attempt[]; t: Translate }) {
               </b>
             </p>
           ))}
-          <small>
-            {t(
-              "Cadence par étape, pauses comprises.",
-              "Phase speed including pauses.",
-            )}
-          </small>
         </>
-      ) : (
-        <small>
-          {t(
-            "Un cube connecté permet de comparer la vitesse de chaque étape après plusieurs résolutions.",
-            "Use a smart cube to compare phase speed across solves.",
-          )}
-        </small>
-      )}
-      <small>
-        {t(
-          "Moyennes sur les derniers temps valides",
-          "Recent valid solves used for averages",
-        )}{" "}
-        · {stats.recent}
-      </small>
+      ) : null}
     </section>
   );
 }
@@ -326,7 +316,7 @@ export function Progress({
   detail,
   t,
   averages,
-  history,
+  globalSolves,
   change,
   openHistory,
 }: {
@@ -336,7 +326,7 @@ export function Progress({
   detail: (a: Attempt) => void;
   t: Translate;
   averages: (a: Attempt[]) => ReactNode;
-  history: (a: Attempt[], total: number) => ReactNode;
+  globalSolves: Attempt[];
   change: () => void;
   openHistory: () => void;
 }) {
@@ -349,27 +339,48 @@ export function Progress({
     available[0] ??
     series[0];
   const { list, label } = active;
-  const [shown, more] = useState(50);
+  const [showGlobal, toggle] = useState(false);
+  const global = showGlobal && event === "333" && globalSolves.length > 0;
   return (
     <main className="sub progress">
       <div className="row">
         <h1>{t("Progression", "Progress")}</h1>
-        <ExportCsv all={list} t={t} />
+        <div className="chartActions">
+          <button className="border" onClick={openHistory}>
+            <History />
+            {t("Historique", "History")}
+          </button>
+          <ExportCsv all={global ? globalSolves : list} t={t} />
+        </div>
       </div>
       <div className="seriesHead">
-        {session}
-        <button onClick={change}>
+        {event === "333" && globalSolves.length > 0 && (
+          <button
+            className="allSessions"
+            aria-pressed={global}
+            onClick={() => toggle(!global)}
+          >
+            {t("Profil global", "Global profile")}
+          </button>
+        )}
+        {!global && session}
+        <button
+          onClick={() => {
+            toggle(false);
+            change();
+          }}
+        >
           <EventIcon id={event} />
           {eventNames[event]}
           <ChevronDown />
         </button>
-        {available.some((s) => s.key !== "manual") && (
+        {!global && available.some((s) => s.key !== "manual") && (
           <select
             aria-label={t("Série", "Series")}
             value={active.key}
             onChange={(e) => {
               pick(e.target.value);
-              more(50);
+              toggle(false);
             }}
           >
             {series
@@ -382,7 +393,18 @@ export function Progress({
           </select>
         )}
       </div>
-      {!list.length ? (
+      {global ? (
+        <article key="global">
+          <div className="row">
+            <h3>3×3 · {t("Toutes les sessions", "All sessions")}</h3>
+            {averages(globalSolves)}
+          </div>
+          <Chart list={globalSolves} detail={detail} t={t} />
+          <div className="reportBody">
+            <Insights list={globalSolves} t={t} global />
+          </div>
+        </article>
+      ) : !list.length ? (
         <div className="firstSolve">
           <h2>
             {t("Aucun temps en ", "No solves for ")}
@@ -406,21 +428,10 @@ export function Progress({
           <div className="reportBody">
             <Profile list={list} t={t} />
             <Stats list={list} t={t} />
-            {history(list.slice(0, shown), list.length)}
-            {list.length > shown && (
-              <button onClick={() => more(shown + 50)}>
-                {t("Voir plus", "Show more")}
-              </button>
-            )}
+            <Insights list={list} t={t} />
           </div>
         </article>
       )}
-      <button className="border" onClick={openHistory}>
-        {t(
-          "Tous les essais, simulations incluses",
-          "All attempts including simulations",
-        )}
-      </button>
     </main>
   );
 }

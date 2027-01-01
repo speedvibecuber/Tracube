@@ -290,6 +290,11 @@ export function useDrill(
       }
     },
     recenter: resetGyro,
+    declareSolved: () => {
+      current.current?.declareSolved(performance.now());
+      resetGyro();
+      refresh();
+    },
     connecting,
     help,
     forget: () => pairing.current?.forget(),

@@ -82,9 +82,13 @@ test("gallery previews, visibility, model and correctly unfolded side rows", asy
   await expect(editor.locator(".widgetSample")).toHaveCount(13);
   const activated = editor.locator("[data-panel=splits]");
   await expect(activated.getByRole("checkbox")).toBeChecked();
-  await activated.locator("label").click({ position: { x: 26, y: 22 } });
+  await activated
+    .locator(".widgetInfo label")
+    .click({ position: { x: 26, y: 22 } });
   await expect(activated.getByRole("checkbox")).not.toBeChecked();
-  await activated.locator("label").click({ position: { x: 26, y: 22 } });
+  await activated
+    .locator(".widgetInfo label")
+    .click({ position: { x: 26, y: 22 } });
   await expect(activated.getByRole("checkbox")).toBeChecked();
   await expect(editor.locator("[data-panel=cube] .cubeImage")).toHaveAttribute(
     "data-model",
@@ -163,7 +167,8 @@ test("the tenth rapid logo click opens a pointer-driven eye, isolated from the c
   await p.keyboard.press("Escape");
   await expect(eye).toHaveCount(0);
   await expect(p.getByTestId("timer")).toHaveText("0.00");
-  await expect(p.getByTitle("Historique")).toHaveCount(0);
+  await expect(p.getByTitle("Historique")).toBeInViewport();
+  await expect(p.locator("button.recentRow")).toHaveCount(0);
 });
 
 test("practice opens a yellow-up timer with an independent, persistent clock and history per case", async ({
@@ -216,7 +221,7 @@ test("practice opens a yellow-up timer with an independent, persistent clock and
   await expect(p.getByTitle("Temps de ce cas")).toHaveText("1 temps");
 });
 
-test("studio adds above the clock, moves by selection and saves goals without sliders", async ({
+test("studio adds above the clock, moves by selection and saves goals and timer size", async ({
   page: p,
 }) => {
   await p.goto("./");
@@ -224,7 +229,8 @@ test("studio adds above the clock, moves by selection and saves goals without sl
   await expect(p.locator(".desk [data-widget=cube]")).toHaveCount(0);
   await button(p, "Widgets").click();
   const map = p.locator(".mapDesk");
-  await expect(p.locator(".widgetEditor input[type=range]")).toHaveCount(0);
+  await p.getByLabel("Taille du chrono").fill("85");
+  await expect(p.locator(".clockSizing output").first()).toHaveText("85%");
   await map.locator("[data-place=top] .addHere").click();
   await p
     .locator(".addList")

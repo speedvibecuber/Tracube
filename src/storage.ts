@@ -1,3 +1,4 @@
+import { phoneCase } from "./phoneCases";
 import { validTriggers, type Trigger } from "./triggers";
 import { eventOf, isEvent, validScramble } from "./events";
 import { validFlow, infiniteId } from "./infinite";
@@ -82,6 +83,16 @@ function valid(a: Attempt) {
     (typeof a.sessionId !== "string" || !a.sessionId || a.sessionId.length > 80)
   )
     return false;
+  if (
+    a.mobile !== undefined &&
+    (!a.mobile ||
+      typeof a.mobile.syncId !== "string" ||
+      !/^(m|w)-[a-zA-Z0-9_-]{1,100}$/.test(a.mobile.syncId) ||
+      typeof a.mobile.raw !== "string" ||
+      a.mobile.raw.length > 16000)
+  )
+    return false;
+  if (a.edited !== undefined && !finite(a.edited)) return false;
   if (a.manualStop !== undefined && typeof a.manualStop !== "boolean")
     return false;
   if (a.flow !== undefined || a.caseId === infiniteId) {
@@ -122,6 +133,9 @@ function valid(a: Attempt) {
     (a.caseId === undefined || typeof a.caseId === "string") &&
     (a.variant === undefined ||
       a.variant === "two-look" ||
+      (a.variant === "mobile" &&
+        Number.isInteger(a.phoneIndex) &&
+        !!phoneCase(a.caseId ?? "")?.choices[a.phoneIndex!]) ||
       a.variant === "personal") &&
     (a.variant === "personal"
       ? a.personal?.caseId === a.caseId &&
@@ -138,7 +152,8 @@ function valid(a: Attempt) {
     typeof a.initial === "string" &&
     a.initial.split("").sort().join("") === solved.split("").sort().join("") &&
     (a.event === undefined ||
-      (isEvent(a.event) && ["keyboard", "entry"].includes(a.source))) &&
+      (isEvent(a.event) &&
+        (!!a.mobile || ["keyboard", "entry"].includes(a.source)))) &&
     validScramble(eventOf(a), a.scramble) &&
     (a.multi === undefined ||
       (a.event === "333mbf" &&
@@ -219,6 +234,14 @@ export function removeCase(id: string) {
 }
 export async function restore(data: string) {
   const payload = JSON.parse(data);
+  if (
+    payload?.version === 1 &&
+    payload.format === undefined &&
+    Array.isArray(payload.solves)
+  ) {
+    const { mergePhone } = await import("./mobile");
+    return mergePhone(payload);
+  }
   if (
     payload?.format !== "tracube" ||
     payload.version !== 1 ||

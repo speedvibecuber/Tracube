@@ -1,0 +1,1129 @@
+/* One accent surface for navigation, indicators and graphical controls. */
+.app {
+  --spectrum: var(--accent);
+  --accentEnd: var(--accent);
+}
+.app[data-gradient="aurora"] {
+  --accentEnd: light-dark(#1167c9, #58baff);
+}
+.app[data-gradient="lagoon"] {
+  --accentEnd: light-dark(#0867c9, #61a6ff);
+}
+.app[data-gradient="sunset"] {
+  --accentEnd: light-dark(#be1c52, #ff7088);
+}
+.app[data-gradient="orchid"] {
+  --accentEnd: light-dark(#c61573, #ff8ec0);
+}
+.app[data-gradient] {
+  --spectrum: linear-gradient(108deg, var(--accent), var(--accentEnd));
+  --soft: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.app[data-page] header nav a[aria-current]::after,
+.app[data-page]
+  :is(
+    button.primary:not(:disabled),
+    .meterTrack i,
+    .sampleMeter i,
+    .sampleBars i
+  ) {
+  background: var(--spectrum);
+}
+.app[data-gradient] :is(button.primary:not(:disabled)) {
+  color: light-dark(white, #141322);
+}
+.app[data-gradient]
+  :is(
+    .accentLine select,
+    .presets button[aria-pressed="true"],
+    .caseFilters button[aria-pressed="true"],
+    .plotTools button[aria-pressed="true"],
+    .preferencesPage button[aria-current],
+    .lessons button[aria-pressed="true"]
+  ) {
+  background: linear-gradient(
+    110deg,
+    var(--soft),
+    color-mix(in srgb, var(--accentEnd) 13%, transparent)
+  );
+  border-color: var(--rim);
+}
+.app[data-page="timer"] {
+  --foot: 0px;
+}
+.app[data-page] > header {
+  isolation: isolate;
+  align-items: center;
+  gap: clamp(7px, 1.3vw, 24px);
+}
+.app[data-page] header .tools {
+  gap: 4px;
+}
+.app header .timerTools {
+  display: flex;
+  align-items: center;
+  max-width: 45%;
+  gap: 3px;
+  min-width: 0;
+  margin-right: auto;
+  background: none;
+}
+.app header .timerTools button {
+  height: 34px;
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 7px;
+  font: 500 13px var(--ui);
+  color: var(--ink);
+  border-radius: var(--edge);
+  background: none;
+  min-width: 0;
+}
+.app header .timerTools .sessionSwitch {
+  max-width: 16vw;
+}
+.app header .timerTools .sessionSwitch span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app header .timerTools button + button {
+  border-left: 1px solid var(--line);
+}
+.app header .timerTools .mode strong {
+  font-weight: 500;
+}
+.app header .timerTools .mode img {
+  width: 20px;
+  height: 20px;
+}
+.app header .timerTools .lucide {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.app .home.desk .scramble {
+  gap: 8px;
+  margin-bottom: clamp(10px, 2.1svh, 34px);
+}
+.app .mixActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1px;
+}
+.app .mixActions button,
+.app .leaveFocus button {
+  color: var(--muted);
+  padding: 4px;
+  min-width: 32px;
+  height: 30px;
+  font-size: 12px;
+  background: none;
+  border: 0;
+}
+.app .mixActions .lucide,
+.app .leaveFocus .lucide {
+  width: 15px;
+  height: 15px;
+}
+.app .mixActions button:hover,
+.app .leaveFocus button:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.app .mixActions button span,
+.app .leaveFocus span {
+  display: none;
+}
+.app .mixActions select {
+  width: auto;
+  height: 28px;
+  padding-block: 2px;
+}
+.leaveFocus {
+  position: fixed;
+  right: var(--pad);
+  top: 12px;
+  z-index: 5;
+}
+.app .home.desk .digits i,
+.app .home.desk .digits span i {
+  color: inherit !important;
+}
+.app .home .digits .liveTime {
+  font-variant-numeric: tabular-nums;
+}
+.app .home .deskCore .afterSolve {
+  min-width: 0;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.app .liveTools button.reset,
+.app .stage button.reset {
+  padding: 6px;
+  border: 0;
+  min-width: 30px;
+}
+.app .solvedButton {
+  position: relative;
+}
+.app .solvedButton .lucide-check {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  right: 0;
+  bottom: 2px;
+  background: var(--base);
+  border-radius: 4px;
+}
+.app .stage .solvedButton {
+  inset-inline: auto 6px;
+}
+.app .stage .reset:not(.solvedButton) {
+  inset-inline: 6px auto;
+}
+.app .guideSpace .doneMove {
+  color: var(--accentEnd);
+  opacity: 0.88;
+}
+.app .guided strong {
+  background: var(--soft);
+  box-shadow: 0 2px var(--accent);
+  color: var(--ink);
+  border-radius: 3px;
+}
+.app .guided[data-half="true"] strong {
+  background: linear-gradient(to right, var(--soft) 50%, transparent 50%);
+  box-shadow: 0 2px var(--accentEnd);
+}
+.app .guided[data-recovery="true"] strong {
+  box-shadow: 0 2px #ff8a7c;
+}
+.app .inspection {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  z-index: 15;
+  pointer-events: none;
+  color: var(--phase);
+}
+.app .inspection svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.app .inspection rect {
+  transition: stroke 0.3s;
+  stroke: var(--phase);
+}
+.app[data-inspection="true"] {
+  --phase: #47f5cc;
+}
+.app:has(.inspection[data-phase="warm"]) {
+  --phase: #ffbe50;
+}
+.app:has(.inspection[data-phase="hot"]) {
+  --phase: #ff5366;
+}
+.app[data-inspection="true"]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: #090a0d;
+  opacity: 0.92;
+  pointer-events: none;
+  z-index: 10;
+}
+.app[data-inspection="true"]
+  :is(
+    header,
+    .scramble,
+    aside,
+    .below,
+    .above,
+    .bottomSlot,
+    .topSlot,
+    .afterSolve,
+    .roundChip,
+    .caseInputs
+  ) {
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+.app[data-inspection="true"] .home.desk .center {
+  position: fixed;
+  inset: 0;
+  z-index: 13 !important;
+  margin: auto;
+  width: 100vw;
+  height: 100dvh;
+}
+.app[data-inspection="true"] .home.desk .center .digits {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  display: flex;
+  width: 100vw;
+  height: 100dvh;
+  justify-content: center;
+  align-items: center;
+  z-index: 13;
+  cursor: pointer;
+}
+.app[data-inspection="true"] .home.desk .digits span.countdown {
+  color: var(--phase) !important;
+  transition: color 0.25s;
+}
+.app[data-inspection="true"]:not([data-smart])
+  .home.desk
+  .ready
+  .digits
+  span.countdown {
+  color: #47f5cc !important;
+}
+.app[data-inspection="true"] .home.desk .hold .digits span.countdown {
+  color: #ff5366 !important;
+}
+.app[data-inspection="true"] .smartBottom {
+  position: fixed;
+  bottom: 12px;
+  z-index: 16;
+}
+.app[data-inspection="true"] .home,
+.app[data-inspection="true"] .deskCore,
+.app[data-inspection="true"] .midSlot,
+.app[data-inspection="true"] .center {
+  transform: none !important;
+  animation: none;
+  filter: none;
+  opacity: 1;
+  contain: none;
+  z-index: auto;
+}
+/* The same glass material across every workspace, including custom media. */
+.app[data-glass="true"] {
+  --glassFill: color-mix(in srgb, var(--base) var(--cardAlpha), transparent);
+  --pane:
+    linear-gradient(138deg, rgb(255 255 255/0.048), transparent 50%),
+    var(--glassFill);
+  --panelColor: var(--glassFill);
+}
+.app[data-glass="true"]
+  :is(
+    .preferencesPage .preferences,
+    .lessons section,
+    .practiceTop + .practiceBody,
+    .catalog .caseDetail,
+    .solveProfile,
+    .progress .plot,
+    .progress .insights,
+    .practice .stageView,
+    .screen .planPane,
+    .widgetEditor .widgetChoice,
+    .screen .scrambleReview,
+    .screen .replay,
+    .practice .summary,
+    .profileCard,
+    .caseEdit,
+    .collectionEdit,
+    .globalReview,
+    .profileView
+  ),
+.app[data-glass="true"]
+  .desk
+  .widget[data-surface="true"][data-flat="false"]:not([data-mini="true"]),
+.app[data-glass="true"]
+  .compactWidgets
+  .widget[data-surface="true"][data-flat="false"],
+.app[data-glass="true"] .screen[data-screen="history"] .historyTools,
+.app[data-glass="true"] > header {
+  background: var(--pane);
+  backdrop-filter: blur(var(--cardBlur)) saturate(115%);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255/0.035),
+    0 6px 18px #0000000a;
+}
+.app[data-glass="true"] > header {
+  border-width: 0 0 1px;
+  background: color-mix(in srgb, var(--chrome) var(--cardAlpha), transparent);
+}
+.app[data-glass="true"]
+  :is(
+    .lessons section button,
+    .widget .dataTitle,
+    .widget .panelTitle,
+    .widgetChoice .widgetSample,
+    .widget .sampleRow,
+    .preferences input:not([type="checkbox"], [type="range"], [type="color"]),
+    .preferences select,
+    .diagramGrid button:not([aria-pressed="true"])
+  ) {
+  background-color: var(--quiet);
+}
+.app[data-glass="true"] select option,
+.app[data-glass="true"] optgroup {
+  background: var(--base);
+  color: var(--ink);
+}
+.app .screen[data-screen="history"] .historyTools {
+  padding: 9px 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-radius: var(--panel-edge);
+  min-width: 0;
+  margin: 0 0 6px;
+}
+.app .historyTools select {
+  width: auto;
+  max-width: clamp(96px, 18vw, 222px);
+  font-size: 13px;
+  border: 1px solid var(--line);
+  background: var(--quiet);
+  text-overflow: ellipsis;
+}
+.app .screen[data-screen="history"] .historyTools .searchBox {
+  min-width: 100px;
+  flex: 1;
+}
+.app .historyTools label.searchBox input {
+  width: 100%;
+  min-width: 0;
+}
+.app[data-sky="personal"] .screen[data-screen="history"] .history {
+  background: color-mix(in srgb, var(--base) var(--cardAlpha), transparent);
+  border-radius: 4px;
+  padding-inline: 12px;
+}
+.app .syncPhone {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--quiet);
+  border-radius: var(--panel-edge);
+}
+.syncPhone strong {
+  font: 550 1.12em Mono;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.app .syncPhone [role="status"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+@media (min-width: 1200px) {
+  .app header .timerTools {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 32vw;
+  }
+}
+@media (max-width: 1120px) {
+  .app[data-page] header nav a {
+    width: 40px;
+  }
+  .app[data-page] header .tools button {
+    width: 34px;
+  }
+  .app[data-page] header .tools .utility {
+    gap: 1px;
+  }
+  .app header .timerTools .linkedAction {
+    max-width: 102px;
+    overflow: hidden;
+  }
+}
+@media (max-width: 960px) {
+  .app[data-page="timer"]:not([data-view]) {
+    --bar: 90px;
+  }
+  .app[data-page="timer"]:not([data-view]) > header {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding: 0 clamp(6px, 2vw, 14px);
+    align-content: flex-start;
+    justify-content: space-between;
+  }
+  .app[data-page="timer"] header :is(.brand, nav, .tools) {
+    height: 48px;
+  }
+  .app[data-page="timer"] header .timerTools {
+    order: 6;
+    width: 100%;
+    max-width: 100%;
+    justify-content: center;
+    flex: 0 0 100%;
+    height: 38px;
+    gap: 0;
+  }
+  .app header .timerTools .sessionSwitch {
+    max-width: 36vw;
+  }
+  .app header .timerTools button {
+    padding-inline: 6px;
+    font-size: 12px;
+    height: 30px;
+  }
+  .app[data-page] header .tools {
+    gap: 1px;
+  }
+  .app[data-page] header .tools .showPanels {
+    display: flex;
+  }
+}
+@media (max-width: 690px) {
+  .app .screen[data-screen="history"] .historyTools .searchBox {
+    order: 5;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .app .screen[data-screen="history"] .historyTools {
+    gap: 4px;
+    padding: 6px;
+  }
+  .app .historyTools select {
+    width: 32%;
+    padding: 5px;
+    font-size: 11px;
+  }
+  .app .historyTools button:has(.trace) {
+    display: none;
+  }
+  .app[data-page="timer"] header nav:before,
+  .app[data-page="timer"] header .wordmark {
+    display: none;
+  }
+  .app[data-page="timer"] header nav,
+  .app[data-page="timer"] header .tools,
+  .app[data-page="timer"] header .utility {
+    margin: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .app[data-page="timer"] header nav {
+    margin-right: auto;
+  }
+  .app[data-page="timer"] > header {
+    column-gap: 0;
+  }
+  .app[data-page="timer"] header .tools button,
+  .app[data-page="timer"] header nav a {
+    width: clamp(25px, 7.85vw, 38px);
+    padding: 0;
+    min-width: 0;
+  }
+  .app[data-page="timer"] header .tools .profile {
+    margin: 0;
+  }
+  .app[data-page="timer"] header .tools button svg.lucide,
+  .app[data-page="timer"] header nav a svg.lucide {
+    width: 16px;
+    height: 16px;
+  }
+  .app[data-page="timer"] header .brand {
+    margin: 0;
+    width: 30px;
+    flex: 0 0 30px;
+    padding: 1px;
+  }
+  .app .mixActions button {
+    height: 32px;
+    min-width: 36px;
+  }
+}
+@media (max-height: 500px) {
+  .app[data-page="timer"]:not([data-view]) {
+    --bar: 38px;
+  }
+  .app[data-page="timer"] header:has(.timerTools) {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .app[data-page="timer"] header .timerTools {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    order: 0;
+  }
+  .app[data-page="timer"] header .timerTools .sessionSwitch {
+    max-width: 15vw;
+  }
+  .app[data-page="timer"] header :is(.brand, nav, .tools) {
+    height: 36px;
+  }
+  .app[data-page="timer"] .timerTools .linkedAction {
+    display: none;
+  }
+  .app .home.desk .scramble {
+    gap: 2px;
+    margin: 0;
+  }
+  .app .mixActions button {
+    height: 24px;
+  }
+}
+.app[data-page="timer"] > header .timerTools {
+  grid-column: 1/-1;
+  flex-wrap: nowrap;
+  min-width: 0;
+  padding: 0;
+}
+.app[data-page="timer"] > header .timerTools .caseToolbar {
+  min-width: 0;
+  display: flex;
+}
+.app[data-page="timer"] > header .timerTools .caseToolbar :is(button, select) {
+  max-width: 19vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app[data-page="timer"] > header .timerTools .sessionSwitch span {
+  display: block;
+}
+.app .widget[data-mini="false"] {
+  width: var(--panelWidth);
+  max-width: 100%;
+  margin-inline: auto;
+}
+.app .widget[data-fixed="true"] {
+  min-height: min(var(--panelHeight), 55svh);
+}
+.app
+  .widget[data-fixed="true"]:is(
+    [data-widget="recent"],
+    [data-widget="trend"],
+    [data-widget="last"],
+    [data-widget="distribution"]
+  ) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.app .widget[data-fixed="true"] :is(.timeList, .seriesPlot, .barPlot) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.app .widget[data-fixed="true"] .timeList {
+  max-height: min(calc(var(--panelHeight) - 78px), 43svh);
+}
+.app .widget[data-fixed="true"] :is(.seriesPlot svg, .barPlot) {
+  height: clamp(35px, calc(var(--panelHeight) - 90px), 40svh);
+  max-height: none;
+}
+.app
+  .widget[data-fixed="true"]
+  :is(
+    .benchCube .cube,
+    .benchCube .cubeNet,
+    .benchCube .puzzleView,
+    .linkedStage .liveCube
+  ) {
+  height: min(var(--panelHeight), 45svh);
+  width: auto;
+  max-width: 100%;
+  max-height: none;
+}
+.app .widget .dataTitle .inlineTune {
+  padding: 2px 3px;
+  margin: -2px -3px -2px auto;
+  border: 0;
+  color: var(--muted);
+  background: none;
+  height: 26px;
+}
+.app .widget .dataTitle .inlineTune svg {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+}
+.app .widget .dataTitle .inlineTune:is(:hover, [aria-pressed="true"]) {
+  color: var(--accent);
+  background: var(--soft);
+}
+.app .widget .tune {
+  margin-bottom: 14px;
+}
+.app .widget .tune summary {
+  display: none;
+}
+.app .widget .tune fieldset {
+  margin: 0;
+  padding: 5px 0 15px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+.app .widget .tune label {
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  gap: 5px;
+}
+.app .widget .tune :is(input, select) {
+  width: 43%;
+  max-width: 120px;
+  padding: 6px;
+  min-width: 0;
+  font: 500 12px var(--ui);
+}
+.app .tune label input[type="text"] {
+  width: 49%;
+}
+.app .widget .tune .swatches {
+  display: flex;
+  flex-wrap: wrap;
+}
+.app .clockSizing {
+  display: grid;
+  gap: 9px;
+  margin: 9px 0 17px;
+}
+.app .clockSizing label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(68px, auto) 1fr 43px;
+  gap: 10px;
+  font-size: 12px;
+}
+.app .clockSizing label input {
+  width: 100%;
+  height: 18px;
+  background: none;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.app .clockSizing output {
+  color: var(--accent);
+  font: 500 13px Mono;
+  text-align: right;
+}
+.app .mapDesk .mapTime i {
+  color: inherit;
+}
+.app .widget .progressLine meter::-webkit-meter-optimum-value {
+  background: var(--spectrum);
+}
+.app .widget .barPlot span {
+  background: var(--spectrum);
+}
+.app .desk .widget .seriesPlot svg {
+  width: 100%;
+  display: block;
+  max-width: 100%;
+}
+.app .desk .widget .seriesPlot .plotLegend {
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+.app .home.desk :is(.topSlot, .bottomSlot):has(.widget[data-surface="true"]) {
+  width: 100%;
+  max-width: 100%;
+  max-height: 30svh;
+  min-height: 0;
+  padding: 1px 21px;
+  overflow-x: hidden;
+}
+.app
+  .desk
+  :is(.topSlot, .bottomSlot)
+  .widget[data-widget="trend"]:not([data-fixed="true"])
+  .seriesPlot
+  svg {
+  height: clamp(45px, 10svh, 148px);
+}
+.app .desk :is(.topSlot, .bottomSlot) .widget[data-surface="true"] .dataTitle {
+  min-height: 30px;
+  margin-bottom: 5px;
+}
+.app .desk :is(.topSlot, .bottomSlot) .widget[data-surface="true"] {
+  padding-bottom: 8px;
+}
+.app .deskCore:has(:is(.topSlot, .bottomSlot) [data-surface="true"]) {
+  padding-block: 0;
+  gap: 0;
+}
+.app
+  .deskCore:has(:is(.topSlot, .bottomSlot) [data-surface="true"])
+  :is(.above, .below) {
+  margin-block: 5px;
+}
+.app .desk .clockWidget .digits span {
+  font-size: min(
+    calc(19svh * var(--dial)),
+    calc(13vw * var(--dial)),
+    calc(var(--digit-fit, 76vw) / var(--places, 4))
+  );
+}
+.app .desk:has(.above .widget[data-mini="false"]) .clockWidget .digits span {
+  font-size: min(
+    calc(12svh * var(--dial)),
+    calc(11vw * var(--dial)),
+    calc(var(--digit-fit, 77vw) / var(--places, 4))
+  );
+}
+.app
+  .desk
+  .deskCore:has(:is(.topSlot, .bottomSlot) [data-surface="true"])
+  .digits
+  span {
+  font-size: min(
+    calc(14svh * var(--dial)),
+    calc(11vw * var(--dial)),
+    calc(75vw / var(--places, 4))
+  );
+}
+.app.running .desk .run .digits span {
+  font-size: min(
+    calc(21svh * var(--dial)),
+    calc(16vw * var(--dial)),
+    calc(139vw / var(--places, 4))
+  );
+}
+@media (min-width: 961px) {
+  .app[data-page="timer"] header .tools button.showPanels {
+    display: none;
+  }
+  .app[data-page="timer"]:not([data-focus="true"]) .home.desk {
+    --rail: clamp(193px, var(--sideWidth), 440px);
+  }
+  .app .desk .clockWidget .digits span {
+    max-width: 100%;
+  }
+  .app:not(.running):not([data-inspection="true"]):not([data-focus="true"])
+    .home.desk {
+    --digit-fit: calc(1.48 * (97vw - 2 * var(--rail) - 2 * var(--pad)));
+  }
+  .app .desk .widget .timeList {
+    max-height: var(--listFit, 40svh);
+  }
+  .app .desk aside[data-compact="true"] {
+    gap: 5px;
+  }
+  .app .desk aside[data-compact="true"] .widget[data-surface="true"] {
+    padding-bottom: 8px;
+  }
+  .app
+    .desk
+    aside[data-compact="true"]
+    .widget[data-surface="true"]
+    :is(.dataTitle, .panelTitle) {
+    min-height: 33px;
+    margin-bottom: 6px;
+  }
+}
+@media (max-width: 960px) {
+  .app .home.desk .clockWidget .digits span {
+    font-size: min(
+      calc(17svh * var(--dial)),
+      calc(22vw * var(--dial)),
+      calc(145vw / var(--places, 4))
+    );
+  }
+  .app
+    .home.desk:has(.above .widget[data-mini="false"])
+    .clockWidget
+    .digits
+    span {
+    font-size: min(
+      calc(12svh * var(--dial)),
+      calc(19vw * var(--dial)),
+      calc(142vw / var(--places, 4))
+    );
+  }
+  .app header .timerTools .sessionSwitch {
+    min-width: 44px;
+  }
+}
+@media (max-height: 500px) {
+  .app[data-page="timer"] > header:has(.timerTools) {
+    display: flex !important;
+    gap: 2px;
+  }
+  .app[data-page="timer"] > header .timerTools {
+    order: 0;
+  }
+  .app[data-page="timer"] > header .timerTools .mode {
+    padding-inline: 3px;
+  }
+  .app[data-page="timer"] > header nav {
+    width: auto;
+  }
+  .app .home.desk .clockWidget .digits span {
+    font-size: min(calc(16svh * var(--dial)), 18vw);
+  }
+}
+.app .chartActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.app .chartActions .border {
+  font-size: 13px;
+  font-weight: 510;
+  gap: 8px;
+}
+.app .seriesHead button.allSessions {
+  background: var(--quiet);
+  margin-right: 5px;
+}
+.app .seriesHead button.allSessions[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.app .progress .reportBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-x: hidden;
+}
+.app .reportBody > * {
+  flex: none;
+}
+.app .solveProfile {
+  margin: 0;
+}
+.app .insights {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  text-align: left;
+  background: var(--base);
+  border-radius: var(--panel-edge);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.app .insights h3,
+.app .solveProfile h3 {
+  font: 580 14px/1.5 var(--ui);
+  margin: 0 0 11px;
+  color: var(--ink);
+}
+.app .insights dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.app .insights :is(dl + h3, .tip) {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.app .insights dl div,
+.phaseMeter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+}
+.app .insights dd,
+.app .phaseMeter b {
+  margin: 0;
+  color: var(--ink);
+  font: 500 14px Mono;
+  white-space: nowrap;
+}
+.app .insights .tip {
+  color: var(--muted);
+  max-width: 60ch;
+}
+.app .insights .tip h3 {
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.app .phaseMeter {
+  margin-bottom: 6px;
+}
+.app .phaseMeter > div {
+  height: 4px;
+  background: var(--quiet);
+  flex: 1;
+}
+.app .phaseMeter i {
+  display: block;
+  height: 100%;
+  background: var(--spectrum);
+}
+.app .progress .reportBody .stats {
+  justify-content: space-around;
+  flex-wrap: wrap;
+  row-gap: 14px;
+}
+.app .progress .plot {
+  padding-bottom: 18px;
+}
+.app .sub.progress {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.app .sub.progress .seriesHead {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.app .sub.progress .seriesHead select {
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+@media (max-width: 620px) {
+  .app .sub.progress .seriesHead :is(button, select) {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .app .sub.progress .seriesHead button.allSessions {
+    margin: 0;
+  }
+  .app .sub.progress .row h1 {
+    font-size: 17px;
+  }
+  .app .chartActions .border,
+  .app .chartActions button.exportCsv {
+    padding: 5px;
+    font-size: 11px;
+  }
+  .app .progress .curve {
+    margin: 12px 14px 28px 44px;
+  }
+}
+.app .caseDetail .odds {
+  font: 500 12px Mono;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.app .caseDetail h2:has(.odds) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.phoneVariants {
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.app .phoneVariants button {
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  background: var(--quiet);
+  width: 100%;
+  border-radius: var(--edge);
+}
+.app .phoneVariants .altAlgorithm {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  text-align: left;
+}
+.app .phoneVariants button:hover,
+.app .phoneVariants button[aria-pressed="true"] {
+  background: var(--soft);
+}
+.app .phoneVariants b,
+.app .phoneVariants .algorithmList span {
+  color: var(--accent);
+  font-weight: 550;
+  margin-left: 6px;
+}
+.app .phoneVariants code {
+  font: 500 13px/1.6 Mono;
+  color: var(--ink);
+  white-space: normal;
+}
+.app .phoneVariants + canvas {
+  flex-shrink: 0;
+}
+.app .alg.routePending {
+  opacity: 0.55;
+}
+.app .desk .below .widget[data-widget="means"] .means {
+  margin-inline: auto;
+  justify-content: center;
+}
+.app .desk .below .widget[data-widget="means"] {
+  display: grid;
+  justify-items: center;
+}
+@media (max-height: 500px) and (max-width: 740px) {
+  .app[data-page="timer"] > header .tools button,
+  .app[data-page="timer"] > header nav a {
+    width: clamp(23px, 5.25vw, 32px);
+    min-width: 0;
+  }
+  .app[data-page="timer"] > header .timerTools button {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  .app[data-page="timer"] > header .timerTools .sessionSwitch {
+    max-width: 16vw;
+  }
+}
+
+@media (max-width: 690px) {
+  .app .screen[data-screen="history"] .historyTools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .app .screen[data-screen="history"] .historyTools select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    height: 32px;
+    padding-inline: 4px;
+    font-size: clamp(10px, 2.95vw, 12px);
+  }
+  .app .screen[data-screen="history"] .historyTools .searchBox {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .app .screen[data-screen="history"] .historyTools:has(.addTime) .searchBox {
+    grid-column: 1/3;
+  }
+  .app .screen[data-screen="history"] .historyTools button.addTime {
+    grid-row: 2;
+    grid-column: 3;
+    padding: 4px;
+    width: 32px;
+    min-height: 32px;
+    justify-content: center;
+  }
+  .app .historyTools button.addTime span {
+    display: none;
+  }
+  .app .historyTools > span {
+    text-align: center;
+  }
+}
+.app .screen .history small {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.app .screen .replay .timeline {
+  scroll-margin-block-start: min(38vh, 300px);
+}
+.app .screen .replay .timeline input {
+  scroll-margin-block-start: min(38vh, 300px);
+}

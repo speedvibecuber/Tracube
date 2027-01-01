@@ -1,0 +1,1950 @@
+{
+ "oll-1": {
+  "name": "OLL 1",
+  "group": "OLL",
+  "odds": 108,
+  "goal": "orientation",
+  "setup": ["F","R'","F'","R","U2","F","R'","F'","R2","U2","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U2 R2 F R F' U2 R' F R F'",
+    "turns": ["R","U2","R2","F","R","F'","U2","R'","F","R","F'"]
+   },
+   {
+    "text": "L' U2 L2 F' L' F U2 L F' L' F",
+    "turns": ["L'","U2","L2","F'","L'","F","U2","L","F'","L'","F"]
+   }
+  ]
+ },
+ "oll-2": {
+  "name": "OLL 2",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","R","U","R'","U'","B","F'","U","L","U'","L'","B'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "f U R U' R' S' U R U' R' F'",
+    "turns": ["B","L","U","L'","U'","F","B'","U","R","U'","R'","F'"]
+   },
+   {
+    "text": "U2 F R U R' U' S R U R' U' f'",
+    "turns": ["U2","F","R","U","R'","U'","F'","B","U","L","U'","L'","B'"]
+   },
+   {
+    "text": "U2 f' U' L' U L S U' L' U L F",
+    "turns": ["U2","B'","R'","U'","R","U","F'","B","U'","L'","U","L","F"]
+   }
+  ]
+ },
+ "oll-3": {
+  "name": "OLL 3",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L'","R","B'","L","U2","L'","B'","R","B'","R2","L"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "r' R2 U R' U r U2 r' U M'",
+    "turns": ["L'","R2","B","R'","B","L","U2","L'","B","R'","L"]
+   },
+   {
+    "text": "M U l' U2 l U L' U L2 l'",
+    "turns": ["R","L'","B","R'","U2","R","B","L'","B","L2","R'"]
+   },
+   {
+    "text": "U R' F2 R2 U2 R' F R U2 R2 F2 R",
+    "turns": ["U","R'","F2","R2","U2","R'","F","R","U2","R2","F2","R"]
+   }
+  ]
+ },
+ "oll-4": {
+  "name": "OLL 4",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","F2","R2","U2","R'","F","R","U2","R2","F2","R"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "R' F2 R2 U2 R' F' R U2 R2 F2 R",
+    "turns": ["R'","F2","R2","U2","R'","F'","R","U2","R2","F2","R"]
+   },
+   {
+    "text": "U M U' r U2 r' U' R U' R2 r",
+    "turns": ["U","R","L'","B'","L","U2","L'","B'","R","B'","R2","L"]
+   },
+   {
+    "text": "U l L2 U' L U' l' U2 l U' M'",
+    "turns": ["U","R","L2","B'","L","B'","R'","U2","R","B'","R'","L"]
+   }
+  ]
+ },
+ "oll-5": {
+  "name": "OLL 5",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","F'","L","F'","L'","F2","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "l' U2 L U L' U l",
+    "turns": ["R'","F2","L","F","L'","F","R"]
+   },
+   {
+    "text": "U' M U L' U2 L U L' U L2 l'",
+    "turns": ["U'","R","L'","B","L'","B2","L","B","L'","B","L2","R'"]
+   },
+   {
+    "text": "U M' U R' U2 R U R' U R2 r'",
+    "turns": ["U","R'","L","F","R'","F2","R","F","R'","F","R2","L'"]
+   }
+  ]
+ },
+ "oll-6": {
+  "name": "OLL 6",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L","F","R'","F","R","F2","L'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "r U2 R' U' R U' r'",
+    "turns": ["L","F2","R'","F'","R","F'","L'"]
+   },
+   {
+    "text": "U M U' R U2 R' U' R U' R2 r",
+    "turns": ["U","R","L'","B'","R","B2","R'","B'","R","B'","R2","L"]
+   },
+   {
+    "text": "U' M' U' L U2 L' U' L U' L2 l",
+    "turns": ["U'","R'","L","F'","L","F2","L'","F'","L","F'","L2","R"]
+   }
+  ]
+ },
+ "oll-7": {
+  "name": "OLL 7",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L","F2","R'","F'","R","F'","L'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "r U R' U R U2 r'",
+    "turns": ["L","F","R'","F","R","F2","L'"]
+   },
+   {
+    "text": "r U r' U R U' R' r U' r'",
+    "turns": ["L","F","L'","U","R","U'","R'","L","F'","L'"]
+   },
+   {
+    "text": "U2 L' U2 L F' L F L' U L' U L",
+    "turns": ["U2","L'","U2","L","F'","L","F","L'","U","L'","U","L"]
+   }
+  ]
+ },
+ "oll-8": {
+  "name": "OLL 8",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","F2","L","F","L'","F","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' F' r U' r' F2 R",
+    "turns": ["R'","F'","L","F'","L'","F2","R"]
+   },
+   {
+    "text": "l' U' l U' L' U L l' U l",
+    "turns": ["R'","F'","R","U'","L'","U","L","R'","F","R"]
+   },
+   {
+    "text": "U2 R U2 R' F R' F' R U' R U' R'",
+    "turns": ["U2","R","U2","R'","F","R'","F'","R","U'","R","U'","R'"]
+   }
+  ]
+ },
+ "oll-9": {
+  "name": "OLL 9",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","U","R","U'","R2","F'","R","U","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U' R' F R2 U R' U' F'",
+    "turns": ["R","U","R'","U'","R'","F","R2","U","R'","U'","F'"]
+   },
+   {
+    "text": "U F' U' F L F' L' U L F L'",
+    "turns": ["U","F'","U'","F","L","F'","L'","U","L","F","L'"]
+   },
+   {
+    "text": "U2 L' U' L U' L F' L' F L' U2 L",
+    "turns": ["U2","L'","U'","L","U'","L","F'","L'","F","L'","U2","L"]
+   }
+  ]
+ },
+ "oll-10": {
+  "name": "OLL 10",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R","U2","R'","F","R'","F'","R","U'","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U R' F R F' R U2 R'",
+    "turns": ["R","U","R'","U","R'","F","R","F'","R","U2","R'"]
+   },
+   {
+    "text": "U F U F' R' F R U' R' F' R",
+    "turns": ["U","F","U","F'","R'","F","R","U'","R'","F'","R"]
+   },
+   {
+    "text": "U2 L' U' L U L F' L2 U' L U F",
+    "turns": ["U2","L'","U'","L","U","L","F'","L2","U'","L","U","F"]
+   }
+  ]
+ },
+ "oll-11": {
+  "name": "OLL 11",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L'","R","B'","R","B2","R'","B'","R","B'","R2","L"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "r' R2 U R' U R U2 R' U M'",
+    "turns": ["L'","R2","B","R'","B","R","B2","R'","B","R'","L"]
+   },
+   {
+    "text": "U2 l' L2 U L' U L U2 L' U M",
+    "turns": ["U2","R'","L2","F","L'","F","L","F2","L'","F","R","L'"]
+   }
+  ]
+ },
+ "oll-12": {
+  "name": "OLL 12",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L","R'","F","R'","F2","R","F","R'","F","R2","L'"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "r R2 U' R U' R' U2 R U' M",
+    "turns": ["L","R2","F'","R","F'","R'","F2","R","F'","R","L'"]
+   },
+   {
+    "text": "U2 l L2 U' L U' L' U2 L U' M'",
+    "turns": ["U2","R","L2","B'","L","B'","L'","B2","L","B'","R'","L"]
+   }
+  ]
+ },
+ "oll-13": {
+  "name": "OLL 13",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R","U","R'","U'","R'","F","R2","U","R'","U'","F'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "F U R U' R2 F' R U R U' R'",
+    "turns": ["F","U","R","U'","R2","F'","R","U","R","U'","R'"]
+   },
+   {
+    "text": "L F' L' U' L F L' F' U F",
+    "turns": ["L","F'","L'","U'","L","F","L'","F'","U","F"]
+   }
+  ]
+ },
+ "oll-14": {
+  "name": "OLL 14",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","U","F'","R'","F","R","U'","R'","F'","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' F R U R' F' R F U' F'",
+    "turns": ["R'","F","R","U","R'","F'","R","F","U'","F'"]
+   },
+   {
+    "text": "F' U' L' U L2 F L' U' L' U L",
+    "turns": ["F'","U'","L'","U","L2","F","L'","U'","L'","U","L"]
+   }
+  ]
+ },
+ "oll-15": {
+  "name": "OLL 15",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L","F","L'","U","R","U'","R'","L","F'","L'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "r U r' R U R' U' r U' r'",
+    "turns": ["L","F","L'","R","U","R'","U'","L","F'","L'"]
+   },
+   {
+    "text": "U' R' U' F' U F R F U R U' R' F'",
+    "turns": ["U'","R'","U'","F'","U","F","R","F","U","R","U'","R'","F'"]
+   },
+   {
+    "text": "R' F' r U' r' F2 R F R U R' U' F'",
+    "turns": ["R'","F'","L","F'","L'","F2","R","F","R","U","R'","U'","F'"]
+   }
+  ]
+ },
+ "oll-16": {
+  "name": "OLL 16",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","F'","R","U'","L'","U","L","R'","F","R"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "R' F' R L' U' L U R' F R",
+    "turns": ["R'","F'","R","L'","U'","L","U","R'","F","R"]
+   },
+   {
+    "text": "F U R U' R' F' R' U' F' U F R",
+    "turns": ["F","U","R","U'","R'","F'","R'","U'","F'","U","F","R"]
+   },
+   {
+    "text": "F U R U' R' F' U F' U' L' U L F",
+    "turns": ["F","U","R","U'","R'","F'","U","F'","U'","L'","U","L","F"]
+   }
+  ]
+ },
+ "oll-17": {
+  "name": "OLL 17",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["B'","F","D","R","D'","B","F'","U'","R'","F","R","F'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "F R' F' R U S' R U' R' S",
+    "turns": ["F","R'","F'","R","U","F","B'","D","R'","D'","F'","B"]
+   },
+   {
+    "text": "F R' F' R2 r' U R U' R' U' M'",
+    "turns": ["F","R'","F'","R2","L'","B","R","B'","R'","B'","R'","L"]
+   },
+   {
+    "text": "U F' L F L' U' S L' U L S'",
+    "turns": ["U","F'","L","F","L'","U'","F'","B","D'","L","D","F","B'"]
+   }
+  ]
+ },
+ "oll-18": {
+  "name": "OLL 18",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L'","B2","R","B","R'","B","L","L","F2","R'","F'","R","F'","L'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "r U R' U R U2 r' r' U' R U' R' U2 r",
+    "turns": ["L","F","R'","F","R","F2","L'","L'","B'","R","B'","R'","B2","L"]
+   },
+   {
+    "text": "r U R' U R U2 r2 U' R U' R' U2 r",
+    "turns": ["L","F","R'","F","R","F2","L2","B'","R","B'","R'","B2","L"]
+   },
+   {
+    "text": "l' U' L U' L' U2 l2 U L' U L U2 l'",
+    "turns": ["R'","F'","L","F'","L'","F2","R2","B","L'","B","L","B2","R'"]
+   }
+  ]
+ },
+ "oll-19": {
+  "name": "OLL 19",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","R'","F'","R","U","B'","F","D","R'","D'","B","F'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "S' R U R' S U' R' F R F'",
+    "turns": ["F","B'","D","R","D'","F'","B","U'","R'","F","R","F'"]
+   },
+   {
+    "text": "U2 S L' U' L S' U L F' L' F",
+    "turns": ["U2","F'","B","D'","L'","D","F","B'","U","L","F'","L'","F"]
+   },
+   {
+    "text": "U' M U R U R' U' r R2 F R F'",
+    "turns": ["U'","R","L'","B","R","B","R'","B'","L","R2","F","R","F'"]
+   }
+  ]
+ },
+ "oll-20": {
+  "name": "OLL 20",
+  "group": "OLL",
+  "odds": 216,
+  "goal": "orientation",
+  "setup": ["B","F'","U","L","U'","L'","U'","L'","U'","L","U","B'","F"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "S R' U' R U R U R U' R' S'",
+    "turns": ["F'","B","U'","L'","U","L","U","L","U","L'","U'","F","B'"]
+   },
+   {
+    "text": "S' L' U' L U L U L U' L' S",
+    "turns": ["F","B'","U'","R'","U","R","U","R","U","R'","U'","F'","B"]
+   },
+   {
+    "text": "S R U R' U' R' U' R' U R S'",
+    "turns": ["F'","B","U","L","U'","L'","U'","L'","U'","L","U","F","B'"]
+   }
+  ]
+ },
+ "oll-21": {
+  "name": "OLL 21",
+  "group": "OLL",
+  "odds": 108,
+  "goal": "orientation",
+  "setup": ["R","U2","R'","U'","R","U","R'","U'","R","U'","R'"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "R U R' U R U' R' U R U2 R'",
+    "turns": ["R","U","R'","U","R","U'","R'","U","R","U2","R'"]
+   },
+   {
+    "text": "U R U2 R' U' R U R' U' R U' R'",
+    "turns": ["U","R","U2","R'","U'","R","U","R'","U'","R","U'","R'"]
+   },
+   {
+    "text": "U L' U2 L U L' U' L U L' U L",
+    "turns": ["U","L'","U2","L","U","L'","U'","L","U","L'","U","L"]
+   }
+  ]
+ },
+ "oll-22": {
+  "name": "OLL 22",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","U2","R2","U","R2","U","R2","U2","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U2 R2 U' R2 U' R2 U2 R",
+    "turns": ["R","U2","R2","U'","R2","U'","R2","U2","R"]
+   },
+   {
+    "text": "R' U2 R2 U R2 U R2 U2 R'",
+    "turns": ["R'","U2","R2","U","R2","U","R2","U2","R'"]
+   },
+   {
+    "text": "U2 L' U2 L2 U L2 U L2 U2 L'",
+    "turns": ["U2","L'","U2","L2","U","L2","U","L2","U2","L'"]
+   }
+  ]
+ },
+ "oll-23": {
+  "name": "OLL 23",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R","U2","R","D","R'","U2","R","D'","R2"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "R2 D R' U2 R D' R' U2 R'",
+    "turns": ["R2","D","R'","U2","R","D'","R'","U2","R'"]
+   },
+   {
+    "text": "U2 R2 D' R U2 R' D R U2 R",
+    "turns": ["U2","R2","D'","R","U2","R'","D","R","U2","R"]
+   },
+   {
+    "text": "L2 D' L U2 L' D L U2 L",
+    "turns": ["L2","D'","L","U2","L'","D","L","U2","L"]
+   }
+  ]
+ },
+ "oll-24": {
+  "name": "OLL 24",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R2","D","R'","U","R","D'","R'","U'","R'"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "R U R D R' U' R D' R2",
+    "turns": ["R","U","R","D","R'","U'","R","D'","R2"]
+   },
+   {
+    "text": "U' r U R' U' r' F R F'",
+    "turns": ["U'","L","F","R'","F'","L'","F","R","F'"]
+   },
+   {
+    "text": "U l' U' L U l F' L' F",
+    "turns": ["U","R'","F'","L","F","R","F'","L'","F"]
+   }
+  ]
+ },
+ "oll-25": {
+  "name": "OLL 25",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","U'","R'","D'","R","U","R'","D","R2"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "R2 D' R U' R' D R U R",
+    "turns": ["R2","D'","R","U'","R'","D","R","U","R"]
+   },
+   {
+    "text": "U' F' r U R' U' r' F R",
+    "turns": ["U'","F'","L","F","R'","F'","L'","F","R"]
+   },
+   {
+    "text": "U2 F R' F' r U R U' r'",
+    "turns": ["U2","F","R'","F'","L","F","R","F'","L'"]
+   }
+  ]
+ },
+ "oll-26": {
+  "name": "OLL 26",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R","U","R'","U","R","U2","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U2 R' U' R U' R'",
+    "turns": ["R","U2","R'","U'","R","U'","R'"]
+   },
+   {
+    "text": "U L' U' L U' L' U2 L",
+    "turns": ["U","L'","U'","L","U'","L'","U2","L"]
+   }
+  ]
+ },
+ "oll-27": {
+  "name": "OLL 27",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R","U2","R'","U'","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U R U2 R'",
+    "turns": ["R","U","R'","U","R","U2","R'"]
+   },
+   {
+    "text": "U L' U2 L U L' U L",
+    "turns": ["U","L'","U2","L","U","L'","U","L"]
+   }
+  ]
+ },
+ "oll-28": {
+  "name": "OLL 28",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R","U","R'","U'","L","R'","F","R","F'","L'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "r U R' U' M U R U' R'",
+    "turns": ["L","F","R'","F'","R","L'","U","R","U'","R'"]
+   },
+   {
+    "text": "U l' U' L U M U' L' U L",
+    "turns": ["U","R'","F'","L","F","R","L'","U'","L'","U","L"]
+   }
+  ]
+ },
+ "oll-29": {
+  "name": "OLL 29",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L'","B","L","U","L2","U'","L","B'","L'","U","L2"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "r2 D' r U r' D r2 U' r' U' r",
+    "turns": ["L2","U'","L","B","L'","U","L2","U'","L'","B'","L"]
+   },
+   {
+    "text": "U2 F' U' L' U2 L U L' U2 L U F",
+    "turns": ["U2","F'","U'","L'","U2","L","U","L'","U2","L","U","F"]
+   }
+  ]
+ },
+ "oll-30": {
+  "name": "OLL 30",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","U","R","U2","R'","U","R","U2","R'","U'","F'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "F U R U2 R' U' R U2 R' U' F'",
+    "turns": ["F","U","R","U2","R'","U'","R","U2","R'","U'","F'"]
+   },
+   {
+    "text": "U2 l2 D l' U' l D' l2 U l U l'",
+    "turns": ["U2","R2","U","R'","B'","R","U'","R2","U","R","B","R'"]
+   }
+  ]
+ },
+ "oll-31": {
+  "name": "OLL 31",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","F","R","U","R'","U'","F'","U","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' U' F U R U' R' F' R",
+    "turns": ["R'","U'","F","U","R","U'","R'","F'","R"]
+   },
+   {
+    "text": "U2 S' L' U' L U L F' L' f",
+    "turns": ["U2","F","B'","U'","R'","U","R","U","F'","U'","B"]
+   },
+   {
+    "text": "U' F R' F' R U R U R' U' R U' R'",
+    "turns": ["U'","F","R'","F'","R","U","R","U","R'","U'","R","U'","R'"]
+   }
+  ]
+ },
+ "oll-32": {
+  "name": "OLL 32",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["B","U'","F'","U","L","U","L'","U'","B'","F"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "S R U R' U' R' F R f'",
+    "turns": ["F'","B","U","L","U'","L'","U'","F","U","B'"]
+   },
+   {
+    "text": "U2 L U F' U' L' U L F L'",
+    "turns": ["U2","L","U","F'","U'","L'","U","L","F","L'"]
+   },
+   {
+    "text": "U' F' L F L' U' L' U' L U L' U L",
+    "turns": ["U'","F'","L","F","L'","U'","L'","U'","L","U","L'","U","L"]
+   }
+  ]
+ },
+ "oll-33": {
+  "name": "OLL 33",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","R'","F'","R","U","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U' R' F R F'",
+    "turns": ["R","U","R'","U'","R'","F","R","F'"]
+   },
+   {
+    "text": "U2 L' U' L U L F' L' F",
+    "turns": ["U2","L'","U'","L","U","L","F'","L'","F"]
+   },
+   {
+    "text": "U2 r' U r U r2 D' r U' r' D r2",
+    "turns": ["U2","L'","B","L","U","L2","U'","L","B'","L'","U","L2"]
+   }
+  ]
+ },
+ "oll-34": {
+  "name": "OLL 34",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L'","R","B'","R'","B","L","U","B","U'","B'"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "f R f' U' r' U' R U M'",
+    "turns": ["B","U","B'","U'","L'","B'","R","B","R'","L"]
+   },
+   {
+    "text": "U R U R2 U' R' F R U R U' F'",
+    "turns": ["U","R","U","R2","U'","R'","F","R","U","R","U'","F'"]
+   },
+   {
+    "text": "U2 f' L' f U l U L' U' M'",
+    "turns": ["U2","B'","U'","B","U","R","B","L'","B'","R'","L"]
+   }
+  ]
+ },
+ "oll-35": {
+  "name": "OLL 35",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R","U2","R'","F","R'","F'","R2","U2","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U2 R2 F R F' R U2 R'",
+    "turns": ["R","U2","R2","F","R","F'","R","U2","R'"]
+   },
+   {
+    "text": "U L' U2 L2 F' L' F L' U2 L",
+    "turns": ["U","L'","U2","L2","F'","L'","F","L'","U2","L"]
+   }
+  ]
+ },
+ "oll-36": {
+  "name": "OLL 36",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F'","L","F","L'","U'","L'","U'","L","U","L'","U","L"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "L' U' L U' L' U L U L F' L' F",
+    "turns": ["L'","U'","L","U'","L'","U","L","U","L","F'","L'","F"]
+   },
+   {
+    "text": "U' L F U F' U' L' l' U2 L U L' U l",
+    "turns": ["U'","L","F","U","F'","U'","L'","R'","F2","L","F","L'","F","R"]
+   },
+   {
+    "text": "R U R' U' R' F R F' R' F' r U' r' F2 R",
+    "turns": ["R","U","R'","U'","R'","F","R","F'","R'","F'","L","F'","L'","F2","R"]
+   }
+  ]
+ },
+ "oll-37": {
+  "name": "OLL 37",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R","U","R'","U'","R'","F","R","F'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "F R' F' R U R U' R'",
+    "turns": ["F","R'","F'","R","U","R","U'","R'"]
+   },
+   {
+    "text": "U F' L F L' U' L' U L",
+    "turns": ["U","F'","L","F","L'","U'","L'","U","L"]
+   },
+   {
+    "text": "U' M U' R' U r U f R' f'",
+    "turns": ["U'","R","L'","B'","R'","B","L","U","B","U'","B'"]
+   }
+  ]
+ },
+ "oll-38": {
+  "name": "OLL 38",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","R'","F'","R","U","R","U","R'","U'","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U R U' R' U' R' F R F'",
+    "turns": ["R","U","R'","U","R","U'","R'","U'","R'","F","R","F'"]
+   },
+   {
+    "text": "U F' U' L' U L F R U R' U R U2 R'",
+    "turns": ["U","F'","U'","L'","U","L","F","R","U","R'","U","R","U2","R'"]
+   },
+   {
+    "text": "U F' U' L' U L F U L' U2 L U L' U L",
+    "turns": ["U","F'","U'","L'","U","L","F","U","L'","U2","L","U","L'","U","L"]
+   }
+  ]
+ },
+ "oll-39": {
+  "name": "OLL 39",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L","U","F'","U'","L'","U","L","F","L'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "L F' L' U' L U F U' L'",
+    "turns": ["L","F'","L'","U'","L","U","F","U'","L'"]
+   },
+   {
+    "text": "U2 f' L F L' U' L' U L S",
+    "turns": ["U2","B'","U","F","U'","R'","U'","R","U","F'","B"]
+   }
+  ]
+ },
+ "oll-40": {
+  "name": "OLL 40",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","U'","F","U","R","U'","R'","F'","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' F R U R' U' F' U R",
+    "turns": ["R'","F","R","U","R'","U'","F'","U","R"]
+   },
+   {
+    "text": "U2 f R' F' R U R U' R' S'",
+    "turns": ["U2","B","U'","F'","U","L","U","L'","U'","F","B'"]
+   }
+  ]
+ },
+ "oll-41": {
+  "name": "OLL 41",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","U","R","U'","R'","F'","R","U2","R'","U'","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U R U2 R' F R U R' U' F'",
+    "turns": ["R","U","R'","U","R","U2","R'","F","R","U","R'","U'","F'"]
+   },
+   {
+    "text": "F U R U' R' F' R' U2 R U R' U R",
+    "turns": ["F","U","R","U'","R'","F'","R'","U2","R","U","R'","U","R"]
+   },
+   {
+    "text": "U2 L U L' U L U2 L' F' L' U' L U F",
+    "turns": ["U2","L","U","L'","U","L","U2","L'","F'","L'","U'","L","U","F"]
+   }
+  ]
+ },
+ "oll-42": {
+  "name": "OLL 42",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","U","R","U'","R'","F'","R'","U2","R","U","R'","U","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' U' R U' R' U2 R F R U R' U' F'",
+    "turns": ["R'","U'","R","U'","R'","U2","R","F","R","U","R'","U'","F'"]
+   },
+   {
+    "text": "U2 L' U' L U' L' U2 L F' L' U' L U F",
+    "turns": ["U2","L'","U'","L","U'","L'","U2","L","F'","L'","U'","L","U","F"]
+   },
+   {
+    "text": "U2 F' U' L' U L F L U2 L' U' L U' L'",
+    "turns": ["U2","F'","U'","L'","U","L","F","L","U2","L'","U'","L","U'","L'"]
+   }
+  ]
+ },
+ "oll-43": {
+  "name": "OLL 43",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","F'","U'","F","U","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' U' F' U F R",
+    "turns": ["R'","U'","F'","U","F","R"]
+   },
+   {
+    "text": "U F' U' L' U L F",
+    "turns": ["U","F'","U'","L'","U","L","F"]
+   },
+   {
+    "text": "U R' U' F R' F' R U R",
+    "turns": ["U","R'","U'","F","R'","F'","R","U","R"]
+   }
+  ]
+ },
+ "oll-44": {
+  "name": "OLL 44",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","R","U","R'","U'","F'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "F U R U' R' F'",
+    "turns": ["F","U","R","U'","R'","F'"]
+   },
+   {
+    "text": "U L U F U' F' L'",
+    "turns": ["U","L","U","F","U'","F'","L'"]
+   },
+   {
+    "text": "L U F' L F L' U' L'",
+    "turns": ["L","U","F'","L","F","L'","U'","L'"]
+   }
+  ]
+ },
+ "oll-45": {
+  "name": "OLL 45",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","U","R","U'","R'","F'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "F R U R' U' F'",
+    "turns": ["F","R","U","R'","U'","F'"]
+   },
+   {
+    "text": "U R' F' U' F U R",
+    "turns": ["U","R'","F'","U'","F","U","R"]
+   },
+   {
+    "text": "U L F U F' U' L'",
+    "turns": ["U","L","F","U","F'","U'","L'"]
+   }
+  ]
+ },
+ "oll-46": {
+  "name": "OLL 46",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","U'","F","R'","F'","R","U","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' U' R' F R F' U R",
+    "turns": ["R'","U'","R'","F","R","F'","U","R"]
+   },
+   {
+    "text": "U2 L U L F' L' F U' L'",
+    "turns": ["U2","L","U","L","F'","L'","F","U'","L'"]
+   }
+  ]
+ },
+ "oll-47": {
+  "name": "OLL 47",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R","U2","R'","U'","R","U","R'","U2","R'","F","R","F'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "F R' F' R U2 R U' R' U R U2 R'",
+    "turns": ["F","R'","F'","R","U2","R","U'","R'","U","R","U2","R'"]
+   },
+   {
+    "text": "U F' L' U' L U L' U' L U F",
+    "turns": ["U","F'","L'","U'","L","U","L'","U'","L","U","F"]
+   },
+   {
+    "text": "U F' L F U2 L' U' L U' L2 U2 L",
+    "turns": ["U","F'","L","F","U2","L'","U'","L","U'","L2","U2","L"]
+   }
+  ]
+ },
+ "oll-48": {
+  "name": "OLL 48",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","U","R","U'","R'","U","R","U'","R'","F'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "F R U R' U' R U R' U' F'",
+    "turns": ["F","R","U","R'","U'","R","U","R'","U'","F'"]
+   },
+   {
+    "text": "F R' F' U2 R U R' U R2 U2 R'",
+    "turns": ["F","R'","F'","U2","R","U","R'","U","R2","U2","R'"]
+   },
+   {
+    "text": "R U2 R' U' R U R' U2 R' F R F'",
+    "turns": ["R","U2","R'","U'","R","U","R'","U2","R'","F","R","F'"]
+   }
+  ]
+ },
+ "oll-49": {
+  "name": "OLL 49",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L'","B","L2","F'","L2","B'","L2","F","L'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "r U' r2 U r2 U r2 U' r",
+    "turns": ["L","F'","L2","B","L2","F","L2","B'","L"]
+   },
+   {
+    "text": "U2 l U' l2 U l2 U l2 U' l",
+    "turns": ["U2","R","B'","R2","F","R2","B","R2","F'","R"]
+   }
+  ]
+ },
+ "oll-50": {
+  "name": "OLL 50",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L","F'","L2","B","L2","F","L2","B'","L"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "r' U r2 U' r2 U' r2 U r'",
+    "turns": ["L'","B","L2","F'","L2","B'","L2","F","L'"]
+   },
+   {
+    "text": "U2 l' U l2 U' l2 U' l2 U l'",
+    "turns": ["U2","R'","F","R2","B'","R2","F'","R2","B","R'"]
+   }
+  ]
+ },
+ "oll-51": {
+  "name": "OLL 51",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["F","R","U","R'","U'","R","U","R'","U'","F'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "F U R U' R' U R U' R' F'",
+    "turns": ["F","U","R","U'","R'","U","R","U'","R'","F'"]
+   },
+   {
+    "text": "U2 F' U' L' U L U' L' U L F",
+    "turns": ["U2","F'","U'","L'","U","L","U'","L'","U","L","F"]
+   }
+  ]
+ },
+ "oll-52": {
+  "name": "OLL 52",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["R'","U'","R","U'","R'","U","F'","U","F","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' F' U' F U' R U R' U R",
+    "turns": ["R'","F'","U'","F","U'","R","U","R'","U","R"]
+   },
+   {
+    "text": "U2 R' U' R U' R' U F' U F R",
+    "turns": ["U2","R'","U'","R","U'","R'","U","F'","U","F","R"]
+   },
+   {
+    "text": "U2 L F U F' U L' U' L U' L'",
+    "turns": ["U2","L","F","U","F'","U","L'","U'","L","U'","L'"]
+   }
+  ]
+ },
+ "oll-53": {
+  "name": "OLL 53",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L'","B2","R","B","R'","B'","R","B","R'","B","L"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "r' U' R U' R' U R U' R' U2 r",
+    "turns": ["L'","B'","R","B'","R'","B","R","B'","R'","B2","L"]
+   },
+   {
+    "text": "U r' U2 R U R' U' R U R' U r",
+    "turns": ["U","L'","B2","R","B","R'","B'","R","B","R'","B","L"]
+   },
+   {
+    "text": "U' l' U2 L U L' U' L U L' U l",
+    "turns": ["U'","R'","F2","L","F","L'","F'","L","F","L'","F","R"]
+   }
+  ]
+ },
+ "oll-54": {
+  "name": "OLL 54",
+  "group": "OLL",
+  "odds": 54,
+  "goal": "orientation",
+  "setup": ["L","F2","R'","F'","R","F","R'","F'","R","F'","L'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "r U R' U R U' R' U R U2 r'",
+    "turns": ["L","F","R'","F","R","F'","R'","F","R","F2","L'"]
+   },
+   {
+    "text": "U2 l U L' U L U' L' U L U2 l'",
+    "turns": ["U2","R","B","L'","B","L","B'","L'","B","L","B2","R'"]
+   },
+   {
+    "text": "U l U2 L' U' L U L' U' L U' l'",
+    "turns": ["U","R","B2","L'","B'","L","B","L'","B'","L","B'","R'"]
+   }
+  ]
+ },
+ "oll-55": {
+  "name": "OLL 55",
+  "group": "OLL",
+  "odds": 108,
+  "goal": "orientation",
+  "setup": ["F","R'","F'","U2","R","U","R'","U","R2","U2","R'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "R U2 R2 U' R U' R' U2 F R F'",
+    "turns": ["R","U2","R2","U'","R","U'","R'","U2","F","R","F'"]
+   },
+   {
+    "text": "L' U2 L2 U L' U L U2 F' L' F",
+    "turns": ["L'","U2","L2","U","L'","U","L","U2","F'","L'","F"]
+   }
+  ]
+ },
+ "oll-56": {
+  "name": "OLL 56",
+  "group": "OLL",
+  "odds": 108,
+  "goal": "orientation",
+  "setup": ["L","F","L'","R","U","R'","U'","R","U","R'","U'","L","F'","L'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "r U r' U R U' R' U R U' R' r U' r'",
+    "turns": ["L","F","L'","U","R","U'","R'","U","R","U'","R'","L","F'","L'"]
+   },
+   {
+    "text": "l' U' l U' L' U L U' L' U L l' U l",
+    "turns": ["R'","F'","R","U'","L'","U","L","U'","L'","U","L","R'","F","R"]
+   }
+  ]
+ },
+ "oll-57": {
+  "name": "OLL 57",
+  "group": "OLL",
+  "odds": 108,
+  "goal": "orientation",
+  "setup": ["L","F","R'","F'","L'","R","U","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U' M' U R U' r'",
+    "turns": ["R","U","R'","U'","R'","L","F","R","F'","L'"]
+   },
+   {
+    "text": "L' U' L U M' U' L' U l",
+    "turns": ["L'","U'","L","U","R'","L","F'","L'","F","R"]
+   }
+  ]
+ },
+ "pll-Ua": {
+  "name": "Ua Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R'","U'","R","U'","R","U","R2","U","R","U'","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U R' U' R2 U' R' U R' U R",
+    "turns": ["R","U","R'","U","R'","U'","R2","U'","R'","U","R'","U","R"]
+   },
+   {
+    "text": "U2 M2 U M U2 M' U M2",
+    "turns": ["U2","R2","L2","D","R","L'","F2","R'","L","D","R2","L2"]
+   },
+   {
+    "text": "R2 U' R' U' R U R U R U' R U2",
+    "turns": ["R2","U'","R'","U'","R","U","R","U","R","U'","R","U2"]
+   }
+  ]
+ },
+ "pll-Ub": {
+  "name": "Ub Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R2","U'","R'","U'","R","U","R","U","R","U'","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' U R' U' R' U' R' U R U R2",
+    "turns": ["R'","U","R'","U'","R'","U'","R'","U","R","U","R2"]
+   },
+   {
+    "text": "U2 M2 U' M U2 M' U' M2 U2",
+    "turns": ["U2","R2","L2","D'","R","L'","F2","R'","L","D'","R2","L2","U2"]
+   },
+   {
+    "text": "L2 U L U L' U' L' U' L' U L'",
+    "turns": ["L2","U","L","U","L'","U'","L'","U'","L'","U","L'"]
+   }
+  ]
+ },
+ "pll-H": {
+  "name": "H Perm",
+  "group": "PLL",
+  "odds": 72,
+  "goal": "permutation",
+  "setup": ["L2","R2","D","L2","R2","U2","L2","R2","D","L2","R2"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "M2 U' M2 U2 M2 U' M2",
+    "turns": ["R2","L2","D'","R2","L2","U2","R2","L2","D'","R2","L2"]
+   },
+   {
+    "text": "M2 U M2 U2 M2 U M2",
+    "turns": ["R2","L2","D","R2","L2","U2","R2","L2","D","R2","L2"]
+   }
+  ]
+ },
+ "pll-Z": {
+  "name": "Z Perm",
+  "group": "PLL",
+  "odds": 36,
+  "goal": "permutation",
+  "setup": ["L2","R2","D2","L'","R","F","L2","R2","B","L2","R2","F","L'","R"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "M' U' M2 U' M2 U' M' U2 M2",
+    "turns": ["R'","L","F'","R2","L2","B'","R2","L2","F'","R'","L","D2","R2","L2"]
+   },
+   {
+    "text": "U M' U M2 U M2 U M' U2 M2 U",
+    "turns": ["U","R'","L","F","R2","L2","B","R2","L2","F","R'","L","D2","R2","L2","U"]
+   },
+   {
+    "text": "U M2 U2 M U M2 U M2 U M U",
+    "turns": ["U","R2","L2","D2","R","L'","F","R2","L2","B","R2","L2","F","R","L'","U"]
+   }
+  ]
+ },
+ "pll-Aa": {
+  "name": "Aa Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R2","B2","R","F","R'","B2","R","F'","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "x R' U R' D2 R U' R' D2 R2 x'",
+    "turns": ["R'","F","R'","B2","R","F'","R'","B2","R2"]
+   },
+   {
+    "text": "U' x L2 D2 L' U' L D2 L' U L' x' U",
+    "turns": ["U'","L2","B2","L'","F'","L","B2","L'","F","L'","U"]
+   }
+  ]
+ },
+ "pll-Ab": {
+  "name": "Ab Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R'","F","R'","B2","R","F'","R'","B2","R2"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "x R2 D2 R U R' D2 R U' R x'",
+    "turns": ["R2","B2","R","F","R'","B2","R","F'","R"]
+   },
+   {
+    "text": "U' x L U' L D2 L' U L D2 L2 x' U",
+    "turns": ["U'","L","F'","L","B2","L'","F","L","B2","L2","U"]
+   }
+  ]
+ },
+ "pll-E": {
+  "name": "E Perm",
+  "group": "PLL",
+  "odds": 36,
+  "goal": "permutation",
+  "setup": ["F","R","B","R'","F'","R","B'","R'","F","R","B'","R'","F'","R","B","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "x' R U' R' D R U R' D' R U R' D R U' R' D' x",
+    "turns": ["R","B'","R'","F","R","B","R'","F'","R","B","R'","F","R","B'","R'","F'"]
+   },
+   {
+    "text": "x' D R U R' D' R U' R' D R U' R' D' R U R' x",
+    "turns": ["F","R","B","R'","F'","R","B'","R'","F","R","B'","R'","F'","R","B","R'"]
+   },
+   {
+    "text": "x' L' U L D' L' U' L D L' U' L D' L' U L D x",
+    "turns": ["L'","B","L","F'","L'","B'","L","F","L'","B'","L","F'","L'","B","L","F"]
+   }
+  ]
+ },
+ "pll-T": {
+  "name": "T Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["F","R","U'","R'","U","R","U","R2","F'","R","U","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U' R' F R2 U' R' U' R U R' F'",
+    "turns": ["R","U","R'","U'","R'","F","R2","U'","R'","U'","R","U","R'","F'"]
+   },
+   {
+    "text": "F R U' R' U R U R2 F' R U R U' R'",
+    "turns": ["F","R","U'","R'","U","R","U","R2","F'","R","U","R","U'","R'"]
+   },
+   {
+    "text": "U2 L' U' L U L F' L2 U L U L' U' L F U2",
+    "turns": ["U2","L'","U'","L","U","L","F'","L2","U","L","U","L'","U'","L","F","U2"]
+   }
+  ]
+ },
+ "pll-F": {
+  "name": "F Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R'","U'","R","U'","R'","U","R","U","R2","F'","R","U","R","U'","R'","F","U","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R",
+    "turns": ["R'","U'","F'","R","U","R'","U'","R'","F","R2","U'","R'","U'","R","U","R'","U","R"]
+   },
+   {
+    "text": "R' U' R U' R' U R U R2 F' R U R U' R' F U R",
+    "turns": ["R'","U'","R","U'","R'","U","R","U","R2","F'","R","U","R","U'","R'","F","U","R"]
+   },
+   {
+    "text": "U2 L U F L' U' L U L F' L2 U L U L' U' L U' L' U2",
+    "turns": ["U2","L","U","F","L'","U'","L","U","L","F'","L2","U","L","U","L'","U'","L","U'","L'","U2"]
+   }
+  ]
+ },
+ "pll-Jb": {
+  "name": "Jb Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R","U","R2","F'","R","U","R","U'","R'","F","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' F' R U R' U' R' F R2 U' R'",
+    "turns": ["R","U","R'","F'","R","U","R'","U'","R'","F","R2","U'","R'"]
+   },
+   {
+    "text": "U2 x U2 l U l' U2 L F' L F L2 x' U'",
+    "turns": ["U2","F2","R","U","R'","F2","L","D'","L","D","L2","U'"]
+   },
+   {
+    "text": "U R U R2 F' R U R U' R' F R U' R' U",
+    "turns": ["U","R","U","R2","F'","R","U","R","U'","R'","F","R","U'","R'","U"]
+   }
+  ]
+ },
+ "pll-Ja": {
+  "name": "Ja Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["F2","L'","U'","L","F2","R'","D","R'","D'","R2"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "x R2 F R F' R U2 r' U r U2 x'",
+    "turns": ["R2","D","R","D'","R","F2","L'","U","L","F2"]
+   },
+   {
+    "text": "U2 L' U' L F L' U' L U L F' L2 U L U'",
+    "turns": ["U2","L'","U'","L","F","L'","U'","L","U","L","F'","L2","U","L","U'"]
+   },
+   {
+    "text": "x U2 r' U' r U2 R' F R' F' R2 x'",
+    "turns": ["F2","L'","U'","L","F2","R'","D","R'","D'","R2"]
+   }
+  ]
+ },
+ "pll-Ra": {
+  "name": "Ra Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R","U2","R","D","R'","U","R","D'","R'","U'","R'","U","R","U","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U' R' U' R U R D R' U' R D' R' U2 R'",
+    "turns": ["R","U'","R'","U'","R","U","R","D","R'","U'","R","D'","R'","U2","R'"]
+   },
+   {
+    "text": "U' L U2 L' U2 L F' L' U' L U L F L2 U'",
+    "turns": ["U'","L","U2","L'","U2","L","F'","L'","U'","L","U","L","F","L2","U'"]
+   },
+   {
+    "text": "U2 L2 F' L' U' L' U L F L' U2 L U2 L' U2",
+    "turns": ["U2","L2","F'","L'","U'","L'","U","L","F","L'","U2","L","U2","L'","U2"]
+   }
+  ]
+ },
+ "pll-Rb": {
+  "name": "Rb Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R2","F","R","U","R","U'","R'","F'","R","U2","R'","U2","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' U2 R U2 R' F R U R' U' R' F' R2",
+    "turns": ["R'","U2","R","U2","R'","F","R","U","R'","U'","R'","F'","R2"]
+   },
+   {
+    "text": "U R2 F R U R U' R' F' R U2 R' U2 R U",
+    "turns": ["U","R2","F","R","U","R","U'","R'","F'","R","U2","R'","U2","R","U"]
+   },
+   {
+    "text": "U' L' U L U L' U' L' D' L U L' D L U2 L U'",
+    "turns": ["U'","L'","U","L","U","L'","U'","L'","D'","L","U","L'","D","L","U2","L","U'"]
+   }
+  ]
+ },
+ "pll-Y": {
+  "name": "Y Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["F","R'","F'","R","U","R","U'","R'","F","R","U'","R'","U","R","U","R'","F'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "F R U' R' U' R U R' F' R U R' U' R' F R F'",
+    "turns": ["F","R","U'","R'","U'","R","U","R'","F'","R","U","R'","U'","R'","F","R","F'"]
+   },
+   {
+    "text": "F R' F' R U R U' R' F R U' R' U R U R' F'",
+    "turns": ["F","R'","F'","R","U","R","U'","R'","F","R","U'","R'","U","R","U","R'","F'"]
+   },
+   {
+    "text": "U F' L' U L U L' U' L F L' U' L U L F' L' F U'",
+    "turns": ["U","F'","L'","U","L","U","L'","U'","L","F","L'","U'","L","U","L","F'","L'","F","U'"]
+   }
+  ]
+ },
+ "pll-Na": {
+  "name": "Na Perm",
+  "group": "PLL",
+  "odds": 72,
+  "goal": "permutation",
+  "setup": ["R","U","R'","U2","R","U","R2","F'","R","U","R","U'","R'","F","R","U'","R'","U'","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'",
+    "turns": ["R","U","R'","U","R","U","R'","F'","R","U","R'","U'","R'","F","R2","U'","R'","U2","R","U'","R'"]
+   },
+   {
+    "text": "L U' L' U L F U F' L' U' L U L' U f' L' f",
+    "turns": ["L","U'","L'","U","L","F","U","F'","L'","U'","L","U","L'","U","B'","U'","B"]
+   },
+   {
+    "text": "f' L f U' L U' L' U L F U' F' L' U' L U L'",
+    "turns": ["B'","U","B","U'","L","U'","L'","U","L","F","U'","F'","L'","U'","L","U","L'"]
+   }
+  ]
+ },
+ "pll-Nb": {
+  "name": "Nb Perm",
+  "group": "PLL",
+  "odds": 72,
+  "goal": "permutation",
+  "setup": ["B","U'","B'","U","R'","U","R","U'","R'","F'","U","F","R","U","R'","U'","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' U R U' R' F' U' F R U R' U' R U' f R f'",
+    "turns": ["R'","U","R","U'","R'","F'","U'","F","R","U","R'","U'","R","U'","B","U","B'"]
+   },
+   {
+    "text": "f R' f' U R' U R U' R' F' U F R U R' U' R",
+    "turns": ["B","U'","B'","U","R'","U","R","U'","R'","F'","U","F","R","U","R'","U'","R"]
+   },
+   {
+    "text": "L' U' L U' L' U' L F L' U' L U L F' L2 U L U2 L' U L",
+    "turns": ["L'","U'","L","U'","L'","U'","L","F","L'","U'","L","U","L","F'","L2","U","L","U2","L'","U","L"]
+   }
+  ]
+ },
+ "pll-V": {
+  "name": "V Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R2","D'","R2","U","R2","D","U'","R","D'","R","D","R'","U","R","U'","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' U R' U' R D' R' D R' U D' R2 U' R2 D R2",
+    "turns": ["R'","U","R'","U'","R","D'","R'","D","R'","U","D'","R2","U'","R2","D","R2"]
+   },
+   {
+    "text": "R2 D' R2 U R2 D U' R D' R D R' U R U' R",
+    "turns": ["R2","D'","R2","U","R2","D","U'","R","D'","R","D","R'","U","R","U'","R"]
+   },
+   {
+    "text": "U' L U' L U L' D L D' L U' D L2 U L2 D' L2 U",
+    "turns": ["U'","L","U'","L","U","L'","D","L","D'","L","U'","D","L2","U","L2","D'","L2","U"]
+   }
+  ]
+ },
+ "pll-Ga": {
+  "name": "Ga Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["D","R'","U'","R","U","D'","R2","U","R'","U","R","U'","R","U'","R2"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R2 U R' U R' U' R U' R2 D U' R' U R D'",
+    "turns": ["R2","U","R'","U","R'","U'","R","U'","R2","D","U'","R'","U","R","D'"]
+   },
+   {
+    "text": "U2 D' L2 U L' U L' U' L U' L2 D U' L' U L U2",
+    "turns": ["U2","D'","L2","U","L'","U","L'","U'","L","U'","L2","D","U'","L'","U","L","U2"]
+   }
+  ]
+ },
+ "pll-Gb": {
+  "name": "Gb Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R2","U","R'","U","R'","U'","R","U'","R2","D","U'","R'","U","R","D'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "D R' U' R U D' R2 U R' U R U' R U' R2",
+    "turns": ["D","R'","U'","R","U","D'","R2","U","R'","U","R","U'","R","U'","R2"]
+   },
+   {
+    "text": "U2 L' U' L U D' L2 U L' U L U' L U' L2 D U2",
+    "turns": ["U2","L'","U'","L","U","D'","L2","U","L'","U","L","U'","L","U'","L2","D","U2"]
+   }
+  ]
+ },
+ "pll-Gc": {
+  "name": "Gc Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["R","U","R'","U'","D","R2","U'","R","U'","R'","U","R'","U","R2","D'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "D R2 U' R U' R U R' U R2 D' U R U' R'",
+    "turns": ["D","R2","U'","R","U'","R","U","R'","U","R2","D'","U","R","U'","R'"]
+   },
+   {
+    "text": "U2 L2 U' L U' L U L' U L2 D' U L U' L' D U2",
+    "turns": ["U2","L2","U'","L","U'","L","U","L'","U","L2","D'","U","L","U'","L'","D","U2"]
+   }
+  ]
+ },
+ "pll-Gd": {
+  "name": "Gd Perm",
+  "group": "PLL",
+  "odds": 18,
+  "goal": "permutation",
+  "setup": ["D","R2","U'","R","U'","R","U","R'","U","R2","D'","U","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U' D R2 U' R U' R' U R' U R2 D'",
+    "turns": ["R","U","R'","U'","D","R2","U'","R","U'","R'","U","R'","U","R2","D'"]
+   },
+   {
+    "text": "U2 D' L U L' U' D L2 U' L U' L' U L' U L2 U2",
+    "turns": ["U2","D'","L","U","L'","U'","D","L2","U'","L","U'","L'","U","L'","U","L2","U2"]
+   }
+  ]
+ },
+ "2oll-edge-1": {
+  "name": "Ligne",
+  "group": "2-look OLL",
+  "odds": 0,
+  "goal": "edges",
+  "setup": ["F","U","R","U'","R'","F'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "F R U R' U' F'",
+    "turns": ["F","R","U","R'","U'","F'"]
+   },
+   {
+    "text": "F' L' U' L U F",
+    "turns": ["F'","L'","U'","L","U","F"]
+   },
+   {
+    "text": "R U R' U' M' U R U' r'",
+    "turns": ["R","U","R'","U'","R'","L","F","R","F'","L'"]
+   }
+  ]
+ },
+ "2oll-edge-2": {
+  "name": "Angle",
+  "group": "2-look OLL",
+  "odds": 0,
+  "goal": "edges",
+  "setup": ["F","R","U","R'","U'","F'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "F U R U' R' F'",
+    "turns": ["F","U","R","U'","R'","F'"]
+   },
+   {
+    "text": "U F' U' L' U L F",
+    "turns": ["U","F'","U'","L'","U","L","F"]
+   },
+   {
+    "text": "r U R' U' M U R U' R'",
+    "turns": ["L","F","R'","F'","R","L'","U","R","U'","R'"]
+   }
+  ]
+ },
+ "2oll-edge-3": {
+  "name": "Point",
+  "group": "2-look OLL",
+  "odds": 0,
+  "goal": "edges",
+  "setup": ["B","L","U","L'","U'","B'","F","U","R","U'","R'","F'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "F R U R' U' F' f R U R' U' f'",
+    "turns": ["F","R","U","R'","U'","F'","B","U","L","U'","L'","B'"]
+   },
+   {
+    "text": "f U R U' R' f' F U R U' R' F'",
+    "turns": ["B","L","U","L'","U'","B'","F","U","R","U'","R'","F'"]
+   },
+   {
+    "text": "F' L' U' L U F f' L' U' L U f",
+    "turns": ["F'","L'","U'","L","U","F","B'","U'","R'","U","R","B"]
+   }
+  ]
+ },
+ "2oll-21": {
+  "name": "OLL 21",
+  "group": "2-look OLL",
+  "odds": 0,
+  "goal": "orientation",
+  "setup": ["R","U2","R'","U'","R","U","R'","U'","R","U'","R'"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "R U R' U R U' R' U R U2 R'",
+    "turns": ["R","U","R'","U","R","U'","R'","U","R","U2","R'"]
+   },
+   {
+    "text": "U R U2 R' U' R U R' U' R U' R'",
+    "turns": ["U","R","U2","R'","U'","R","U","R'","U'","R","U'","R'"]
+   },
+   {
+    "text": "U L' U2 L U L' U' L U L' U L",
+    "turns": ["U","L'","U2","L","U","L'","U'","L","U","L'","U","L"]
+   }
+  ]
+ },
+ "2oll-22": {
+  "name": "OLL 22",
+  "group": "2-look OLL",
+  "odds": 0,
+  "goal": "orientation",
+  "setup": ["R'","U2","R2","U","R2","U","R2","U2","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U2 R2 U' R2 U' R2 U2 R",
+    "turns": ["R","U2","R2","U'","R2","U'","R2","U2","R"]
+   },
+   {
+    "text": "R' U2 R2 U R2 U R2 U2 R'",
+    "turns": ["R'","U2","R2","U","R2","U","R2","U2","R'"]
+   },
+   {
+    "text": "U2 L' U2 L2 U L2 U L2 U2 L'",
+    "turns": ["U2","L'","U2","L2","U","L2","U","L2","U2","L'"]
+   }
+  ]
+ },
+ "2oll-23": {
+  "name": "OLL 23",
+  "group": "2-look OLL",
+  "odds": 0,
+  "goal": "orientation",
+  "setup": ["R","U2","R","D","R'","U2","R","D'","R2"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "R2 D R' U2 R D' R' U2 R'",
+    "turns": ["R2","D","R'","U2","R","D'","R'","U2","R'"]
+   },
+   {
+    "text": "U2 R2 D' R U2 R' D R U2 R",
+    "turns": ["U2","R2","D'","R","U2","R'","D","R","U2","R"]
+   },
+   {
+    "text": "L2 D' L U2 L' D L U2 L",
+    "turns": ["L2","D'","L","U2","L'","D","L","U2","L"]
+   }
+  ]
+ },
+ "2oll-24": {
+  "name": "OLL 24",
+  "group": "2-look OLL",
+  "odds": 0,
+  "goal": "orientation",
+  "setup": ["R2","D","R'","U","R","D'","R'","U'","R'"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "R U R D R' U' R D' R2",
+    "turns": ["R","U","R","D","R'","U'","R","D'","R2"]
+   },
+   {
+    "text": "U' r U R' U' r' F R F'",
+    "turns": ["U'","L","F","R'","F'","L'","F","R","F'"]
+   },
+   {
+    "text": "U l' U' L U l F' L' F",
+    "turns": ["U","R'","F'","L","F","R","F'","L'","F"]
+   }
+  ]
+ },
+ "2oll-25": {
+  "name": "OLL 25",
+  "group": "2-look OLL",
+  "odds": 0,
+  "goal": "orientation",
+  "setup": ["R'","U'","R'","D'","R","U","R'","D","R2"],
+  "recommended": 1,
+  "choices": [
+   {
+    "text": "R2 D' R U' R' D R U R",
+    "turns": ["R2","D'","R","U'","R'","D","R","U","R"]
+   },
+   {
+    "text": "U' F' r U R' U' r' F R",
+    "turns": ["U'","F'","L","F","R'","F'","L'","F","R"]
+   },
+   {
+    "text": "U2 F R' F' r U R U' r'",
+    "turns": ["U2","F","R'","F'","L","F","R","F'","L'"]
+   }
+  ]
+ },
+ "2oll-26": {
+  "name": "OLL 26",
+  "group": "2-look OLL",
+  "odds": 0,
+  "goal": "orientation",
+  "setup": ["R","U","R'","U","R","U2","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U2 R' U' R U' R'",
+    "turns": ["R","U2","R'","U'","R","U'","R'"]
+   },
+   {
+    "text": "U L' U' L U' L' U2 L",
+    "turns": ["U","L'","U'","L","U'","L'","U2","L"]
+   }
+  ]
+ },
+ "2oll-27": {
+  "name": "OLL 27",
+  "group": "2-look OLL",
+  "odds": 0,
+  "goal": "orientation",
+  "setup": ["R","U2","R'","U'","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U R U2 R'",
+    "turns": ["R","U","R'","U","R","U2","R'"]
+   },
+   {
+    "text": "U L' U2 L U L' U L",
+    "turns": ["U","L'","U2","L","U","L'","U","L"]
+   }
+  ]
+ },
+ "2pll-T": {
+  "name": "Coins adjacents",
+  "group": "2-look PLL",
+  "odds": 0,
+  "goal": "corners",
+  "setup": ["F","R","U'","R'","U","R","U","R2","F'","R","U","R","U'","R'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "R U R' U' R' F R2 U' R' U' R U R' F'",
+    "turns": ["R","U","R'","U'","R'","F","R2","U'","R'","U'","R","U","R'","F'"]
+   },
+   {
+    "text": "U R U R2 F' R U R U' R' F R U' R'",
+    "turns": ["U","R","U","R2","F'","R","U","R","U'","R'","F","R","U'","R'"]
+   },
+   {
+    "text": "U2 L' U' L F L' U' L U L F' L2 U L",
+    "turns": ["U2","L'","U'","L","F","L'","U'","L","U","L","F'","L2","U","L"]
+   }
+  ]
+ },
+ "2pll-Y": {
+  "name": "Coins diagonaux",
+  "group": "2-look PLL",
+  "odds": 0,
+  "goal": "corners",
+  "setup": ["F","R'","F'","R","U","R","U'","R'","F","R","U'","R'","U","R","U","R'","F'"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "F R U' R' U' R U R' F' R U R' U' R' F R F'",
+    "turns": ["F","R","U'","R'","U'","R","U","R'","F'","R","U","R'","U'","R'","F","R","F'"]
+   },
+   {
+    "text": "F R' F' R U R U' R' F R U' R' U R U R' F'",
+    "turns": ["F","R'","F'","R","U","R","U'","R'","F","R","U'","R'","U","R","U","R'","F'"]
+   },
+   {
+    "text": "F' L' U L U L' U' L F L' U' L U L F' L' F",
+    "turns": ["F'","L'","U","L","U","L'","U'","L","F","L'","U'","L","U","L","F'","L'","F"]
+   }
+  ]
+ },
+ "2pll-Ua": {
+  "name": "Ua Perm",
+  "group": "2-look PLL",
+  "odds": 0,
+  "goal": "permutation",
+  "setup": ["R'","U'","R","U'","R","U","R2","U","R","U'","R","U'","R'"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R U R' U R' U' R2 U' R' U R' U R",
+    "turns": ["R","U","R'","U","R'","U'","R2","U'","R'","U","R'","U","R"]
+   },
+   {
+    "text": "U2 M2 U M U2 M' U M2",
+    "turns": ["U2","R2","L2","D","R","L'","F2","R'","L","D","R2","L2"]
+   },
+   {
+    "text": "R2 U' R' U' R U R U R U' R U2",
+    "turns": ["R2","U'","R'","U'","R","U","R","U","R","U'","R","U2"]
+   }
+  ]
+ },
+ "2pll-Ub": {
+  "name": "Ub Perm",
+  "group": "2-look PLL",
+  "odds": 0,
+  "goal": "permutation",
+  "setup": ["R2","U'","R'","U'","R","U","R","U","R","U'","R"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "R' U R' U' R' U' R' U R U R2",
+    "turns": ["R'","U","R'","U'","R'","U'","R'","U","R","U","R2"]
+   },
+   {
+    "text": "U2 M2 U' M U2 M' U' M2 U2",
+    "turns": ["U2","R2","L2","D'","R","L'","F2","R'","L","D'","R2","L2","U2"]
+   },
+   {
+    "text": "L2 U L U L' U' L' U' L' U L'",
+    "turns": ["L2","U","L","U","L'","U'","L'","U'","L'","U","L'"]
+   }
+  ]
+ },
+ "2pll-H": {
+  "name": "H Perm",
+  "group": "2-look PLL",
+  "odds": 0,
+  "goal": "permutation",
+  "setup": ["L2","R2","D","L2","R2","U2","L2","R2","D","L2","R2"],
+  "recommended": 0,
+  "choices": [
+   {
+    "text": "M2 U' M2 U2 M2 U' M2",
+    "turns": ["R2","L2","D'","R2","L2","U2","R2","L2","D'","R2","L2"]
+   },
+   {
+    "text": "M2 U M2 U2 M2 U M2",
+    "turns": ["R2","L2","D","R2","L2","U2","R2","L2","D","R2","L2"]
+   }
+  ]
+ },
+ "2pll-Z": {
+  "name": "Z Perm",
+  "group": "2-look PLL",
+  "odds": 0,
+  "goal": "permutation",
+  "setup": ["L2","R2","D2","L'","R","F","L2","R2","B","L2","R2","F","L'","R"],
+  "recommended": -1,
+  "choices": [
+   {
+    "text": "M' U' M2 U' M2 U' M' U2 M2",
+    "turns": ["R'","L","F'","R2","L2","B'","R2","L2","F'","R'","L","D2","R2","L2"]
+   },
+   {
+    "text": "U M' U M2 U M2 U M' U2 M2 U",
+    "turns": ["U","R'","L","F","R2","L2","B","R2","L2","F","R'","L","D2","R2","L2","U"]
+   },
+   {
+    "text": "U M2 U2 M U M2 U M2 U M U",
+    "turns": ["U","R2","L2","D2","R","L'","F","R2","L2","B","R2","L2","F","R","L'","U"]
+   }
+  ]
+ }
+}

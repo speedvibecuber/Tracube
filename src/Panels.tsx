@@ -74,7 +74,7 @@ function TrendGraph({ attempts, t }: { attempts: Attempt[]; t: Translate }) {
         : [];
     }),
   );
-  const inks = ["var(--accent)", "var(--aqua)", "var(--skyline)"];
+  const inks = ["var(--accent)", "var(--accentEnd)", "var(--mint, #74debf)"];
   return (
     <a
       className="trace seriesPlot"
@@ -83,10 +83,15 @@ function TrendGraph({ attempts, t }: { attempts: Attempt[]; t: Translate }) {
     >
       <svg
         viewBox="0 0 240 76"
+        preserveAspectRatio="none"
         role="img"
         aria-label={t("Évolution des temps", "Solve trend")}
       >
         <defs>
+          <linearGradient id={gradient + "-line"}>
+            <stop stopColor="var(--accent)" />
+            <stop offset="1" stopColor="var(--accentEnd)" />
+          </linearGradient>
           <linearGradient id={gradient} x2="0" y2="1">
             <stop stopColor="currentColor" stopOpacity=".24" />
             <stop offset="1" stopColor="currentColor" stopOpacity="0" />
@@ -113,10 +118,11 @@ function TrendGraph({ attempts, t }: { attempts: Attempt[]; t: Translate }) {
         />
         {lines.map((l, i) => (
           <polyline
+            vectorEffect="non-scaling-stroke"
             key={i}
             points={l.join(" ")}
             fill="none"
-            stroke={inks[i]}
+            stroke={i ? inks[i] : "url(#" + gradient + "-line)"}
             strokeLinejoin="round"
             strokeWidth={i ? 2 : 1.45}
           />
@@ -174,7 +180,7 @@ export function PanelData({
     values.reduce((sum, v) => sum + Number(v < ms), 0);
   if (id === "goals") {
     const good = sub(threshold),
-      target = Math.ceil(quota / 2);
+      target = item.subCount ?? Math.ceil(quota / 2);
     const recent = average(data, 5);
     return (
       <div className="meters">
@@ -189,9 +195,9 @@ export function PanelData({
           progress={good / target}
         />
         <Meter
-          label={"Ao5 · " + seconds + " s"}
+          label={"Ao5 · " + (item.ao5 ?? seconds) + " s"}
           value={recent === undefined ? "—" : format(recent)}
-          progress={recent ? threshold / recent : 0}
+          progress={recent ? ((item.ao5 ?? seconds) * 1000) / recent : 0}
         />
         {data.length > 0 && (
           <div className="dayInfo">
@@ -220,12 +226,14 @@ export function PanelData({
   if (id === "ladder")
     return (
       <div className="meters">
-        {[0.6, 0.8, 1, 1.2, 1.4].map((factor) => {
-          const ms = Math.round(threshold * factor),
+        {(
+          item.thresholds ?? [0.6, 0.8, 1, 1.2, 1.4].map((f) => seconds * f)
+        ).map((value) => {
+          const ms = Math.round(value * 1000),
             count = sub(ms);
           return (
             <Meter
-              key={factor}
+              key={ms}
               label={"Sub " + ms / 1000}
               value={
                 count + " · " + Math.round((count / data.length) * 100) + " %"

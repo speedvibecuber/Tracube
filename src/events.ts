@@ -2,6 +2,8 @@ import { validMove } from "./cube";
 import type { Attempt } from "./training";
 
 export const eventNames = {
+  "222bf": "2×2 Blind",
+  fto: "FTO",
   "333": "3×3",
   "333oh": "3×3 OH",
   "222": "2×2",
@@ -53,6 +55,8 @@ export function manualFor(a: Attempt, id: EventID) {
   );
 }
 export const puzzle = {
+  "222bf": "2x2x2",
+  fto: "fto",
   "333": "3x3x3",
   "333oh": "3x3x3",
   "222": "2x2x2",
@@ -76,6 +80,7 @@ export function validScramble(id: EventID, moves: string[]) {
   return moves.every((m) => {
     if (typeof m !== "string") return false;
     if (localCube(id)) return validMove(m);
+    if (id === "fto") return /^(?:B?[LR]|[UBDF])'?$/.test(m);
     if (id === "sq1") return m === "/" || /^\(-?[0-6], ?-?[0-6]\)$/.test(m);
     if (id === "clock")
       return /^(y2|(?:UR|DR|DL|UL|U|R|D|L|ALL)(?:[0-6][+-])?)$/.test(m);

@@ -1,3 +1,4 @@
+import { cue } from "./sound";
 import { useEffect, useRef, useState } from "react";
 import {
   ChevronsUpDown,
@@ -16,7 +17,9 @@ export function Inspection({
   start,
   t,
   digits,
+  sound,
 }: {
+  sound: boolean;
   start: number;
   t: Translate;
   digits: React.RefObject<HTMLSpanElement | null>;
@@ -24,7 +27,14 @@ export function Inspection({
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
-    let frame = 0;
+    let frame = 0,
+      warned = 0;
+    const ring = el.querySelector("rect")!;
+    const observer = new ResizeObserver(() => {
+      ring.setAttribute("width", String(Math.max(0, el.clientWidth - 6)));
+      ring.setAttribute("height", String(Math.max(0, el.clientHeight - 6)));
+    });
+    observer.observe(el);
     function draw() {
       const elapsed = Math.max(0, performance.now() - start);
       const penalty = inspectionPenalty(elapsed);
@@ -34,14 +44,24 @@ export function Inspection({
           : penalty;
       if (digits.current && digits.current.textContent !== next)
         digits.current.textContent = next;
-      el.style.setProperty("--left", String(Math.max(0, 1 - elapsed / 15000)));
-      el.dataset.alert =
-        elapsed >= 15000 ? "late" : elapsed >= 12000 ? "soon" : "";
+      ring.style.strokeDashoffset = String(Math.min(1, elapsed / 15000));
+      const threshold = elapsed >= 12000 ? 12000 : elapsed >= 8000 ? 8000 : 0;
+      if (threshold > warned) {
+        warned = threshold;
+        if (sound && elapsed - threshold < 500)
+          cue(threshold === 8000 ? "eight" : "twelve");
+      }
+      const phase =
+        threshold === 8000 ? "warm" : threshold === 12000 ? "hot" : "cool";
+      if (el.dataset.phase !== phase) el.dataset.phase = phase;
       if (elapsed < 17000) frame = requestAnimationFrame(draw);
     }
     draw();
-    return () => cancelAnimationFrame(frame);
-  }, [start, digits]);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [start, digits, sound]);
   return (
     <div
       ref={ref}
@@ -49,8 +69,19 @@ export function Inspection({
       role="timer"
       aria-label={t("Inspection", "Inspection")}
     >
-      <i />
-      <span>Inspection</span>
+      <svg width="100%" height="100%" aria-hidden="true">
+        <rect
+          x="3"
+          y="3"
+          rx="17"
+          pathLength="1"
+          fill="none"
+          strokeWidth="5"
+          strokeDasharray="1"
+          strokeLinecap="round"
+          stroke="currentColor"
+        />
+      </svg>
     </div>
   );
 }
@@ -97,8 +128,8 @@ export function ResultActions({
     wait(true);
     try {
       if (penalty) {
-        const a = { ...last, penalty };
-        await attempts.update(a.id, { penalty });
+        const a = { ...last, penalty, edited: Date.now() };
+        await attempts.update(a.id, { penalty, edited: a.edited });
         edit(a);
       } else {
         await attempts.delete(last.id);

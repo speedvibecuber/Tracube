@@ -8,7 +8,7 @@ export function time(a: Attempt) {
     : a.ms + (a.penalty === "+2" ? 2000 : 0);
 }
 export function timingIssue(a: Attempt) {
-  if (a.source !== "gan" || a.manualStop) return;
+  if (a.source !== "gan" || a.manualStop || a.mobile) return;
   const clock = measureGan(a.moves).clock;
   if (clock === "estimated") return "estimated";
   if (a.ms > 0 && clock !== "unavailable") return;
@@ -73,7 +73,9 @@ export function csv(rows: Attempt[]) {
       a.penalty === "DNF" ? "DNF" : a.clock === "unavailable" ? "" : time(a),
       Number(eligible(a)),
       Number(!!a.assisted),
-      a.multi?.map((s) => s.join(" ")).join(" | ") ?? a.scramble.join(" "),
+      a.multi?.map((s) => s.join(" ")).join(" | ") ??
+        a.mobile?.raw ??
+        a.scramble.join(" "),
       a.moves.map((m) => m.move).join(" "),
       eventOf(a),
       a.score ?? "",

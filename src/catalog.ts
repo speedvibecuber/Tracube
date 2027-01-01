@@ -15,7 +15,8 @@ export type Task = {
   flow?: import("./infinite").InfiniteOptions;
   focus?: Focus;
   custom?: CustomCase;
-  variant?: "two-look" | "personal";
+  variant?: "two-look" | "personal" | "mobile";
+  phoneIndex?: number;
   split?: number;
   personal?: Personal;
   scramble: string[];

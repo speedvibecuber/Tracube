@@ -25,6 +25,14 @@ export type Move = {
   recovered: boolean;
 };
 export type Attempt = {
+  edited?: number;
+  mobile?: {
+    syncId: string;
+    raw: string;
+    caseId?: string;
+    verified?: true;
+    turnCount?: number;
+  };
   sessionId?: string;
   manualStop?: boolean;
   event?: import("./events").EventID;
@@ -38,6 +46,7 @@ export type Attempt = {
   scramble: string[];
   caseId?: string;
   variant?: Task["variant"];
+  phoneIndex?: number;
   personal?: Task["personal"];
   custom?: Task["custom"];
   flow?: PairResult;
@@ -88,6 +97,19 @@ export class Drill {
   state = solved;
   // FACELETS snapshots use the original sensor frame, even after calibration.
   sensorState = solved;
+  // A local zero is separate from the BLE snapshot used for gap recovery.
+  private relative = solved;
+  declareSolved(now: number) {
+    if (
+      (this.moves.length && !this.result) ||
+      this.flow ||
+      this.calibration ||
+      !this.synced
+    )
+      return;
+    this.relative = this.state = solved;
+    this.repeat(now);
+  }
   sensorFaces?: string;
   calibration?: Calibration;
   calibrated = false;
@@ -96,6 +118,8 @@ export class Drill {
   private yellow?: boolean;
   alignSensor(previous?: Drill) {
     if (previous) {
+      this.sensorState = previous.sensorState;
+      this.relative = previous.relative;
       this.sensorFaces = previous.sensorFaces;
       this.calibrated = previous.calibrated;
       this.yellow = previous.yellow;
@@ -104,7 +128,7 @@ export class Drill {
     if (yellow !== !!this.yellow) {
       this.sensorFaces = flipFrame(this.sensorFaces);
       if (!this.calibrated && !yellow) this.sensorFaces = undefined;
-      this.state = fromSensor(this.sensorState, this.sensorFaces);
+      this.state = fromSensor(this.relative, this.sensorFaces);
     }
     this.yellow = yellow;
   }
@@ -177,9 +201,26 @@ export class Drill {
     this.plan = undefined;
   }
   startAt(state: string, now: number) {
+    if (state !== this.sensorState) this.relative = state;
     this.sensorState = state;
-    this.state = fromSensor(state, this.sensorFaces);
+    this.state = fromSensor(this.relative, this.sensorFaces);
     this.repeat(now);
+  }
+  // Recognise the actual facelets after a detour, undo or a half turn in
+  // either direction. A route can start on an already scrambled cube.
+  private resumePath() {
+    const path = this.guidePath ?? this.task.scramble;
+    let position = this.task.target;
+    for (let i = path.length - 1; i >= 0; i--) {
+      const m = path[i];
+      position = turn(position, inverse([m])[0]);
+      if (position === this.state) return path.slice(i);
+      if (m.endsWith("2")) {
+        for (const q of [m[0], m[0] + "'"])
+          if (turn(position, q) === this.state)
+            return [q, ...path.slice(i + 1)];
+      }
+    }
   }
   private guide(event: Move) {
     this.preparation.push(event);
@@ -188,7 +229,7 @@ export class Drill {
     const correct =
       expected === m || (expected?.endsWith("2") && m[0] === expected[0]);
     // Keep a short exact correction for a single slip, including a half-turn in either direction.
-    if (!this.plan) this.route = simplify([...inverse([m]), ...this.route]);
+    this.route = simplify([...inverse([m]), ...this.route]);
     if (this.state === this.task.target) {
       this.readyAt = event.at;
       this.route = [];
@@ -196,8 +237,19 @@ export class Drill {
       this.plan = undefined;
       return;
     }
+    if (this.plan || !correct || this.feedback) {
+      const route = this.resumePath();
+      if (route) {
+        this.plan = undefined;
+        this.feedback = undefined;
+        this.mistakes = 0;
+        this.route = route;
+        return;
+      }
+    }
+    const mobileGuide = this.source === "gan" || this.task.family === "3×3";
     if (this.plan) {
-      this.replan(this.source === "gan" ? 350 : 1500);
+      this.replan(mobileGuide ? 700 : 1500);
       return;
     }
     this.feedback = correct
@@ -206,7 +258,11 @@ export class Drill {
         ? "direction"
         : "face";
     this.mistakes = correct ? 0 : this.mistakes + 1;
-    if (this.mistakes >= 2) this.replan(this.source === "gan" ? 350 : 1500);
+    if (this.mistakes >= (mobileGuide ? 1 : 2)) {
+      const feedback = this.feedback;
+      this.replan(mobileGuide ? 700 : 1500);
+      this.feedback = feedback;
+    }
   }
   startCalibration() {
     if (
@@ -326,6 +382,7 @@ export class Drill {
       this.pendingTimes = this.pendingTimes.filter(
         (row) => (event.serial - row.moves.at(-1)!.serial + 256) % 256 < 128,
       );
+    this.relative = turn(this.relative, event.move);
     if (this.calibration) {
       const expected = this.calibration.next;
       this.sensorState = turn(this.sensorState, event.move);
@@ -415,6 +472,7 @@ export class Drill {
       source: this.source,
       caseId: this.task.id,
       variant: this.task.variant,
+      phoneIndex: this.task.phoneIndex,
       personal: this.task.personal,
       custom: this.task.custom,
       section: this.task.section,

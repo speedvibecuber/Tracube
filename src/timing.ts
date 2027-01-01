@@ -134,6 +134,7 @@ export function measureGan(moves: Move[]): {
 // attempt, its raw events or its penalties.
 export function timedAttempt(a: Attempt): Attempt {
   if (
+    a.mobile ||
     a.manualStop ||
     a.source !== "gan" ||
     a.flow?.timed === false ||
@@ -150,6 +151,7 @@ export function timedAttempt(a: Attempt): Attempt {
 // timestamps on the moves themselves remain null where they were missing.
 export function replayTimes(a: Attempt) {
   const moves = a.moves;
+  if (a.mobile) return moves.map((m) => m.at);
   const times: number[] = [];
   if (a.clock === "estimated") {
     cubeRange(moves.slice(0, -1), times);

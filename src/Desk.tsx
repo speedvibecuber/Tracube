@@ -1,3 +1,4 @@
+import { usePanelFit } from "./usePanelFit";
 import { PanelData } from "./Panels";
 import { Arrange, Preferences } from "./Arrange";
 
@@ -5,6 +6,7 @@ import { PuzzleView } from "./Session";
 import { localCube, type EventID } from "./events";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
+  SlidersHorizontal,
   Bluetooth,
   Search,
   Plus,
@@ -286,7 +288,13 @@ export function WidgetEditor({
               save(
                 setStyle(
                   { ...layouts, [mode]: layout(mode) },
-                  { left: "start", right: "start", flat: false },
+                  {
+                    left: "start",
+                    right: "start",
+                    flat: false,
+                    clock: 100,
+                    rail: 20,
+                  },
                 ),
               )
             }
@@ -437,7 +445,7 @@ export function WidgetEditor({
                   </select>
                 </div>
               )}
-              {visible && !["cube", "net", "connected"].includes(id) && (
+              {visible && (
                 <Preferences item={item} patch={patch} t={t} label={label} />
               )}
             </div>
@@ -497,6 +505,8 @@ export function Desk({
   compact,
 }: Props) {
   const { drag, handle, commit } = useWidgetDrag(items, update, running);
+  usePanelFit(items, manual.length, compact);
+  const [tuning, tune] = useState<Panel>();
   const target = drag?.target;
   const style = layouts.style?.[layouts.current];
   const hasLive = items.some(
@@ -712,10 +722,16 @@ export function Desk({
         ].includes(w.id)}
         key={w.id}
         data-widget={w.id}
+        data-fixed={!!w.height && !w.minimized && tuning !== w.id}
         data-mini={w.minimized}
         data-moving={drag?.id === w.id}
         style={
-          { "--scale": w.size / 100, "--accent": w.accent } as CSSProperties
+          {
+            "--scale": w.size / 100,
+            "--accent": w.accent,
+            "--panelHeight": w.height ? w.height + "px" : undefined,
+            "--panelWidth": (w.width ?? 100) + "%",
+          } as CSSProperties
         }
       >
         {!compact && !w.pinned && (
@@ -764,8 +780,33 @@ export function Desk({
             <div className="dataTitle">
               <Icon />
               {label}
+              {!w.pinned && (
+                <button
+                  className="inlineTune"
+                  aria-pressed={tuning === w.id}
+                  title={t("Régler", "Configure") + " · " + label}
+                  onClick={() => tune(tuning === w.id ? undefined : w.id)}
+                >
+                  <SlidersHorizontal />
+                </button>
+              )}
             </div>
           )}
+        {!w.minimized && tuning === w.id && !w.pinned && (
+          <Preferences
+            quick
+            item={w}
+            t={t}
+            label={label}
+            patch={(patch) =>
+              update(
+                items.map((item) =>
+                  item.id === w.id ? { ...w, ...patch } : item,
+                ),
+              )
+            }
+          />
+        )}
         {w.id === "cube" ? (
           <div className="cameraSlot" hidden={w.minimized}>
             {body}

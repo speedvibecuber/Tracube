@@ -15,8 +15,6 @@ export function Guide({
   t: Translate;
   retry: () => void;
 }) {
-  if (d.plan?.status === "waiting")
-    return <div className="guideSpace" aria-hidden />;
   if (d.plan?.status === "failed")
     return (
       <button className="border" onClick={retry}>
@@ -26,9 +24,18 @@ export function Guide({
     );
   if (d.plan)
     return (
-      <small className="guideSpace" role="status">
-        {t("Calcul du trajet…", "Finding a route…")}
-      </small>
+      <div className="guideSpace">
+        <div className="alg routePending">
+          {(d.guidePath ?? d.task.scramble).join(" ")}
+        </div>
+        <small role="status" className="correctionText">
+          {d.feedback === "direction"
+            ? t("Sens inversé", "Wrong direction")
+            : d.feedback === "face"
+              ? t("Mauvaise face", "Wrong face")
+              : t("Calcul du trajet…", "Finding a route…")}
+        </small>
+      </div>
     );
   if (d.readyAt !== undefined)
     return (
@@ -56,12 +63,13 @@ export function Guide({
     moves[0][0] === path[done - 1][0];
   const prefix = path.slice(0, done - Number(half));
   const recovery = moves.length > suffix && !half;
-  const full = [...prefix, ...moves];
+  const full = half ? path : [...prefix, ...moves];
   return (
     <div className="guideSpace">
       <div
         className={"alg guided" + (d.feedback ? " correction" : "")}
         data-recovery={recovery}
+        data-half={half}
       >
         <Sequence
           moves={full}

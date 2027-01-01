@@ -121,10 +121,12 @@ test("Real wheel scroll in widgets and inventory, glass and blur, no old wallpap
   const old = (await plot.boundingBox())!.y;
   await p.locator(".reportBody").hover();
   await p.mouse.wheel(0, 550);
-  await expect
-    .poll(() => p.locator(".reportBody").evaluate((el) => el.scrollTop))
-    .toBeGreaterThan(20);
+  await expect(p.locator(".progress .history")).toHaveCount(0);
   expect((await plot.boundingBox())!.y).toBeCloseTo(old, 0);
+  await p.getByRole("button", { name: "Historique", exact: true }).click();
+  await expect(
+    p.locator("main[data-screen=history] .history button").first(),
+  ).toBeVisible();
 });
 test("battle uses two WebRTC peers, same scramble, both results and a new round", async ({
   page: p,

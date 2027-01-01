@@ -1,3 +1,4 @@
+import { twoStep } from "./phoneCases";
 import { apply, faces, inverse, scramble, solved, validMove } from "./cube";
 import { catalog, findCase, firstLayers, oriented, type Task } from "./catalog";
 import { corners, edges, extract } from "./cubies";
@@ -14,8 +15,7 @@ export const groups = [
     "pair",
     "oll",
     "pll",
-    "oll2",
-    "pll2",
+
     "eg",
     "coll",
     "wv",
@@ -25,6 +25,7 @@ export const groups = [
   ["pairOLL", "ollPLL"],
   ["inspection", "cross", "xcross", "xxcross"],
   ["corners", "edges"],
+  ["oll2", "pll2", "ollEdges", "ollCorners", "pllCorners", "pllEdges"],
 ] as const;
 export type Workout = (typeof groups)[number][number];
 export function labels(t: Translate): Record<Workout, string> {
@@ -38,8 +39,12 @@ export function labels(t: Translate): Record<Workout, string> {
     pair: "F2L",
     oll: "OLL",
     pll: "PLL",
-    oll2: t("OLL en 2 temps", "2-look OLL"),
-    pll2: t("PLL en 2 temps", "2-look PLL"),
+    oll2: "2-look OLL",
+    pll2: "2-look PLL",
+    ollEdges: t("OLL · Arêtes", "OLL · Edges"),
+    ollCorners: t("OLL · Coins", "OLL · Corners"),
+    pllCorners: t("PLL · Coins", "PLL · Corners"),
+    pllEdges: t("PLL · Arêtes", "PLL · Edges"),
     eg: "2×2 EG",
     coll: "COLL",
     wv: "Winter Variation",
@@ -62,6 +67,7 @@ export function sections(t: Translate) {
     t("Transitions", "Transitions"),
     t("Planification", "Planning"),
     t("À l’aveugle", "Blindfolded"),
+    t("En deux temps", "Two-look"),
   ];
 }
 const pick = <T>(set: T[]) => set[Math.floor(Math.random() * set.length)];
@@ -323,6 +329,30 @@ export function question(mode: Workout, t: Translate): Question {
       solution,
       mode === "wv" ? oriented : (s) => firstLayers(s) && eo(s) === 4,
     );
+  }
+  const stage = {
+    ollEdges: "edges",
+    ollCorners: "orientation",
+    pllCorners: "corners",
+    pllEdges: "permutation",
+  }[mode as "ollEdges" | "ollCorners" | "pllCorners" | "pllEdges"];
+  if (stage) {
+    const c = pick(twoStep.filter((row) => row.goal === stage));
+    const goal =
+      stage === "edges"
+        ? (s: string) => firstLayers(s) && eo(s) === 4
+        : stage === "orientation"
+          ? oriented
+          : stage === "corners"
+            ? (s: string) => oriented(s) && solvedCorners(s)
+            : done;
+    return {
+      name: c.name,
+      prompt: labels(t)[mode],
+      solution: c.choices[0].turns,
+      initial: apply(c.setup),
+      goal,
+    };
   }
   const selected =
     mode === "pair"

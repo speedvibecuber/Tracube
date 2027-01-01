@@ -18,6 +18,11 @@ export type Widget = {
   lane: Lane;
   visible: boolean;
   size: number;
+  width?: number;
+  height?: number;
+  subCount?: number;
+  ao5?: number;
+  thresholds?: number[];
   pinned: boolean;
   minimized: boolean;
   accent?: string;
@@ -28,7 +33,13 @@ export type Widget = {
 };
 export type Preset = "simple" | "full";
 export type Align = "start" | "center" | "end";
-type Style = { left?: Align; right?: Align; flat?: boolean };
+type Style = {
+  clock?: number;
+  rail?: number;
+  left?: Align;
+  right?: Align;
+  flat?: boolean;
+};
 export type Layouts = Record<Preset, Widget[]> & {
   current: Preset;
   style?: Partial<Record<Preset, Style>>;
@@ -99,6 +110,28 @@ export function layout(mode: Preset, saved?: Widget[]): Widget[] {
       return {
         id,
         lane: !migrate && item && canPlace(id, item.lane) ? item.lane : lane,
+        width:
+          item?.width && Number.isFinite(item.width)
+            ? Math.max(55, Math.min(100, item.width))
+            : undefined,
+        height:
+          item?.height && Number.isFinite(item.height)
+            ? Math.max(84, Math.min(640, item.height))
+            : undefined,
+        subCount:
+          item?.subCount && Number.isInteger(item.subCount) && item.subCount > 0
+            ? item.subCount
+            : undefined,
+        ao5:
+          item?.ao5 && Number.isFinite(item.ao5) && item.ao5 > 0
+            ? item.ao5
+            : undefined,
+        thresholds:
+          Array.isArray(item?.thresholds) &&
+          item.thresholds.length <= 10 &&
+          item.thresholds.every((n) => Number.isFinite(n) && n > 0)
+            ? item.thresholds
+            : undefined,
         size:
           item && Number.isFinite(item.size)
             ? Math.min(125, Math.max(75, item.size))
@@ -153,6 +186,14 @@ export function readLayouts(): Layouts {
   const align = (v?: Align): Align =>
     v === "end" || v === "center" ? v : "start";
   const style = (s?: Style) => ({
+    clock:
+      s?.clock && Number.isFinite(s.clock)
+        ? Math.max(55, Math.min(155, s.clock))
+        : 100,
+    rail:
+      s?.rail && Number.isFinite(s.rail)
+        ? Math.max(16, Math.min(26, s.rail))
+        : 20,
     left: align(s?.left),
     right: align(s?.right),
     flat: s?.flat === true,

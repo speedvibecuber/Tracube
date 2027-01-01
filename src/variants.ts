@@ -117,23 +117,24 @@ export function personalVariant(personal: Personal): Task | undefined {
 }
 
 export function variantKey(
-  item: Pick<Task, "variant" | "personal" | "custom">,
+  item: Pick<Task, "phoneIndex" | "variant" | "personal" | "custom">,
 ) {
+  if (item.variant === "mobile") return "mobile-" + item.phoneIndex;
   if (item.custom) return JSON.stringify(item.custom.moves);
   return item.personal
     ? JSON.stringify([item.personal.name, item.personal.moves])
     : (item.variant ?? "direct");
 }
 export function variantLabel(
-  item: Pick<Task, "variant" | "personal">,
+  item: Pick<Task, "phoneIndex" | "variant" | "personal">,
   t: (fr: string, en: string) => string,
 ) {
-  return (
-    item.personal?.name ??
-    (item.variant === "two-look"
-      ? t("Deux temps", "Two-look")
-      : t("Direct", "One-look"))
-  );
+  return item.variant === "mobile"
+    ? t("Algo ", "Alg ") + ((item.phoneIndex ?? 0) + 1)
+    : (item.personal?.name ??
+        (item.variant === "two-look"
+          ? t("Deux temps", "Two-look")
+          : t("Direct", "One-look")));
 }
 
 // Early smart-cube recordings predate case IDs and were exclusively PLL T.
