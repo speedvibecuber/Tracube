@@ -954,10 +954,7 @@ html[data-motion="true"] .app .desk .widget[data-widget="scramble"] {
   margin-inline: 0;
 }
 .app .desk aside .widget .timeList {
-  scroll-snap-type: y proximity;
-}
-.app .desk .widget .timeList button {
-  scroll-snap-align: start;
+  overflow-anchor: none;
 }
 .app .desk .widget .tune button {
   transition:

@@ -5,7 +5,9 @@ import { Arrange, Preferences } from "./Arrange";
 import { PuzzleView } from "./Session";
 import { localCube, type EventID } from "./events";
 import {
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -548,6 +550,12 @@ export function Desk({
     tuning,
   );
   usePanelFit(items, manual.length, compact, tuning);
+  const recentList = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Follow new solves, never reset the scroll position for a timer tick
+    // or when the user adjusts the current layout.
+    if (recentList.current) recentList.current.scrollTop = 0;
+  }, [manual[0]?.id]);
   function toggleTune(el: HTMLElement, id: Panel) {
     remember(el);
     tune(tuning === id ? undefined : id);
@@ -663,7 +671,7 @@ export function Desk({
               <span>Ao5</span>
               <span>Ao12</span>
             </div>
-            <div className="timeList">
+            <div ref={recentList} className="timeList">
               {manual
                 .slice(0, item.limit === 0 ? undefined : (item.limit ?? 50))
                 .map((a, i) => {

@@ -221,3 +221,41 @@ test("every widget fits a narrow rail even at the largest text size", async ({
     );
   expect(clipped).toEqual([]);
 });
+
+test("a new time is visible above a long list without losing a row", async ({
+  page,
+}) => {
+  await page.goto("./#settings");
+  const backup = {
+    version: 1,
+    sessions: ["Principale"],
+    solves: Array.from({ length: 36 }, (_, i) => ({
+      session: 0,
+      event: 0,
+      timeMs: 11000 + i * 20,
+      date: Date.now() - (i + 1) * 80000,
+      penalty: "none",
+      scramble: "R U F",
+    })),
+  };
+  await page
+    .getByLabel("JSON", { exact: true })
+    .setInputFiles({
+      name: "old.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+  await expect(page.getByRole("status")).toContainText("importés");
+  await page.getByRole("link", { name: "Chrono", exact: true }).click();
+  const list = page.locator(".timeList");
+  const rows = list.locator("button");
+  await expect(rows).toHaveCount(36);
+  await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.getByTitle("Saisie manuelle").click();
+  await page.locator("input[name=seconds]").fill("12.43");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(rows.first()).toContainText("12.43");
+  await expect(rows.first()).toBeInViewport({ ratio: 0.99 });
+  expect(await list.evaluate((el) => el.scrollTop)).toBe(0);
+});
