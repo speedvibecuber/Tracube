@@ -310,6 +310,8 @@
 /* The same glass material across every workspace, including custom media. */
 .app[data-glass="true"] {
   --glassFill: color-mix(in srgb, var(--base) var(--cardAlpha), transparent);
+  --glassEdge: color-mix(in srgb,var(--ink) 12%,transparent);
+  --frost:blur(var(--cardBlur)) saturate(115%);
   --pane:
     linear-gradient(138deg, rgb(255 255 255/0.048), transparent 50%),
     var(--glassFill);
@@ -318,7 +320,14 @@
 .app[data-glass="true"]
   :is(
     .preferencesPage .preferences,
-    .lessons section,
+    .academySplit[data-lab] .lessons > section,
+    .academy .trainingStart,
+    .toast,
+    .accountPanel,
+    .statCard,
+    .desk .widget[data-widget=scramble]:is([data-lane=left],[data-lane=right]),
+    .widget[data-mini=true][data-flat=false] .fold,
+    .archive,
     .practiceTop + .practiceBody,
     .catalog .caseDetail,
     .solveProfile,
@@ -345,8 +354,8 @@
 .app[data-glass="true"] .screen[data-screen="history"] .historyTools,
 .app[data-glass="true"] > header {
   background: var(--pane);
-  backdrop-filter: blur(var(--cardBlur)) saturate(115%);
-  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  backdrop-filter: var(--frost);
+  border: 1px solid var(--glassEdge);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255/0.035),
     0 6px 18px #0000000a;
@@ -788,13 +797,6 @@
     calc(75vw / var(--places, 4))
   );
 }
-.app.running .desk .run .digits span {
-  font-size: min(
-    calc(21svh * var(--dial)),
-    calc(16vw * var(--dial)),
-    calc(139vw / var(--places, 4))
-  );
-}
 @media (min-width: 961px) {
   .app[data-page="timer"] header .tools button.showPanels {
     display: none;
@@ -805,7 +807,7 @@
   .app .desk .clockWidget .digits span {
     max-width: 100%;
   }
-  .app:not(.running):not([data-inspection="true"]):not([data-focus="true"])
+  .app:not([data-inspection="true"]):not([data-focus="true"])
     .home.desk {
     --digit-fit: calc(1.48 * (97vw - 2 * var(--rail) - 2 * var(--pad)));
   }

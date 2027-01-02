@@ -12,6 +12,12 @@ Une saisie manuelle apporte un temps. Une résolution avec mouvements conserve s
 
 Les modifications de pénalité et les suppressions se propagent. En cas de conflit, la modification la plus récente l’emporte. Garder les horloges à l’heure. Les suppressions conservent un identifiant et une date pour éviter qu’un ancien appareil renvoie la résolution. Un export JSON régulier permet de revenir à une sauvegarde indépendante.
 
+## Connexion sous Windows à partir de la version 1.66
+
+Fermer Tracube, remplacer l’exécutable et le rouvrir. Conserver le dossier de profil pour retrouver les données locales. La version installée relaie les appels de compte et de synchronisation par le serveur intégré sur `127.0.0.1:31653`. Cette adresse reste locale. Le programme transmet les requêtes en HTTPS au service configuré à la compilation. Il limite les routes et les méthodes autorisées, vérifie l’origine et ignore les cookies et les redirections. Le site et l’application Android continuent de joindre le service directement.
+
+Une panne de réseau et un mot de passe incorrect donnent des messages différents. Si le serveur reste injoignable, vérifier que le réseau autorise la sortie HTTPS de Tracube vers le service de comptes. Éviter de supprimer le profil ou de vider les données du navigateur, ce qui ferait perdre les temps locaux non synchronisés.
+
 ## Choisir les statistiques
 
 Ouvrir **Profil → Personnaliser** ou **Réglages → Données → Ma carte** sur Android. Choisir de un à quatre indicateurs. Toucher un indicateur sélectionné le retire. Quand les quatre places sont occupées, un nouvel indicateur remplace le dernier. **Ao libre** accepte 5 à 1 000 temps.

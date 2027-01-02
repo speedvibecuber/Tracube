@@ -4,9 +4,16 @@ import { Arrange, Preferences } from "./Arrange";
 
 import { PuzzleView } from "./Session";
 import { localCube, type EventID } from "./events";
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   SlidersHorizontal,
+  Shuffle,
   Bluetooth,
   Search,
   Plus,
@@ -55,6 +62,7 @@ import type { Attempt } from "./training";
 
 function names(t: Translate) {
   return {
+    scramble: t("Mélange", "Scramble"),
     goals: t("Objectifs", "Goals"),
     distribution: t("Distribution", "Distribution"),
     summary: t("Bilan de série", "Summary"),
@@ -79,6 +87,7 @@ function toggleLabel(w: Widget, t: Translate, label: string) {
 }
 const windows = [1, 5, 12, 50, 100];
 const icons = {
+  scramble: Shuffle,
   cube: Box,
   means: Gauge,
   recent: History,
@@ -119,6 +128,13 @@ type PreviewProps = Pick<Props, "event" | "mix" | "step" | "state" | "t">;
 function WidgetSample({ id, source }: { id: Panel; source: PreviewProps }) {
   const { t, event, mix, step, state } = source;
   switch (id) {
+    case "scramble":
+      return (
+        <span className="sampleMix">
+          R U2 L’ F<br />
+          D2 R’ B U
+        </span>
+      );
     case "connected":
       return (
         <span className="pairSample">
@@ -236,13 +252,17 @@ export function WidgetEditor({
   const items = layouts[mode];
   const labels = names(t);
   const descriptions = {
+    scramble: t(
+      "Séquence et commandes du mélange",
+      "Move sequence and scramble controls",
+    ),
     goals: t("Volume et temps cible du jour", "Daily count and time targets"),
     distribution: t("Répartition par durée", "Time histogram"),
     summary: t("Médiane, dispersion et DNF", "Median, spread and DNFs"),
     ladder: t("Part des temps sous chaque seuil", "Solve rates by threshold"),
     last: t("Un bâton par résolution", "One bar per solve"),
     cube: t("Mélange interactif", "Interactive scramble"),
-    means: t("Ao5, Ao12 et meilleur temps", "Ao5, Ao12 and personal best"),
+    means: t("Ao5, Ao12, moyenne et PB", "Ao5, Ao12 and personal best"),
     recent: t("Historique de la session", "Session history"),
     net: t("Les six faces à plat", "All six faces unfolded"),
     trend: t("Courbe dès deux temps", "Graph after two solves"),
@@ -477,9 +497,20 @@ type Props = {
   t: Translate;
   running: boolean;
   means: ReactNode;
+  scramble: ReactNode;
+  actions: ReactNode;
+  requireMix: boolean;
+  stacked: boolean;
+  isolate: boolean;
   children?: ReactNode;
   compact?: boolean;
 };
+
+const smallScreen = window.matchMedia("(max-width: 960px)");
+function subscribeWidth(notify: () => void) {
+  smallScreen.addEventListener("change", notify);
+  return () => smallScreen.removeEventListener("change", notify);
+}
 
 export function Desk({
   layouts,
@@ -501,22 +532,68 @@ export function Desk({
   t,
   running,
   means,
+  scramble,
+  actions,
+  requireMix,
+  stacked,
+  isolate,
   children,
   compact,
 }: Props) {
-  const { drag, handle, commit } = useWidgetDrag(items, update, running);
-  usePanelFit(items, manual.length, compact);
   const [tuning, tune] = useState<Panel>();
+  const { drag, handle, commit, remember } = useWidgetDrag(
+    items,
+    update,
+    running,
+    tuning,
+  );
+  usePanelFit(items, manual.length, compact, tuning);
+  function toggleTune(el: HTMLElement, id: Panel) {
+    remember(el);
+    tune(tuning === id ? undefined : id);
+  }
   const target = drag?.target;
   const style = layouts.style?.[layouts.current];
   const hasLive = items.some(
     (w) => w.id === "connected" && w.lane === "center" && w.visible,
   );
-  const visible = items.filter(
-    (w) =>
-      w.visible &&
-      !(tracking && hasLive && w.lane === "center" && preview(w.id)),
+  const narrow = useSyncExternalStore(
+    subscribeWidth,
+    () => smallScreen.matches,
   );
+  // Transient views never rewrite the saved layout. A hidden column must
+  // not take the scramble, calibration or the way out of focus with it.
+  const visible = items.flatMap((w): Widget[] => {
+    if (isolate) {
+      if ((tracking && w.id === "connected") || w.id === "scramble")
+        return [
+          {
+            ...w,
+            visible: true,
+            minimized: false,
+            pinned: true,
+            lane: "center",
+          },
+        ];
+      return [];
+    }
+    const inRail = w.lane === "left" || w.lane === "right";
+    if (
+      w.id === "scramble" &&
+      ((narrow && inRail && w.visible) ||
+        (requireMix && (!w.visible || w.minimized || stacked)))
+    ) {
+      return [
+        { ...w, visible: true, minimized: false, pinned: true, lane: "center" },
+      ];
+    }
+    if (
+      !w.visible ||
+      (tracking && hasLive && w.lane === "center" && preview(w.id))
+    )
+      return [];
+    return [w];
+  });
   const primary =
     visible.find((w) => preview(w.id) && !w.minimized && w.lane === "center") ??
     visible.find((w) => preview(w.id) && !w.minimized);
@@ -535,6 +612,8 @@ export function Desk({
   function content(item: Widget) {
     const { id } = item;
     switch (id) {
+      case "scramble":
+        return scramble;
       case "connected":
         return connected;
       case "net":
@@ -724,13 +803,16 @@ export function Desk({
         data-widget={w.id}
         data-fixed={!!w.height && !w.minimized && tuning !== w.id}
         data-mini={w.minimized}
+        data-tuning={tuning === w.id && !w.minimized}
+        data-lane={w.lane}
+        inert={w.id === "scramble" && running}
         data-moving={drag?.id === w.id}
         style={
           {
             "--scale": w.size / 100,
             "--accent": w.accent,
             "--panelHeight": w.height ? w.height + "px" : undefined,
-            "--panelWidth": (w.width ?? 100) + "%",
+            "--panelWidth": (tuning === w.id ? 100 : (w.width ?? 100)) + "%",
           } as CSSProperties
         }
       >
@@ -785,13 +867,24 @@ export function Desk({
                   className="inlineTune"
                   aria-pressed={tuning === w.id}
                   title={t("Régler", "Configure") + " · " + label}
-                  onClick={() => tune(tuning === w.id ? undefined : w.id)}
+                  onClick={(e) => toggleTune(e.currentTarget, w.id)}
                 >
                   <SlidersHorizontal />
                 </button>
               )}
             </div>
           )}
+        {!w.minimized && w.id === "scramble" && !w.pinned && (
+          <button
+            type="button"
+            className="mixTune"
+            aria-expanded={tuning === w.id}
+            title={t("Régler", "Configure") + " · " + label}
+            onClick={(e) => toggleTune(e.currentTarget, w.id)}
+          >
+            <SlidersHorizontal />
+          </button>
+        )}
         {!w.minimized && tuning === w.id && !w.pinned && (
           <Preferences
             quick
@@ -838,37 +931,68 @@ export function Desk({
       </div>
     );
   const center = panels("center");
+  const mixPanel = center.filter((w) => w.id === "scramble").map(widget);
+  const top = (
+    <div className="topSlot" inert={running} {...laneEvents("top")}>
+      {panels("top").map(widget)}
+      {drag && canPlace(drag.id, "top", items) && !panels("top").length && (
+        <small>{t("Au-dessus du chrono", "Above timer")}</small>
+      )}
+    </div>
+  );
+  const above = (
+    <div className="above" inert={running}>
+      {center.filter((w) => preview(w.id) || w.id === "connected").map(widget)}
+    </div>
+  );
+  const below = (
+    <div className="below" inert={running}>
+      {center.filter((w) => w.id === "means").map(widget)}
+    </div>
+  );
+  const bottom = (
+    <div className="bottomSlot" inert={running} {...laneEvents("bottom")}>
+      {panels("bottom").map(widget)}
+      {drag &&
+        canPlace(drag.id, "bottom", items) &&
+        !panels("bottom").length && (
+          <small>{t("Sous le chrono", "Below timer")}</small>
+        )}
+    </div>
+  );
   return (
     <>
+      {stacked && mixPanel}
       <aside data-align={style?.left} inert={running} {...laneEvents("left")}>
         {panels("left").map(widget)}
       </aside>
       <div className="deskCore">
-        <div className="topSlot" inert={running} {...laneEvents("top")}>
-          {panels("top").map(widget)}
-          {drag && canPlace(drag.id, "top", items) && !panels("top").length && (
-            <small>{t("Au-dessus du chrono", "Above timer")}</small>
-          )}
-        </div>
-        <div className="midSlot" {...laneEvents("center")}>
-          <div className="above" inert={running}>
-            {center
-              .filter((w) => preview(w.id) || w.id === "connected")
-              .map(widget)}
+        {stacked ? (
+          <>
+            {top}
+            <div className="midSlot" {...laneEvents("center")}>
+              {above}
+              {children}
+              {actions}
+              {below}
+            </div>
+            {bottom}
+          </>
+        ) : (
+          <div className="midSlot balanced" {...laneEvents("center")}>
+            <div className="deskNorth">
+              {mixPanel}
+              {top}
+              {above}
+            </div>
+            {children}
+            <div className="deskSouth">
+              {actions}
+              {below}
+              {bottom}
+            </div>
           </div>
-          {children}
-          <div className="below" inert={running}>
-            {center.filter((w) => w.id === "means").map(widget)}
-          </div>
-        </div>
-        <div className="bottomSlot" inert={running} {...laneEvents("bottom")}>
-          {panels("bottom").map(widget)}
-          {drag &&
-            canPlace(drag.id, "bottom", items) &&
-            !panels("bottom").length && (
-              <small>{t("Sous le chrono", "Below timer")}</small>
-            )}
-        </div>
+        )}
       </div>
       <aside data-align={style?.right} inert={running} {...laneEvents("right")}>
         {panels("right").map(widget)}
@@ -891,11 +1015,13 @@ export function Desk({
               : target.lane === "bottom"
                 ? t("Sous le chrono", "Below timer")
                 : target.lane === "center"
-                  ? drag.id === "means"
-                    ? t("Moyennes", "Averages")
-                    : center.some((w) => preview(w.id) && w.id !== drag.id)
-                      ? t("Échanger les aperçus", "Swap previews")
-                      : t("Au-dessus du chrono", "Above timer")
+                  ? drag.id === "scramble"
+                    ? labels.scramble
+                    : drag.id === "means"
+                      ? t("Moyennes", "Averages")
+                      : center.some((w) => preview(w.id) && w.id !== drag.id)
+                        ? t("Échanger les aperçus", "Swap previews")
+                        : t("Au-dessus du chrono", "Above timer")
                   : (target.lane === "left"
                       ? t("Gauche", "Left")
                       : t("Droite", "Right")) +

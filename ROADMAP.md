@@ -2,6 +2,17 @@
 
 Le suivi distingue les fonctions vérifiées dans Chromium, les essais nécessitant un cube et la publication du site.
 
+## Chrono et finitions Web et Windows 1.66
+
+- [x] Proposer les animations dès la première ouverture. Conserver le réglage de mouvement enregistré.
+- [x] Stabiliser les chiffres au retour des pénalités, animer le PB sans texte visible et limiter les mises à jour du chrono aux chiffres modifiés.
+- [x] Ajouter Mélange au plan et aux fiches. Préserver les anciennes dispositions, le guidage du cube et le retour au centre sur écran étroit.
+- [x] Adapter la hauteur des statistiques et de la liste des temps, les courbes larges et les commandes de personnalisation.
+- [x] Partager le rendu Liquid Glass entre les réglages, les exercices, les widgets et l’annulation de suppression. Éviter le retard du flou à l’ouverture.
+- [x] Relayer les opérations de compte du client Windows. Tester le chemin de connexion et la synchronisation avec le serveur embarqué et Chromium.
+- [x] Consigner les observations de la [revue simulée](REVUE-INTERFACE.md) et ajouter les tests de géométrie et d’interaction.
+- [ ] Confirmer le rendu sur un PC Windows natif et la cadence avec un GAN i4 physique.
+
 ## Profils et comptes 1.65
 
 - [x] Proposer une carte privée synchronisée, configurable sur Web et Android. Exporter le PNG depuis le Web et Windows.

@@ -1,5 +1,12 @@
-import { useState } from "react";
-import { Plus, Minus, Pin, ArrowRight, LayoutGrid } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import {
+  Plus,
+  Minus,
+  Pin,
+  ArrowRight,
+  LayoutGrid,
+  RotateCcw,
+} from "lucide-react";
 import {
   setStyle,
   move,
@@ -55,9 +62,17 @@ export function Arrange({ layouts, save, labels, lanes, t }: Props) {
           className="zoneStack"
           style={{ justifyContent: side ? style[lane] : undefined }}
         >
+          {lane === "center" && (
+            <div className="mapTime">
+              <span style={{ fontSize: (style.clock ?? 100) + "%" }}>
+                12<i>.</i>84
+              </span>
+            </div>
+          )}
           {members.map((w) => (
             <button
               key={w.id}
+              data-member={w.id}
               disabled={w.pinned}
               aria-pressed={active === w}
               title={labels[w.id]}
@@ -162,19 +177,11 @@ export function Arrange({ layouts, save, labels, lanes, t }: Props) {
       </div>
       <div
         className="mapDesk"
-        style={{
-          gridTemplateColumns:
-            (style.rail ?? 20) + "% minmax(0,1fr) " + (style.rail ?? 20) + "%",
-        }}
+        style={{ "--rail-share": (style.rail ?? 20) + "%" } as CSSProperties}
       >
         {zone("left")}
         <div className="mapCenter">
           {zone("top")}
-          <div className="mapTime">
-            <span style={{ fontSize: (style.clock ?? 100) + "%" }}>
-              12<i>.</i>84
-            </span>
-          </div>
           {zone("center")}
           {zone("bottom")}
         </div>
@@ -277,6 +284,21 @@ export function Preferences({
             ))}
           </select>
         </label>
+        {quick && id === "scramble" && (
+          <label>
+            {t("Taille du texte", "Text size")}
+            <select
+              value={item.size}
+              onChange={(e) => patch({ size: Number(e.target.value) })}
+            >
+              {Array.from({ length: 11 }, (_, i) => 75 + i * 5).map((n) => (
+                <option key={n} value={n}>
+                  {n}%
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {id !== "means" && (
           <label>
             {t("Hauteur", "Height")}
@@ -306,7 +328,7 @@ export function Preferences({
               aria-pressed={accent === value}
               onClick={() => patch({ accent: value })}
             >
-              {!value && "↺"}
+              {!value && <RotateCcw aria-hidden size={14} />}
             </button>
           ))}
         </div>
@@ -445,7 +467,7 @@ export function Preferences({
                   })
                 }
               >
-                {[key, key, t("Meilleur", "Best"), t("Moyenne", "Mean")][i]}
+                {[key, key, "PB", t("Moyenne", "Mean")][i]}
               </button>
             ))}
           </div>

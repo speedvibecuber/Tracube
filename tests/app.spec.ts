@@ -275,8 +275,11 @@ test("solid background and real session trend", async ({ page: p }) => {
     await p.locator("input[name=seconds]").fill(seconds);
     await click(p, "Enregistrer");
   }
-  await expect(p.locator(".record")).toHaveText("Nouveau record");
-  await expect(p.locator(".record .pulse")).toBeVisible();
+  await expect(p.getByRole("status", { name: "Record personnel" })).toHaveText(
+    "",
+  );
+  await expect(p.locator(".record .pbStroke")).toBeVisible();
+  await expect(p.locator(".means .bestLabel")).toHaveText("PB");
   await expect(p.locator(".means b")).toHaveText(["—", "—", "21.16", "20.50"]);
   await expect(p.locator(".seriesPlot svg")).toBeVisible();
   await p.locator(".trace").click();
@@ -1584,6 +1587,9 @@ test("appearance changes persist offline and keep local media separate from solv
     /mascotte.svg/,
   );
   await click(p, "Réglages");
+  await p
+    .getByRole("combobox", { name: "Animations", exact: true })
+    .selectOption("system");
   await p.getByLabel("Police du site").selectOption("space");
   await p.getByLabel("Police du chrono").selectOption("inter");
   await p.getByLabel("Couleur personnalisée").fill("#f2ad7c");
@@ -1832,8 +1838,16 @@ test("live widget follows GAN orientation and solves directly on the timer", asy
   const back = inverse(mix);
   await send([back[0]]);
   await expect(p.getByTestId("timer")).not.toHaveText("0.00");
+  const dial = p.getByTestId("timer");
+  const dialMidpoint = () =>
+    dial.evaluate((node) => {
+      const { y, height } = node.getBoundingClientRect();
+      return y + height / 2;
+    });
+  const runningPosition = await dialMidpoint();
   await send(back.slice(1));
   await expect(p.locator(".resultActions")).toBeVisible();
+  expect(await dialMidpoint()).toBeCloseTo(runningPosition, 1);
   await expect(p.getByTestId("timer")).toHaveText(
     ((back.length - 1) / 10).toFixed(2),
   );

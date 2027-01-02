@@ -21,7 +21,10 @@ describe("timer widgets", () => {
     const full = layout("full");
     full[0].pinned = true;
     expect(move(full, "cube", "left")).toBe(full);
-    expect(simple.filter((w) => w.visible).map((w) => w.id)).toEqual(["means"]);
+    expect(simple.filter((w) => w.visible).map((w) => w.id)).toEqual([
+      "means",
+      "scramble",
+    ]);
     expect(layout("full")[0].pinned).toBe(false);
   });
   it("restores saved order and safely completes an older layout", () => {
@@ -32,7 +35,7 @@ describe("timer widgets", () => {
       { id: "old" },
     ] as unknown as Widget[];
     const items = layout("full", saved);
-    expect(items).toHaveLength(13);
+    expect(items).toHaveLength(14);
     expect(items[0]).toMatchObject({ id: "stats", lane: "right", size: 125 });
     expect(items[1]).toMatchObject({
       id: "recent",

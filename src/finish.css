@@ -373,8 +373,8 @@
 }
 [data-motion="true"]
   .app
-  :is(main:not(.desk), .toast, .widget[data-mini="false"] > .netPreview) {
-  animation: arrive 0.31s var(--ease);
+  :is(.toast, .widget[data-mini="false"] > .netPreview .cubeNet) {
+  animation: revealInk 0.24s var(--ease);
 }
 @keyframes arrive {
   from {
@@ -393,19 +393,6 @@
 }
 [data-motion="true"] .cubeNet [data-sticker] {
   transition: fill 0.16s var(--ease);
-}
-[data-motion="true"] .app .desk .run .digits span {
-  animation: focus-clock 0.32s var(--ease);
-}
-@keyframes focus-clock {
-  from {
-    opacity: 0.68;
-    scale: 0.91;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
 }
 .cameraSlot:not([hidden]) {
   display: contents;

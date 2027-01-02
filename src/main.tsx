@@ -170,6 +170,7 @@ import "./night.css";
 import "./desktop.css";
 import "./polish.css";
 import "./finish65.css";
+import "./dashboard.css";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(listener: () => void) {
@@ -186,7 +187,7 @@ const defaults = {
   sounds: true,
   records: true,
   alerts: true,
-  cardOpacity: 86,
+  cardOpacity: 68,
   cardBlur: 16,
   inspection: true,
   sessionId: "",
@@ -309,7 +310,7 @@ function App() {
         ? "off"
         : saved.motion === true || saved.motion === "on"
           ? "on"
-          : saved.motion === "system" || reducedMotion.matches
+          : saved.motion === "system"
             ? "system"
             : defaults.motion;
     const sky = saved.sky === "personal" ? "personal" : "plain";
@@ -1121,7 +1122,7 @@ function App() {
       if (!d && a.source !== "sim") open("connect");
     } else go(1);
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.motion = String(motion);
@@ -1460,7 +1461,7 @@ function App() {
         {showBest && !hidden.includes("Best") && (
           <div>
             <Trophy />
-            <span className="bestLabel">{t("Meilleur", "Best")}</span>
+            <span className="bestLabel">PB</span>
             <b data-empty={!isFinite(best)}>
               {isFinite(best) ? format(best) : "—"}
             </b>
@@ -1650,16 +1651,13 @@ function App() {
       notify(t("Plein écran indisponible", "Fullscreen unavailable"));
     }
   }
+  const fullscreenText = fullscreen
+    ? t("Quitter le plein écran", "Exit fullscreen")
+    : t("Plein écran", "Fullscreen");
   const fullscreenButton = document.fullscreenEnabled && (
-    <button
-      title={
-        fullscreen
-          ? t("Quitter le plein écran", "Exit fullscreen")
-          : t("Plein écran", "Fullscreen")
-      }
-      onClick={toggleFullscreen}
-    >
+    <button title={fullscreenText} onClick={toggleFullscreen}>
       {fullscreen ? <Minimize /> : <Maximize />}
+      {fullscreenText}
     </button>
   );
   const recenter = (
@@ -1737,6 +1735,209 @@ function App() {
     </div>
   );
   const deskProps = {
+    scramble: (
+      <div className="scramble" inert={running}>
+        {timerCase && !smart?.calibration && (
+          <div className="caseContext">
+            {groupIndicator}
+            <span>
+              <i />
+              {t("Jaune en haut", "Yellow up")}
+            </span>
+            <span>
+              <i />
+              {t("Vert devant", "Green front")}
+            </span>
+            <button
+              title={t("Temps de ce cas", "Case history")}
+              onClick={() => open("history")}
+            >
+              {rows.length} {t("temps", "solves")}
+              <ChevronRight />
+            </button>
+          </div>
+        )}
+        <div
+          className={smart?.calibration ? "timerCalibration" : "sequence"}
+          data-long={mix.length > 38 || event === "sq1"}
+          data-event={event}
+        >
+          {smart ? (
+            smart.calibration ? (
+              <CalibrationGuide
+                yellow={yellow}
+                calibration={smart.calibration}
+                skip={device.skipCalibration}
+                t={t}
+              />
+            ) : smart.result ? null : smart.readyAt !== undefined ? (
+              <div className="smartStatus">
+                {solving
+                  ? smart.moves.length + " HTM"
+                  : t("Prêt · Tournez une face", "Ready · Turn a face")}
+              </div>
+            ) : (
+              <Guide drill={smart} rules={rules} retry={device.retry} t={t} />
+            )
+          ) : mix.length ? (
+            <span className="moveTrack">
+              <Sequence
+                moves={mix}
+                rules={rules}
+                render={
+                  showCube
+                    ? (m, i) => (
+                        <button
+                          title={t("Voir le coup ", "View move ") + (i + 1)}
+                          aria-pressed={i + 1 === step}
+                          data-future={step !== undefined && i + 1 > step}
+                          onClick={() =>
+                            seekMix(
+                              step === i + 1 || i + 1 === mix.length
+                                ? undefined
+                                : i + 1,
+                            )
+                          }
+                        >
+                          {m}
+                        </button>
+                      )
+                    : undefined
+                }
+              />
+            </span>
+          ) : session.error ? (
+            <button onClick={session.generate}>
+              {t("Réessayer le mélange", "Retry scramble")}
+            </button>
+          ) : (
+            <small role="status">
+              {t("Préparation du mélange…", "Generating scramble…")}
+            </small>
+          )}
+        </div>
+        <div className="mixActions">
+          {smart ? (
+            <>
+              {smart.source === "sim" ? (
+                <button disabled={solving} onClick={device.close}>
+                  <X />
+                  {t("Quitter", "Exit")}
+                </button>
+              ) : (
+                <button
+                  disabled={solving}
+                  onClick={() =>
+                    saveLayouts({
+                      ...layouts,
+                      [layouts.current]: items.map((w) =>
+                        w.id === "connected" ? { ...w, visible: false } : w,
+                      ),
+                    })
+                  }
+                >
+                  <Keyboard />
+                  {t("Clavier", "Keyboard")}
+                </button>
+              )}
+              {!smart.result &&
+                !smart.calibration &&
+                (smart.preparation.length > 0 || solving || smart.plan) && (
+                  <button title={t("Recommencer", "Restart")} onClick={repeat}>
+                    <RotateCcw />
+                  </button>
+                )}
+            </>
+          ) : (
+            <button
+              disabled={!mix.length || inLobby}
+              className="addTime"
+              title={titles.entry}
+              onClick={() => open("entry")}
+            >
+              <Plus />
+              <span>{titles.entry}</span>
+            </button>
+          )}
+
+          {!focus && (
+            <FocusSwitch t={t} on={focus} toggle={() => setFocus(true)} />
+          )}
+          {event === "333mbf" && session.batch.length > 0 && (
+            <select
+              aria-label={t("Cube à mélanger", "Cube to scramble")}
+              value={session.index}
+              onChange={(e) => session.focus(Number(e.target.value))}
+            >
+              {session.batch.map((_, i) => (
+                <option key={i} value={i}>
+                  {i + 1} / {session.batch.length}
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            disabled={!mix.length}
+            title={t("Copier", "Copy")}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(mix.join(" "));
+                copy(true);
+                setTimeout(() => copy(false), 1600);
+              } catch {
+                notify(t("Copie impossible", "Could not copy"));
+              }
+            }}
+          >
+            {copied ? <Check /> : <Copy />}
+          </button>
+          {!inLobby && !(timerCase && smart?.result) && (
+            <button
+              title={
+                timerCase
+                  ? t("Cas suivant", "Next case")
+                  : t("Nouveau mélange", "New scramble")
+              }
+              disabled={solving}
+              onClick={smart || timerCase ? nextCase : session.generate}
+            >
+              {timerCase ? <ChevronRight /> : <Shuffle />}
+            </button>
+          )}
+        </div>
+      </div>
+    ),
+    actions: last &&
+      !active &&
+      !solving &&
+      (!smart || (!smart.calibration && !smart.preparation.length)) && (
+        <div className="afterSolve">
+          <ResultActions
+            last={last}
+            edit={(a) => {
+              show(a);
+              battle.submit(a);
+            }}
+            remove={(a) => {
+              show(undefined);
+              undo(a);
+              battle.submit({ ...a, penalty: "DNF" });
+            }}
+            t={t}
+          />
+          <button onClick={() => detail(last)}>
+            {last.status === "strict"
+              ? statuses.strict
+              : last.manualStop
+                ? t("Arrêt manuel", "Manual stop")
+                : titles.detail}
+            <ChevronRight />
+          </button>
+        </div>
+      ),
+    stacked: smart?.source === "sim" || !!smart?.calibration,
+    requireMix: !!(timerCase || smart || match),
+
     layouts,
     connected:
       liveView ||
@@ -1753,18 +1954,9 @@ function App() {
           </button>
         ))),
     tracking: !!smart,
-    items: isolate
-      ? smart
-        ? items
-            .filter((w) => w.id === "connected")
-            .map((w) => ({
-              ...w,
-              visible: true,
-              lane: "center" as const,
-              minimized: false,
-            }))
-        : []
-      : items,
+    items,
+    isolate,
+
     update: (next: Widget[]) =>
       saveLayouts({ ...layouts, [layouts.current]: next }),
     event,
@@ -1907,11 +2099,10 @@ function App() {
     const node = Array.from(
       document.querySelectorAll<HTMLElement>(".app main"),
     ).find((el) => el.getClientRects().length && el.offsetWidth);
+    // Opacity on a page creates a backdrop root. Its glass would only
+    // see the wallpaper once the transition ends. Move the page as a unit.
     node?.animate(
-      [
-        { opacity: 0.35, translate: direction * -18 + "px 0" },
-        { opacity: 1, translate: "0 0" },
-      ],
+      [{ translate: direction * -16 + "px 0" }, { translate: "0 0" }],
       { duration: 245, easing: "cubic-bezier(.2,.7,.25,1)" },
     );
   }, [routeIndex, motion]);
@@ -1976,16 +2167,16 @@ function App() {
         />
       )}
       {record &&
+        page !== 0 &&
         !active &&
         !solving &&
         !modal &&
-        (page === 0 && !smart
-          ? last?.id === record
-          : trained && d?.result?.id === record) && (
+        trained &&
+        d?.result?.id === record && (
           <RecordBurst
             key={record}
             animate={motion}
-            label={t("Nouveau record", "Personal best")}
+            label={t("Record personnel", "Personal best")}
           />
         )}
       <header inert={topHidden}>
@@ -2208,190 +2399,6 @@ function App() {
                 <FocusSwitch t={t} on toggle={() => setFocus(false)} />
               </div>
             )}
-            <div className="scramble" inert={running}>
-              {timerCase && !smart?.calibration && (
-                <div className="caseContext">
-                  {groupIndicator}
-                  <span>
-                    <i />
-                    {t("Jaune en haut", "Yellow up")}
-                  </span>
-                  <span>
-                    <i />
-                    {t("Vert devant", "Green front")}
-                  </span>
-                  <button
-                    title={t("Temps de ce cas", "Case history")}
-                    onClick={() => open("history")}
-                  >
-                    {rows.length} {t("temps", "solves")}
-                    <ChevronRight />
-                  </button>
-                </div>
-              )}
-              <div
-                className={smart?.calibration ? "timerCalibration" : "sequence"}
-                data-long={mix.length > 38 || event === "sq1"}
-                data-event={event}
-              >
-                {smart ? (
-                  smart.calibration ? (
-                    <CalibrationGuide
-                      yellow={yellow}
-                      calibration={smart.calibration}
-                      skip={device.skipCalibration}
-                      t={t}
-                    />
-                  ) : smart.result ? null : smart.readyAt !== undefined ? (
-                    <div className="smartStatus">
-                      {solving
-                        ? smart.moves.length + " HTM"
-                        : t("Prêt · Tournez une face", "Ready · Turn a face")}
-                    </div>
-                  ) : (
-                    <Guide
-                      drill={smart}
-                      rules={rules}
-                      retry={device.retry}
-                      t={t}
-                    />
-                  )
-                ) : mix.length ? (
-                  <span className="moveTrack">
-                    <Sequence
-                      moves={mix}
-                      rules={rules}
-                      render={
-                        showCube
-                          ? (m, i) => (
-                              <button
-                                title={
-                                  t("Voir le coup ", "View move ") + (i + 1)
-                                }
-                                aria-pressed={i + 1 === step}
-                                data-future={step !== undefined && i + 1 > step}
-                                onClick={() =>
-                                  seekMix(
-                                    step === i + 1 || i + 1 === mix.length
-                                      ? undefined
-                                      : i + 1,
-                                  )
-                                }
-                              >
-                                {m}
-                              </button>
-                            )
-                          : undefined
-                      }
-                    />
-                  </span>
-                ) : session.error ? (
-                  <button onClick={session.generate}>
-                    {t("Réessayer le mélange", "Retry scramble")}
-                  </button>
-                ) : (
-                  <small role="status">
-                    {t("Préparation du mélange…", "Generating scramble…")}
-                  </small>
-                )}
-              </div>
-              <div className="mixActions">
-                {smart ? (
-                  <>
-                    {smart.source === "sim" ? (
-                      <button disabled={solving} onClick={device.close}>
-                        <X />
-                        {t("Quitter", "Exit")}
-                      </button>
-                    ) : (
-                      <button
-                        disabled={solving}
-                        onClick={() =>
-                          saveLayouts({
-                            ...layouts,
-                            [layouts.current]: items.map((w) =>
-                              w.id === "connected"
-                                ? { ...w, visible: false }
-                                : w,
-                            ),
-                          })
-                        }
-                      >
-                        <Keyboard />
-                        {t("Clavier", "Keyboard")}
-                      </button>
-                    )}
-                    {!smart.result &&
-                      !smart.calibration &&
-                      (smart.preparation.length > 0 ||
-                        solving ||
-                        smart.plan) && (
-                        <button
-                          title={t("Recommencer", "Restart")}
-                          onClick={repeat}
-                        >
-                          <RotateCcw />
-                        </button>
-                      )}
-                  </>
-                ) : (
-                  <button
-                    disabled={!mix.length || inLobby}
-                    className="addTime"
-                    title={titles.entry}
-                    onClick={() => open("entry")}
-                  >
-                    <Plus />
-                    <span>{titles.entry}</span>
-                  </button>
-                )}
-
-                {!focus && (
-                  <FocusSwitch t={t} on={focus} toggle={() => setFocus(true)} />
-                )}
-                {event === "333mbf" && session.batch.length > 0 && (
-                  <select
-                    aria-label={t("Cube à mélanger", "Cube to scramble")}
-                    value={session.index}
-                    onChange={(e) => session.focus(Number(e.target.value))}
-                  >
-                    {session.batch.map((_, i) => (
-                      <option key={i} value={i}>
-                        {i + 1} / {session.batch.length}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                <button
-                  disabled={!mix.length}
-                  title={t("Copier", "Copy")}
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(mix.join(" "));
-                      copy(true);
-                      setTimeout(() => copy(false), 1600);
-                    } catch {
-                      notify(t("Copie impossible", "Could not copy"));
-                    }
-                  }}
-                >
-                  {copied ? <Check /> : <Copy />}
-                </button>
-                {!inLobby && !(timerCase && smart?.result) && (
-                  <button
-                    title={
-                      timerCase
-                        ? t("Cas suivant", "Next case")
-                        : t("Nouveau mélange", "New scramble")
-                    }
-                    disabled={solving}
-                    onClick={smart || timerCase ? nextCase : session.generate}
-                  >
-                    {timerCase ? <ChevronRight /> : <Shuffle />}
-                  </button>
-                )}
-              </div>
-            </div>
             {match && !solving && (
               <button className="roundChip" onClick={() => open("battle")}>
                 <Swords />
@@ -2451,34 +2458,16 @@ function App() {
                     </>
                   )}
                 </div>
-                {last &&
+                {record &&
+                  last?.id === record &&
                   !active &&
                   !solving &&
-                  (!smart ||
-                    (!smart.calibration && !smart.preparation.length)) && (
-                    <div className="afterSolve">
-                      <ResultActions
-                        last={last}
-                        edit={(a) => {
-                          show(a);
-                          battle.submit(a);
-                        }}
-                        remove={(a) => {
-                          show(undefined);
-                          undo(a);
-                          battle.submit({ ...a, penalty: "DNF" });
-                        }}
-                        t={t}
-                      />
-                      <button onClick={() => detail(last)}>
-                        {last.status === "strict"
-                          ? statuses.strict
-                          : last.manualStop
-                            ? t("Arrêt manuel", "Manual stop")
-                            : titles.detail}
-                        <ChevronRight />
-                      </button>
-                    </div>
+                  !modal && (
+                    <RecordBurst
+                      key={record}
+                      animate={motion}
+                      label={t("Record personnel", "Personal best")}
+                    />
                   )}
               </section>
             </Desk>
@@ -2882,7 +2871,8 @@ function App() {
                       setPrefTab(i);
                       const section = document.getElementById("pref" + i);
                       section?.scrollIntoView({ block: "start" });
-                      prefJump.current = section?.parentElement?.scrollTop;
+                      prefJump.current =
+                        section?.closest(".preferences")?.scrollTop;
                     }}
                   >
                     <Icon />
@@ -2913,386 +2903,406 @@ function App() {
                 );
               }}
             >
-              <h3 id="pref0">{t("Apparence", "Appearance")}</h3>
-              <label>
-                {t("Langue", "Language")}
-                <select
-                  value={lang}
-                  onChange={(e) => change({ lang: e.target.value })}
-                >
-                  <option value="fr">Français</option>
-                  <option value="en">English</option>
-                </select>
-              </label>
-              <label>
-                {t("Thème", "Theme")}
-                <select
-                  value={theme}
-                  onChange={(e) => change({ theme: e.target.value })}
-                >
-                  <option value="system">{t("Système", "System")}</option>
-                  <option value="light">{t("Clair", "Light")}</option>
-                  <option value="dark">{t("Sombre", "Dark")}</option>
-                </select>
-              </label>
-              <div className="accentLine">
-                <label htmlFor="accent">Accent</label>
-                <input
-                  type="color"
-                  aria-label={t("Couleur personnalisée", "Custom colour")}
-                  value={accent}
-                  onChange={(e) =>
-                    change({ accent: e.currentTarget.value, gradient: "" })
-                  }
-                />
-                <select
-                  id="accent"
-                  value={prefs.gradient || accent}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    const gradients: Record<string, string> = {
-                      aurora: "#6949e6",
-                      lagoon: "#61ecce",
-                      sunset: "#ffa775",
-                      orchid: "#bc9aff",
-                    };
-                    change({
-                      gradient: gradients[v] ? v : "",
-                      accent: gradients[v] ?? v,
-                    });
-                  }}
-                >
-                  {accent !== "#bc9aff" && !palettes.includes(accent) && (
-                    <option value={accent}>{accent.toUpperCase()}</option>
-                  )}
-                  <optgroup label={t("Dégradés", "Gradients")}>
-                    <option value="aurora">
-                      {t("Violet → Bleu", "Violet → Blue")}
-                    </option>
-                    <option value="lagoon">
-                      {t("Menthe → Océan", "Mint → Ocean")}
-                    </option>
-                    <option value="sunset">
-                      {t("Abricot → Corail", "Apricot → Coral")}
-                    </option>
-                    <option value="orchid">
-                      {t("Lilas → Rose", "Lilac → Rose")}
-                    </option>
-                  </optgroup>
-                  <option value="#bc9aff">{t("Lilas", "Lilac")}</option>
-                  <option value="#f4c64e">{t("Miel", "Honey")}</option>
-                  <option value="#83e6ce">{t("Jade", "Jade")}</option>
-                  <option value="#ffa775">{t("Cuivre", "Copper")}</option>
-                  <option value="#8ed8ff">{t("Glacier", "Ice blue")}</option>
-                  <option value="#61ecce">{t("Menthe", "Mint")}</option>
-                  <option value="#6949e6">Violet</option>
-                  <option value="#08765a">{t("Vert", "Green")}</option>
-                  <option value="#3159cf">{t("Bleu", "Blue")}</option>
-                </select>
-              </div>
-              {(["uiFont", "clockFont"] as const).map((field) => (
-                <label key={field}>
-                  {field === "uiFont"
-                    ? t("Police du site", "Interface font")
-                    : t("Police du chrono", "Timer font")}
+              <section className="prefGroup">
+                <h3 id="pref0">{t("Apparence", "Appearance")}</h3>
+                <label>
+                  {t("Langue", "Language")}
                   <select
-                    value={prefs[field]}
-                    onChange={(e) => change({ [field]: e.target.value })}
+                    value={lang}
+                    onChange={(e) => change({ lang: e.target.value })}
                   >
-                    {Object.entries(fonts).map(([id, font]) => (
-                      <option key={id} value={id}>
-                        {font}
-                      </option>
-                    ))}
+                    <option value="fr">Français</option>
+                    <option value="en">English</option>
                   </select>
                 </label>
-              ))}
-              <label>
-                {t("Décor", "Scenery")}
-                <select
-                  value={sky}
-                  onChange={(e) => change({ sky: e.target.value, waves: true })}
-                >
-                  <option value="plain">{t("Uni", "Solid")}</option>
-                  <option value="personal">
-                    {t(
-                      "Personnalisé · Image ou vidéo",
-                      "Custom · Image or video",
-                    )}
-                  </option>
-                </select>
-              </label>
-              {sky === "personal" && (
-                <LocalPicker
-                  t={t}
-                  fill={prefs.fillPhoto}
-                  onFill={(fillPhoto) => change({ fillPhoto })}
-                  onImport={() =>
-                    change({ intensity: 100, waves: true, fillPhoto: false })
-                  }
-                />
-              )}
-              {sky !== "plain" && prefs.waves && (
                 <label>
-                  {t("Intensité", "Intensity")}
+                  {t("Thème", "Theme")}
+                  <select
+                    value={theme}
+                    onChange={(e) => change({ theme: e.target.value })}
+                  >
+                    <option value="system">{t("Système", "System")}</option>
+                    <option value="light">{t("Clair", "Light")}</option>
+                    <option value="dark">{t("Sombre", "Dark")}</option>
+                  </select>
+                </label>
+                <div className="accentLine">
+                  <label htmlFor="accent">Accent</label>
+                  <span className="accentSwatch">
+                    <input
+                      type="color"
+                      aria-label={t("Couleur personnalisée", "Custom colour")}
+                      value={accent}
+                      onChange={(e) =>
+                        change({ accent: e.currentTarget.value, gradient: "" })
+                      }
+                    />
+                  </span>
+                  <select
+                    id="accent"
+                    value={prefs.gradient || accent}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      const gradients: Record<string, string> = {
+                        aurora: "#6949e6",
+                        lagoon: "#61ecce",
+                        sunset: "#ffa775",
+                        orchid: "#bc9aff",
+                      };
+                      change({
+                        gradient: gradients[v] ? v : "",
+                        accent: gradients[v] ?? v,
+                      });
+                    }}
+                  >
+                    {accent !== "#bc9aff" && !palettes.includes(accent) && (
+                      <option value={accent}>{accent.toUpperCase()}</option>
+                    )}
+                    <optgroup label={t("Dégradés", "Gradients")}>
+                      <option value="aurora">
+                        {t("Violet → Bleu", "Violet → Blue")}
+                      </option>
+                      <option value="lagoon">
+                        {t("Menthe → Océan", "Mint → Ocean")}
+                      </option>
+                      <option value="sunset">
+                        {t("Abricot → Corail", "Apricot → Coral")}
+                      </option>
+                      <option value="orchid">
+                        {t("Lilas → Rose", "Lilac → Rose")}
+                      </option>
+                    </optgroup>
+                    <option value="#bc9aff">{t("Lilas", "Lilac")}</option>
+                    <option value="#f4c64e">{t("Miel", "Honey")}</option>
+                    <option value="#83e6ce">{t("Jade", "Jade")}</option>
+                    <option value="#ffa775">{t("Cuivre", "Copper")}</option>
+                    <option value="#8ed8ff">{t("Glacier", "Ice blue")}</option>
+                    <option value="#61ecce">{t("Menthe", "Mint")}</option>
+                    <option value="#6949e6">Violet</option>
+                    <option value="#08765a">{t("Vert", "Green")}</option>
+                    <option value="#3159cf">{t("Bleu", "Blue")}</option>
+                  </select>
+                </div>
+                {(["uiFont", "clockFont"] as const).map((field) => (
+                  <label key={field}>
+                    {field === "uiFont"
+                      ? t("Police du site", "Interface font")
+                      : t("Police du chrono", "Timer font")}
+                    <select
+                      value={prefs[field]}
+                      onChange={(e) => change({ [field]: e.target.value })}
+                    >
+                      {Object.entries(fonts).map(([id, font]) => (
+                        <option key={id} value={id}>
+                          {font}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+                <label>
+                  {t("Décor", "Scenery")}
+                  <select
+                    value={sky}
+                    onChange={(e) =>
+                      change({ sky: e.target.value, waves: true })
+                    }
+                  >
+                    <option value="plain">{t("Uni", "Solid")}</option>
+                    <option value="personal">
+                      {t(
+                        "Personnalisé · Image ou vidéo",
+                        "Custom · Image or video",
+                      )}
+                    </option>
+                  </select>
+                </label>
+                {sky === "personal" && (
+                  <LocalPicker
+                    t={t}
+                    fill={prefs.fillPhoto}
+                    onFill={(fillPhoto) => change({ fillPhoto })}
+                    onImport={() =>
+                      change({ intensity: 100, waves: true, fillPhoto: false })
+                    }
+                  />
+                )}
+                {sky !== "plain" && prefs.waves && (
+                  <label>
+                    {t("Intensité", "Intensity")}
+                    <input
+                      type="range"
+                      min="5"
+                      max="100"
+                      step="5"
+                      value={prefs.intensity}
+                      onChange={(e) =>
+                        change({ intensity: e.target.valueAsNumber })
+                      }
+                    />
+                  </label>
+                )}
+                {sky !== "plain" && (
+                  <label>
+                    {t("Afficher le décor", "Show scenery")}
+                    <input
+                      type="checkbox"
+                      checked={prefs.waves}
+                      onChange={(e) => change({ waves: e.target.checked })}
+                    />
+                  </label>
+                )}
+                <label>
+                  Animations
+                  <select
+                    value={prefs.motion}
+                    onChange={(e) => change({ motion: e.target.value })}
+                  >
+                    <option value="system">
+                      {reduced
+                        ? t("Système · réduites", "System · reduced")
+                        : t("Système · activées", "System · on")}
+                    </option>
+                    <option value="on">{t("Activées", "On")}</option>
+                    <option value="off">{t("Désactivées", "Off")}</option>
+                  </select>
+                </label>
+              </section>
+              <section className="prefGroup">
+                <h3 id="pref1">Widgets</h3>
+                <label>
+                  Liquid Glass
+                  <input
+                    type="checkbox"
+                    checked={prefs.glass}
+                    onChange={(e) => change({ glass: e.target.checked })}
+                  />
+                </label>
+                <label>
+                  {t("Opacité", "Opacity")} · {prefs.cardOpacity} %
                   <input
                     type="range"
-                    min="5"
+                    min="0"
                     max="100"
-                    step="5"
-                    value={prefs.intensity}
+                    value={prefs.cardOpacity}
                     onChange={(e) =>
-                      change({ intensity: e.target.valueAsNumber })
+                      change({ cardOpacity: e.target.valueAsNumber })
                     }
                   />
                 </label>
-              )}
-              {sky !== "plain" && (
                 <label>
-                  {t("Afficher le décor", "Show scenery")}
+                  {t("Flou", "Blur")} · {prefs.cardBlur} px
                   <input
-                    type="checkbox"
-                    checked={prefs.waves}
-                    onChange={(e) => change({ waves: e.target.checked })}
+                    type="range"
+                    min="0"
+                    max="48"
+                    value={prefs.cardBlur}
+                    onChange={(e) =>
+                      change({ cardBlur: e.target.valueAsNumber })
+                    }
                   />
                 </label>
-              )}
-              <label>
-                Animations
-                <select
-                  value={prefs.motion}
-                  onChange={(e) => change({ motion: e.target.value })}
-                >
-                  <option value="system">
-                    {reduced
-                      ? t("Système · réduites", "System · reduced")
-                      : t("Système · activées", "System · on")}
-                  </option>
-                  <option value="on">{t("Activées", "On")}</option>
-                  <option value="off">{t("Désactivées", "Off")}</option>
-                </select>
-              </label>
-              <h3 id="pref1">Widgets</h3>
-              <label>
-                Liquid Glass
-                <input
-                  type="checkbox"
-                  checked={prefs.glass}
-                  onChange={(e) => change({ glass: e.target.checked })}
-                />
-              </label>
-              <label>
-                {t("Opacité", "Opacity")} · {prefs.cardOpacity} %
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={prefs.cardOpacity}
-                  onChange={(e) =>
-                    change({ cardOpacity: e.target.valueAsNumber })
-                  }
-                />
-              </label>
-              <label>
-                {t("Flou", "Blur")} · {prefs.cardBlur} px
-                <input
-                  type="range"
-                  min="0"
-                  max="48"
-                  value={prefs.cardBlur}
-                  onChange={(e) => change({ cardBlur: e.target.valueAsNumber })}
-                />
-              </label>
-              <button onClick={() => open("widgets")}>
-                <LayoutDashboard />
-                {t("Organiser les widgets", "Arrange widgets")}
-              </button>
-              <h3 id="pref2">{t("Chrono", "Timer")}</h3>
-              <label>
-                {t("Inspection WCA · 15 s", "WCA inspection · 15 s")}
-                <input
-                  type="checkbox"
-                  checked={prefs.inspection}
-                  onChange={(e) => change({ inspection: e.target.checked })}
-                />
-              </label>
-              <small>
-                {t(
-                  "Relâchez la touche du chrono une fois pour inspecter, puis maintenez-la et relâchez pour démarrer. Avec le GAN, inspectez après le dernier coup du mélange.",
-                  "Release the timer key once to inspect, then hold and release to start. With GAN, inspection starts after scrambling.",
-                )}
-              </small>
-              {modelPicker}
-              <button onClick={() => open("triggers")}>
-                <Parentheses />
-                {titles.triggers}
-              </button>
-              <label>
-                {t("Maintien", "Hold")} · {delay} ms
-                <input
-                  type="range"
-                  min="0"
-                  max="1000"
-                  step="50"
-                  value={delay}
-                  onChange={(e) => change({ delay: +e.target.value })}
-                />
-              </label>
-              {fullscreenButton}
-              {(
-                [
-                  ["sounds", t("Son de fin", "Finish sound")],
-                  ["records", t("Son de record", "Record sound")],
-                  [
-                    "alerts",
-                    t(
-                      "Sons d’inspection · 8 et 12 s",
-                      "Inspection sounds · 8 and 12 s",
-                    ),
-                  ],
-                ] as const
-              ).map(([field, title]) => (
-                <label key={field}>
-                  {title}
-                  <input
-                    type="checkbox"
-                    checked={prefs[field]}
-                    onChange={(e) => {
-                      change({ [field]: e.target.checked });
-                      if (e.target.checked)
-                        cue(
-                          field === "records"
-                            ? "record"
-                            : field === "alerts"
-                              ? "eight"
-                              : "solve",
-                        );
-                    }}
-                  />
-                </label>
-              ))}
-              <h3 id="pref3">{titles.help}</h3>
-              <Shortcuts keys={keys} set={(keys) => change({ keys })} t={t} />
-              <h3 id="pref4">{t("Données", "Data")}</h3>
-              <button onClick={() => open("profile")}>
-                <UserRound />
-                {t("Compte et carte de profil", "Account and profile card")}
-              </button>
-              <Sync t={t} onMerged={() => void afterImport()} />
-              <small>
-                {t(
-                  "Le bouton Importer accepte aussi le JSON Android 1.63 et ses reconstitutions.",
-                  "Import also accepts Android 1.63 JSON and reconstructions.",
-                )}
-              </small>
-              <ExportCsv all={stored?.map(timedAttempt) ?? []} t={t} full />
-              <div className="choices">
-                <button
-                  className="border"
-                  disabled={
-                    !stored ||
-                    !personal ||
-                    !cases ||
-                    !groups ||
-                    !progress ||
-                    !named
-                  }
-                  onClick={() => {
-                    const url = URL.createObjectURL(
-                      new Blob(
-                        [
-                          backup(
-                            stored ?? [],
-                            personal,
-                            cases,
-                            groups,
-                            rules,
-                            progress,
-                            named,
-                          ),
-                        ],
-                        {
-                          type: "application/json",
-                        },
-                      ),
-                    );
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = "tracube.json";
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(url), 2000);
-                  }}
-                >
-                  <Download />
-                  {t("Sauvegarder", "Back up")}
+                <button onClick={() => open("widgets")}>
+                  <LayoutDashboard />
+                  {t("Organiser les widgets", "Arrange widgets")}
                 </button>
-                <label className="border upload">
-                  <Upload />
-                  {t("Importer", "Import")}
+              </section>
+              <section className="prefGroup">
+                <h3 id="pref2">{t("Chrono", "Timer")}</h3>
+                <div className="holdSetting">
+                  <label>
+                    {t("Inspection WCA · 15 s", "WCA inspection · 15 s")}
+                    <input
+                      type="checkbox"
+                      checked={prefs.inspection}
+                      onChange={(e) => change({ inspection: e.target.checked })}
+                    />
+                  </label>
+                  <small>
+                    {t(
+                      "Premier appui pour inspecter. Avec un GAN, l’inspection démarre après le mélange.",
+                      "Press once to inspect. With GAN, inspection starts after scrambling.",
+                    )}
+                  </small>
+                </div>
+                {modelPicker}
+                <button onClick={() => open("triggers")}>
+                  <Parentheses />
+                  {titles.triggers}
+                </button>
+                <label>
+                  {t("Maintien", "Hold")} · {delay} ms
                   <input
-                    aria-label="JSON"
-                    type="file"
-                    accept=".json"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      e.currentTarget.value = "";
-                      try {
-                        const n = await restore(await file.text());
-                        if (n) await afterImport();
-                        notify(
-                          t("Essais importés", "Imported attempts") + " · " + n,
-                        );
-                      } catch (error) {
-                        notify(
-                          error instanceof Error &&
-                            ["Custom conflict", "Duplicate name"].includes(
-                              error.message,
-                            )
-                            ? t(
-                                "Import annulé · Conflit de cas ou de groupe personnel.",
-                                "Import cancelled · Conflicting custom case or group.",
-                              )
-                            : error instanceof Error &&
-                                error.message === "Variant conflict"
-                              ? t(
-                                  "Import annulé · Une variante de ce nom a une autre solution.",
-                                  "Import cancelled · A variant with this name has a different solution.",
-                                )
-                              : t("Fichier invalide", "Invalid file"),
-                        );
-                      }
-                      open(null);
-                    }}
+                    type="range"
+                    min="0"
+                    max="1000"
+                    step="50"
+                    value={delay}
+                    onChange={(e) => change({ delay: +e.target.value })}
                   />
                 </label>
-              </div>
-              <small>
-                {t(
-                  "Sauvegardez vos temps avant de changer de navigateur ou de site.",
-                  "Back up your times before changing browsers or sites.",
-                )}
-              </small>
-              {import.meta.env.MODE !== "windows" &&
-                import.meta.env.VITE_WINDOWS_DOWNLOAD === "1" && (
-                  <a
-                    className="windowsDownload"
-                    href={import.meta.env.BASE_URL + "Tracube.exe"}
-                    download="Tracube.exe"
+                {fullscreenButton}
+                {(
+                  [
+                    ["sounds", t("Son de fin", "Finish sound")],
+                    ["records", t("Son de record", "Record sound")],
+                    [
+                      "alerts",
+                      t(
+                        "Sons d’inspection · 8 et 12 s",
+                        "Inspection sounds · 8 and 12 s",
+                      ),
+                    ],
+                  ] as const
+                ).map(([field, title]) => (
+                  <label key={field}>
+                    {title}
+                    <input
+                      type="checkbox"
+                      checked={prefs[field]}
+                      onChange={(e) => {
+                        change({ [field]: e.target.checked });
+                        if (e.target.checked)
+                          cue(
+                            field === "records"
+                              ? "record"
+                              : field === "alerts"
+                                ? "eight"
+                                : "solve",
+                          );
+                      }}
+                    />
+                  </label>
+                ))}
+              </section>
+              <section className="prefGroup">
+                <h3 id="pref3">{titles.help}</h3>
+                <Shortcuts keys={keys} set={(keys) => change({ keys })} t={t} />
+              </section>
+              <section className="prefGroup">
+                <h3 id="pref4">{t("Données", "Data")}</h3>
+                <button onClick={() => open("profile")}>
+                  <UserRound />
+                  {t("Compte et carte de profil", "Account and profile card")}
+                </button>
+                <Sync t={t} onMerged={() => void afterImport()} />
+                <small className="syncHint">
+                  {t(
+                    "Import JSON compatible avec les reconstitutions Android 1.63.",
+                    "Import also accepts Android 1.63 JSON and reconstructions.",
+                  )}
+                </small>
+                <ExportCsv all={stored?.map(timedAttempt) ?? []} t={t} full />
+                <div className="choices">
+                  <button
+                    className="border"
+                    disabled={
+                      !stored ||
+                      !personal ||
+                      !cases ||
+                      !groups ||
+                      !progress ||
+                      !named
+                    }
+                    onClick={() => {
+                      const url = URL.createObjectURL(
+                        new Blob(
+                          [
+                            backup(
+                              stored ?? [],
+                              personal,
+                              cases,
+                              groups,
+                              rules,
+                              progress,
+                              named,
+                            ),
+                          ],
+                          {
+                            type: "application/json",
+                          },
+                        ),
+                      );
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = "tracube.json";
+                      a.click();
+                      setTimeout(() => URL.revokeObjectURL(url), 2000);
+                    }}
                   >
                     <Download />
-                    {t(
-                      "Télécharger pour Windows 64 bits",
-                      "Download for Windows x64",
-                    )}
-                    <small>
+                    {t("Sauvegarder", "Back up")}
+                  </button>
+                  <label className="border upload">
+                    <Upload />
+                    {t("Importer", "Import")}
+                    <input
+                      aria-label="JSON"
+                      type="file"
+                      accept=".json"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        e.currentTarget.value = "";
+                        try {
+                          const n = await restore(await file.text());
+                          if (n) await afterImport();
+                          notify(
+                            t("Essais importés", "Imported attempts") +
+                              " · " +
+                              n,
+                          );
+                        } catch (error) {
+                          notify(
+                            error instanceof Error &&
+                              ["Custom conflict", "Duplicate name"].includes(
+                                error.message,
+                              )
+                              ? t(
+                                  "Import annulé · Conflit de cas ou de groupe personnel.",
+                                  "Import cancelled · Conflicting custom case or group.",
+                                )
+                              : error instanceof Error &&
+                                  error.message === "Variant conflict"
+                                ? t(
+                                    "Import annulé · Une variante de ce nom a une autre solution.",
+                                    "Import cancelled · A variant with this name has a different solution.",
+                                  )
+                                : t("Fichier invalide", "Invalid file"),
+                          );
+                        }
+                        open(null);
+                      }}
+                    />
+                  </label>
+                </div>
+                <small>
+                  {t(
+                    "Sauvegardez vos temps avant de changer de navigateur ou de site.",
+                    "Back up your times before changing browsers or sites.",
+                  )}
+                </small>
+                {import.meta.env.MODE !== "windows" &&
+                  import.meta.env.VITE_WINDOWS_DOWNLOAD === "1" && (
+                    <a
+                      className="windowsDownload"
+                      href={import.meta.env.BASE_URL + "Tracube.exe"}
+                      download="Tracube.exe"
+                    >
+                      <Download />
                       {t(
-                        "Chrome ou Edge · Non signé",
-                        "Chrome or Edge · Unsigned",
+                        "Télécharger pour Windows 64 bits",
+                        "Download for Windows x64",
                       )}
-                    </small>
-                  </a>
-                )}
+                      <small>
+                        {t(
+                          "Chrome ou Edge · Non signé",
+                          "Chrome or Edge · Unsigned",
+                        )}
+                      </small>
+                    </a>
+                  )}
+              </section>
             </div>
           </main>
         )}

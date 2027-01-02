@@ -15,7 +15,7 @@ test("widget search and browser navigation work without starting the timer", asy
   await filter.fill("zzz");
   await expect(page.getByText("Aucun widget trouvé.")).toBeVisible();
   await filter.clear();
-  await expect(page.locator(".widgetChoice")).toHaveCount(13);
+  await expect(page.locator(".widgetChoice")).toHaveCount(14);
   await page.locator(".pathbar h1").focus();
   await page.keyboard.press("Space");
   await expect(page.locator(".inspection")).toHaveCount(0);

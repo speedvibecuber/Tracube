@@ -210,17 +210,6 @@ footer .openWidgets {
 .deskCore:not(:has(.above [data-mini="false"])) {
   padding: 6svh 0;
 }
-.app.running .desk .center {
-  position: fixed;
-  inset: 0;
-  z-index: 3;
-}
-.app.running .desk .run .digits {
-  height: 100%;
-}
-.app.running .desk .run .digits span {
-  font-size: min(21svh, 16vw, calc(139vw / var(--places, 4)));
-}
 .desk .hint {
   color: var(--muted);
   margin-top: var(--air);
@@ -526,9 +515,6 @@ button.recentRow:hover span {
   display: flex;
   justify-content: space-between;
   padding: 0.42em 0;
-}
-[data-page="timer"] .record span {
-  top: calc(100svh - var(--foot) - 3.8svh);
 }
 .widgetEditor {
   display: flex;

@@ -41,11 +41,12 @@ if (typeof window !== "undefined")
 async function request(path: string, body?: unknown, auth?: string) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
+  const desktop = import.meta.env?.MODE === "windows";
   try {
-    const res = await fetch(host.url + path, {
+    const res = await fetch((desktop ? "/_tracube" : host.url) + path, {
       method: body ? "POST" : "GET",
       headers: {
-        apikey: host.key,
+        ...(desktop ? { "X-Tracube-Client": "desktop" } : { apikey: host.key }),
         "Content-Type": "application/json",
         ...(auth ? { Authorization: "Bearer " + auth } : {}),
         ...(path.startsWith("/rest") && body
@@ -59,18 +60,29 @@ async function request(path: string, body?: unknown, auth?: string) {
       redirect: "error",
     });
     const raw = await res.text();
-    const data = raw ? JSON.parse(raw) : null;
+    let data;
+    try {
+      data = raw ? JSON.parse(raw) : null;
+    } catch {
+      throw Error("server");
+    }
     if (!res.ok)
       throw Error(
-        path.endsWith("grant_type=password") && res.status === 400
-          ? "invalid_grant"
-          : res.status === 429
-            ? "limit"
-            : res.status === 401
-              ? "expired"
-              : data?.error || "server",
+        path.endsWith("grant_type=refresh_token") && res.status === 400
+          ? "expired"
+          : path.endsWith("grant_type=password") && res.status === 400
+            ? "invalid_grant"
+            : res.status === 429
+              ? "limit"
+              : res.status === 401
+                ? "expired"
+                : data?.error || "server",
       );
     return data;
+  } catch (e) {
+    if (controller.signal.aborted) throw Error("timeout");
+    if (e instanceof TypeError) throw Error("network");
+    throw e;
   } finally {
     clearTimeout(timeout);
   }
@@ -154,8 +166,25 @@ export async function signOut() {
     );
 }
 export function accountError(e: unknown, fr = true) {
-  const key = e instanceof Error ? e.message : "";
+  const key =
+    e instanceof DOMException ? e.name : e instanceof Error ? e.message : "";
   const messages: Record<string, string[]> = {
+    network: [
+      "Serveur de comptes injoignable. Vérifie ta connexion et réessaie.",
+      "Cannot reach the account server. Check your connection and try again.",
+    ],
+    timeout: [
+      "Le serveur met trop de temps à répondre. Réessaie.",
+      "The server took too long to respond. Try again.",
+    ],
+    server: [
+      "Service de comptes temporairement indisponible.",
+      "Account service temporarily unavailable.",
+    ],
+    QuotaExceededError: [
+      "Espace local insuffisant pour enregistrer la connexion.",
+      "Not enough storage to save your session.",
+    ],
     invalid: [
       "Vérifie le pseudo et la longueur du mot de passe.",
       "Check your username and password length.",

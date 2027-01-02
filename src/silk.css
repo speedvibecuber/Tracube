@@ -64,8 +64,7 @@ select {
 [data-motion="true"] :is(button, nav a, .upload):active:not(:disabled) {
   scale: 0.95;
 }
-.home,
-.running .home {
+.home {
   grid-row: 2;
   padding: 0;
   gap: 0;
@@ -297,85 +296,6 @@ input:not([type="checkbox"], [type="range"], [type="file"]) {
 .toast {
   z-index: 6;
 }
-.record {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-}
-.record span {
-  position: absolute;
-  top: 31%;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--accent);
-  font-size: 14px;
-  letter-spacing: 0.045em;
-  text-shadow: 0 1px 9px var(--bg);
-}
-.record .pulse {
-  width: min(47vw, 69svh);
-  height: min(24vw, 33svh);
-  position: relative;
-}
-.record .pulse:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid var(--dim);
-  box-shadow:
-    0 0 24px var(--tint),
-    inset 0 0 17px var(--tint);
-  animation: ripple 1.8s ease-out both;
-}
-.pulse i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 50%;
-  transform-origin: 0;
-  animation: scatter 1.8s ease-out both;
-}
-.pulse i:after {
-  content: "";
-  position: absolute;
-  right: 0;
-  width: 3px;
-  height: 3px;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
-  border-radius: 50%;
-}
-@keyframes ripple {
-  from {
-    transform: scale(0.75);
-    opacity: 0;
-  }
-  25% {
-    opacity: 0.5;
-  }
-  to {
-    transform: scale(1.7);
-    opacity: 0;
-  }
-}
-@keyframes scatter {
-  from {
-    width: 25%;
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.9;
-  }
-  to {
-    width: 76%;
-    opacity: 0;
-  }
-}
 @keyframes settle {
   from {
     opacity: 0;
@@ -416,12 +336,8 @@ input:not([type="checkbox"], [type="range"], [type="file"]) {
 [data-motion="true"] .center.hold .digits {
   animation: breathe 0.7s ease-in-out infinite alternate;
 }
-[data-motion="true"] dialog[open] {
+[data-motion="true"] dialog[open]:not(.eye) {
   animation: enter 0.27s ease-out;
-}
-[data-motion="true"] main,
-[data-motion="true"] .record span {
-  animation: settle 0.35s ease;
 }
 [data-motion="true"] header,
 [data-motion="true"] footer,

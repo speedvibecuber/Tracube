@@ -3,6 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 PAGES_BASE=/ node_modules/.bin/vite build --outDir windows/site --mode windows
 node licenses.mjs windows/site
+cp src/host.json windows/site/host.json
 node windows/icon.mjs
 (cd windows && go run github.com/akavel/rsrc@v0.10.2 -arch amd64 -ico mascotte.ico -o icon_windows_amd64.syso)
 # All resources are embedded. Do not retain a stale PWA worker across EXE upgrades.

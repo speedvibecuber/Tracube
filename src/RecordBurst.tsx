@@ -1,4 +1,3 @@
-import { Trophy } from "lucide-react";
 export function RecordBurst({
   label,
   animate,
@@ -7,24 +6,8 @@ export function RecordBurst({
   animate: boolean;
 }) {
   return (
-    <div className="record" role="status">
-      <span>
-        <Trophy />
-        {label}
-      </span>
-      {animate && (
-        <div className="pulse" aria-hidden>
-          {Array.from({ length: 34 }, (_, i) => (
-            <i
-              key={i}
-              style={{
-                transform: "rotate(" + i * 137.5 + "deg)",
-                animationDelay: (i % 8) * 32 + "ms",
-              }}
-            />
-          ))}
-        </div>
-      )}
+    <div className="record" role="status" aria-label={label}>
+      <i className="pbStroke" data-animate={animate} aria-hidden />
     </div>
   );
 }

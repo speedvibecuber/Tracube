@@ -370,10 +370,6 @@ kbd {
 .ready .hint {
   color: var(--accent);
 }
-.running .home {
-  grid-row: 1/4;
-  padding: 0;
-}
 .running .digits {
   font-size: min(23svh, 13vw);
 }

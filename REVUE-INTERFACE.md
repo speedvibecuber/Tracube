@@ -1,5 +1,26 @@
 # Tracube · Revue d’usage
 
+## Finitions 1.66 · Du premier mélange au PB
+
+**Parcours simulé.** Noé ouvre la version Windows, importe une série, déplace le mélange puis alterne entre chrono, entraînement et réglages avec une photo en fond. Il cherche les incohérences qui donnent l’impression d’un assemblage automatique. Ses remarques sont fictives. Ces indices ne prouvent rien sur la provenance du logiciel.
+
+| Geste et observation de Noé | Effet sur la séance | Modification vérifiable |
+| --- | --- | --- |
+| « Je reviens au chrono et une barre clignote sous le patron. » | Le flash attire le regard avant même la lecture du premier coup. | La cellule du patron a une taille réservée. Le dessin tient dans cette cellule dès sa première image. Un test relève la taille du contenu pendant 16 images. |
+| « Le dernier chiffre remonte quand les pénalités arrivent. » | Le regard cherche le résultat au moment où il faut le lire. | La rangée des chiffres reste au milieu de l’écran. Les actions et les moyennes ont une zone indépendante. Le centre est mesuré pendant le chrono, après arrêt et après +2. |
+| « Je viens de faire mon meilleur temps et le site se met à commenter. » | Le texte clignotant couvre la transition vers le mélange suivant. | Un seul trait coloré, sans message visible. L’annonce accessible est conservée. La valeur de référence porte le même sigle PB dans les moyennes et leur configuration. |
+| « Je déplace tout sauf la suite de coups que je regarde le plus. » | Il faut organiser l’écran autour d’une exception. | Mélange rejoint le plan, les poignées, la réduction, le verrouillage, les couleurs et les réglages de taille. Le petit écran conserve l’accès à une suite placée dans une colonne masquée. |
+| « Les ronds du graphe deviennent des tirets quand j’étire Tendance. » | Une mesure isolée ressemble à plusieurs mesures. | Points de diamètre indépendant du rapport largeur/hauteur, séries denses allégées, même orientation de l’axe des temps que dans Progression. |
+| « Le cadre grandit mais les chiffres restent tassés en haut. » | La hauteur ajoutée est perdue. | Les lignes statistiques se répartissent la hauteur disponible. La liste des temps s’étend par rangs entiers. |
+| « À 55 % de largeur, le mot Statistiques se casse. Connecter un cube dépasse à droite. » | Une commande devient ambiguë. | Largeur minimale lisible, colonnes qui s’adaptent et boutons qui passent à la ligne. Le plan du téléphone regroupe les zones latérales sous le centre. |
+| « Le panneau des réglages touche la palette et les lignes du voisin sautent. » | On perd le contrôle que l’on vient d’ouvrir. | Marges intérieures, cases de couleur carrées et transition des panneaux déplacés. Seules les commandes du widget actif s’ouvrent. |
+| « L’entraînement et le message Temps supprimé semblent provenir d’un autre thème. » | Le fond devient soudain opaque et le bouton Annuler paraît séparé du message. | Un matériau partagé suit les réglages de transparence et de flou. L’action Annuler reste à côté du message. |
+| « Le fond des préférences devient net avant de se troubler. » | Le premier instant de lecture est parasité par le fond d’écran. | La transition de page déplace le contenu sans faire varier l’opacité du parent. Le flou échantillonne le fond dès l’ouverture. |
+| « Une colonne vide, un sélecteur décalé, un bouton sans nom. » | La place libre ne facilite pas le balayage des commandes. | Sections de réglages en deux colonnes lorsque la largeur le permet, alignement des listes et libellé Plein écran. |
+| « Connexion impossible. Dois-je changer de mot de passe ou ai-je perdu mes temps ? » | Risque de supprimer les données locales en cherchant à réparer le profil. | Les erreurs d’identifiants, de réseau, de délai et de stockage sont distinguées. Le client Windows utilise le serveur intégré pour contacter le service de comptes. |
+
+**Contrôles.** Le test d’encombrement place les 14 widgets à 55 % de largeur et 125 % de taille de texte, avec des colonnes à 16 %. Le contrôle de cadence envoie des mouvements de gyroscope pendant 1,2 seconde de chronométrage. La fréquence mesurée dépend du GPU, du navigateur et de la charge de la machine. Le protocole utilise un GAN simulé. Le contrôle des comptes utilise le service réel et un compte de test supprimé après l’essai.
+
 ## Revue de la version graphite et violet
 
 **Simulation d’usage.** Noé est un speedcuber fictif. Il utilise un clavier, un GAN i4 et parfois son téléphone. Il soupçonne les interfaces générées par IA dès qu’il voit une décision graphique qui complique un geste habituel. Ses remarques servent à examiner chaque geste. Elles ne permettent pas d’établir l’origine d’une interface. Aucun entretien utilisateur n’a été mené.

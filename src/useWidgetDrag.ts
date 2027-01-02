@@ -27,7 +27,12 @@ function locate(
   x: number,
   y: number,
 ): Target | undefined {
-  for (const zone of root.querySelectorAll<HTMLElement>("[data-zone]")) {
+  // The top and bottom targets are nested inside the central workspace.
+  const zones = [...root.querySelectorAll<HTMLElement>("[data-zone]")];
+  for (const zone of zones.sort(
+    (a, b) =>
+      Number(a.dataset.zone === "center") - Number(b.dataset.zone === "center"),
+  )) {
     const lane = zone.dataset.zone as Lane;
     if (!canPlace(id, lane, items)) continue;
     const rect = zone.getBoundingClientRect();
@@ -43,6 +48,22 @@ function locate(
         height: rect.height,
       };
     if (lane === "center") {
+      if (id === "scramble") {
+        const height =
+          zone.querySelector<HTMLElement>('[data-widget="scramble"]')
+            ?.offsetHeight || 76;
+        const top =
+          zone.querySelector(".deskNorth")?.getBoundingClientRect().bottom ??
+          rect.top + height;
+        return {
+          lane,
+          position: 1,
+          top: Math.max(rect.top, top - height - 12),
+          left: rect.left,
+          width: rect.width,
+          height,
+        };
+      }
       const slot = zone
         .querySelector(id === "means" ? ".below" : ".above")!
         .getBoundingClientRect();
@@ -92,17 +113,21 @@ export function useWidgetDrag(
   items: Widget[],
   update: (next: Widget[]) => void,
   running: boolean,
+  tuning?: Panel,
 ) {
   const [drag, setDrag] = useState<Drag>();
   const root = useRef<HTMLElement | null>(null);
   const old = useRef(new Map<string, DOMRect>());
-  function commit(el: HTMLElement, next: Widget[]) {
+  function remember(el: HTMLElement) {
     const parent = el.closest<HTMLElement>(".desk,.compactWidgets")!;
     root.current = parent;
     if (document.documentElement.dataset.motion === "true") {
       for (const w of parent.querySelectorAll<HTMLElement>("[data-widget]"))
         old.current.set(w.dataset.widget!, w.getBoundingClientRect());
     }
+  }
+  function commit(el: HTMLElement, next: Widget[]) {
+    remember(el);
     update(next);
   }
   useLayoutEffect(() => {
@@ -110,12 +135,13 @@ export function useWidgetDrag(
     for (const el of root.current!.querySelectorAll<HTMLElement>(
       "[data-widget]",
     )) {
+      if (el.dataset.widget === "timer") continue;
       const from = old.current.get(el.dataset.widget!);
       if (!from) continue;
       const to = el.getBoundingClientRect();
       const x = from.left - to.left,
         y = from.top - to.top;
-      if (x || y || from.height !== to.height)
+      if (x || y)
         el.animate(
           [
             {
@@ -128,7 +154,7 @@ export function useWidgetDrag(
         );
     }
     old.current.clear();
-  }, [items]);
+  }, [items, tuning]);
   useEffect(() => {
     if (!drag) return;
     const stop = () => setDrag(undefined);
@@ -175,5 +201,5 @@ export function useWidgetDrag(
       onLostPointerCapture: () => setDrag(undefined),
     };
   }
-  return { drag, handle, commit };
+  return { drag, handle, commit, remember };
 }

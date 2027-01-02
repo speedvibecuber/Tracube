@@ -55,25 +55,49 @@ function Bars({ values, labels }: { values: number[]; labels: string[] }) {
 }
 function TrendGraph({ attempts, t }: { attempts: Attempt[]; t: Translate }) {
   const gradient = useId();
-  const list = attempts.slice().reverse();
-  const values = list.map(time);
-  const { low, high } = histogram(values.filter(Number.isFinite));
-  const x = (i: number) => 3 + (234 * i) / Math.max(1, list.length - 1);
-  const y = (n: number) =>
-    6 + (high === low ? 31 : (62 * (n - low)) / (high - low));
-  const lines = [1, 5, 12].map((n) =>
-    list.flatMap((a, i) => {
-      const value =
-        n === 1
-          ? time(a)
-          : i >= n - 1
-            ? average(list.slice(i + 1 - n, i + 1), n === 5 ? 5 : 12)
-            : undefined;
-      return value !== undefined && Number.isFinite(value)
-        ? [[x(i), y(value)]]
-        : [];
-    }),
-  );
+  const lines = useMemo(() => {
+    const list = attempts.slice().reverse();
+    const values = list.map(time);
+    const valid = values.filter(Number.isFinite);
+    const { low, high } = histogram(valid);
+    const x = (i: number) => 3 + (234 * i) / Math.max(1, list.length - 1);
+    const y = (n: number) =>
+      6 + (high === low ? 31 : (62 * (high - n)) / (high - low));
+    // Full sessions can contain years of history. Bound the SVG work
+    // while keeping the first, last and extreme times at their true positions.
+    const minimum = values.indexOf(low),
+      maximum = values.indexOf(high),
+      latest = values.lastIndexOf(valid.at(-1)!);
+    const stride = Math.max(1, Math.ceil(list.length / 1200));
+    const lines = [1, 5, 12].map((n) =>
+      list.flatMap((a, i) => {
+        if (
+          i % stride &&
+          i !== list.length - 1 &&
+          i !== minimum &&
+          i !== maximum &&
+          i !== latest
+        )
+          return [];
+        const value =
+          n === 1
+            ? time(a)
+            : i >= n - 1
+              ? average(list.slice(i + 1 - n, i + 1), n === 5 ? 5 : 12)
+              : undefined;
+        return value !== undefined && Number.isFinite(value)
+          ? [[x(i), y(value), value]]
+          : [];
+      }),
+    );
+    return lines.map((points) => ({
+      points,
+      coords: points
+        .map(([x, y]) => x.toFixed(2) + "," + y.toFixed(2))
+        .join(" "),
+    }));
+  }, [attempts]);
+  const singles = lines[0].points;
   const inks = ["var(--accent)", "var(--accentEnd)", "var(--mint, #74debf)"];
   return (
     <a
@@ -102,16 +126,17 @@ function TrendGraph({ attempts, t }: { attempts: Attempt[]; t: Translate }) {
             key={v}
             d={"M0 " + v + "h240"}
             stroke="var(--line)"
+            vectorEffect="non-scaling-stroke"
             strokeDasharray="3 4"
           />
         ))}
         <polygon
           points={
-            lines[0][0][0] +
+            singles[0][0] +
             ",76 " +
-            lines[0].join(" ") +
+            lines[0].coords +
             " " +
-            lines[0].at(-1)![0] +
+            singles.at(-1)![0] +
             ",76"
           }
           fill={"url(#" + gradient + ")"}
@@ -120,32 +145,35 @@ function TrendGraph({ attempts, t }: { attempts: Attempt[]; t: Translate }) {
           <polyline
             vectorEffect="non-scaling-stroke"
             key={i}
-            points={l.join(" ")}
+            points={l.coords}
             fill="none"
             stroke={i ? inks[i] : "url(#" + gradient + "-line)"}
             strokeLinejoin="round"
             strokeWidth={i ? 2 : 1.45}
           />
         ))}
-        {list.map(
-          (a, i) =>
-            Number.isFinite(values[i]) && (
-              <circle
-                key={a.id}
-                cx={x(i)}
-                cy={y(values[i])}
-                fill="currentColor"
-                r={i === list.length - 1 ? 3 : 1.7}
-              >
-                <title>{format(values[i])}</title>
-              </circle>
-            ),
-        )}
+        {singles.map(([cx, cy, value], i, points) => {
+          const latest = i === points.length - 1;
+          if (!latest && points.length > 64) return null;
+          return (
+            <path
+              key={cx}
+              d={`M${cx} ${cy}h0.001`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={latest ? 5 : 3}
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            >
+              <title>{format(value)}</title>
+            </path>
+          );
+        })}
       </svg>
       <div className="plotLegend">
         {[t("Temps", "Times"), "Ao5", "Ao12"].map(
           (n, i) =>
-            lines[i].length > 1 && (
+            lines[i].points.length > 1 && (
               <span key={n} style={{ color: inks[i] }}>
                 {n}
               </span>

@@ -27,19 +27,28 @@ func localSite() http.Handler {
 	if err != nil {
 		panic(err)
 	}
+	account := accountHandler(&http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }})
 	handler := http.FileServer(http.FS(root))
 	index, err := fs.ReadFile(root, "index.html")
 	if err != nil {
 		panic(err)
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Host != address || (r.Method != "GET" && r.Method != "HEAD") {
+		if r.Host != address {
 			http.Error(w, "Forbidden", 403)
 			return
 		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+		if strings.HasPrefix(r.URL.Path, accountPrefix+"/") {
+			account(w, r)
+			return
+		}
+		if r.Method != "GET" && r.Method != "HEAD" {
+			http.Error(w, "Forbidden", 403)
+			return
+		}
 		if strings.HasSuffix(r.URL.Path, "/") || r.URL.Path == "/index.html" {
 			if r.URL.Path != "/" && r.URL.Path != "/index.html" {
 				http.NotFound(w, r)

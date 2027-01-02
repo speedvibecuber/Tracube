@@ -1,0 +1,1462 @@
+/* The dial owns its own row throughout a solve. Actions, changes in the
+   scramble and the net have independent space above and below it. */
+.app .desk .deskCore:has(.balanced) {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  justify-content: center;
+}
+.app[data-page="timer"] .home.desk .deskCore .midSlot.balanced {
+  display: grid;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  /* Reserve the header's mirror to keep the dial centred on the viewport.
+     The lower widgets may use that space. */
+  grid-template: minmax(0, 1fr) auto minmax(0, 1fr) var(--bar) / minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+}
+.deskNorth,
+.deskSouth {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  min-width: 0;
+}
+.deskNorth {
+  justify-content: flex-end;
+  padding-bottom: clamp(6px, 2.8svh, 36px);
+}
+.deskSouth {
+  margin-bottom: calc(-1 * var(--bar));
+  padding-top: clamp(8px, 1.75svh, 25px);
+}
+.app .desk .balanced .clockWidget {
+  inset: auto;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.app[data-smart="gan"] .home.desk:has(.balanced) .clockWidget .digits span {
+  font-size: min(
+    calc(12svh * var(--dial)),
+    calc(19vw * var(--dial)),
+    calc(var(--digit-fit, 140vw) / var(--places, 4))
+  );
+}
+.app .desk .clockWidget .digits span i {
+  display: inline-block;
+  transform: scale(0.81);
+  transform-origin: 50% 86%;
+}
+.app.running .desk .run .digits::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+}
+.app .balanced .afterSolve {
+  flex: none;
+  margin-top: 0;
+}
+.app .balanced .above {
+  max-width: 100%;
+  width: 100%;
+  min-height: 0;
+  margin-bottom: 0;
+}
+.app .balanced .above :is(.benchCube, .linkedStage) {
+  max-height: 100%;
+}
+.app .balanced .above .benchCube .cube {
+  max-height: 100%;
+  object-fit: contain;
+}
+.app .balanced .above .benchCube {
+  grid-template-rows: minmax(0, 1fr);
+}
+.app .balanced .above .widget {
+  min-height: 0;
+}
+.app .balanced .above .widget[data-widget="connected"]:not(:has(.liveCube)) {
+  flex: none;
+}
+.app .balanced .above .widget[data-mini="true"] {
+  min-height: 32px;
+}
+.app[data-smart] .desk:has(.balanced) .above:has(.liveCube) {
+  min-height: 62px;
+}
+.app[data-smart] .desk:has(.balanced) .above .liveCube {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.app[data-smart] .desk:has(.balanced) .above .linkedStage {
+  min-height: 0;
+}
+.app[data-smart] .desk:has(.balanced) .deskNorth {
+  padding-bottom: 6px;
+}
+.app .balanced .deskSouth .below:not(:empty) {
+  margin: clamp(4px, 1.3svh, 16px) 0 0;
+}
+.app .balanced .deskSouth .bottomSlot:not(:empty) {
+  margin-top: clamp(6px, 3.2svh, 34px);
+}
+.app .balanced .deskNorth .topSlot:not(:empty) {
+  margin: 0 0 min(1.7svh, 16px);
+}
+.app .balanced .deskNorth:has(.above:not(:empty)) {
+  padding-bottom: 5px;
+}
+.app .desk .balanced :is(.topSlot, .bottomSlot):not(:empty) {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  padding: 0;
+}
+.app
+  .home.desk
+  :is(.topSlot, .bottomSlot):has(.widget[data-widget="scramble"]) {
+  width: 100%;
+  max-width: 100%;
+}
+.app
+  .desk
+  :is(.topSlot, .bottomSlot):has(
+    .widget:is([data-widget="net"], [data-widget="cube"])
+  ) {
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.app
+  .desk
+  :is(.topSlot, .bottomSlot)
+  .widget:is([data-widget="net"], [data-widget="cube"]):not(
+    [data-mini="true"]
+  ) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  max-height: 100%;
+  min-height: 0;
+  padding: 0;
+  margin-block: 0;
+}
+.app .desk :is(.topSlot, .bottomSlot) .benchCube {
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  max-height: 100%;
+}
+.app
+  .desk
+  :is(.topSlot, .bottomSlot)
+  .benchCube
+  :is(.cubeNet, .cube, .puzzleView) {
+  display: block;
+  min-height: 0;
+  height: min(var(--panelHeight, calc(15svh * var(--scale))), 32svh);
+  max-height: 100%;
+  max-width: 100%;
+}
+.app .desk .backToMix {
+  top: auto;
+  bottom: 2px;
+  padding: 4px 7px;
+  border-radius: var(--edge);
+  background: color-mix(in srgb, var(--chrome) 94%, transparent);
+}
+.app .desk .above .backToMix {
+  right: 8%;
+}
+.app .desk .widget .tune,
+.app .desk :is(.deskNorth, .deskSouth, .below, .above),
+.app
+  :is(
+    .compactWidgets,
+    .tune,
+    .widgetChoice,
+    .widgetEditor .planPane,
+    .widgetEditor .inventory,
+    .widget .means,
+    .timeList,
+    .desk .scramble,
+    .desk .sequence
+  ) {
+  min-width: 0;
+  max-width: 100%;
+}
+.app
+  :is(
+    .desk aside,
+    .topSlot,
+    .bottomSlot,
+    .compactWidgets,
+    .widgetEditor .inventory,
+    .widgetEditor .planPane,
+    .timeList,
+    .desk .sequence
+  ) {
+  overflow-x: hidden;
+}
+.app .desk aside,
+.app .compactWidgets {
+  gap: clamp(10px, 1.55svh, 20px);
+}
+.app .widget {
+  --inset: clamp(11px, 1.05vw, 19px);
+  --control: 26px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.app
+  .widget:is(
+    [data-surface="true"],
+    [data-widget="scramble"],
+    [data-widget="means"]
+  ) {
+  container-type: inline-size;
+}
+/* Keep the selected width unless there is no longer room for the label
+   and controls. The original percentage survives a window resize. */
+.app
+  :is(.desk aside, .compactWidgets)
+  .widget:is(
+    [data-surface="true"],
+    [data-widget="connected"],
+    [data-widget="scramble"],
+    [data-widget="means"]
+  ) {
+  min-width: min(100%, max(168px, calc(148px * var(--scale))));
+}
+.app .widget[data-widget="connected"] .linkCube {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}
+.app .widget[data-widget="connected"] .liveTools {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.app .widget[data-mini="true"] {
+  width: 100%;
+}
+.app .widget[data-tuning="true"] {
+  overflow-anchor: none;
+}
+.app .widget[data-mini="false"] .fold,
+.app .widget .handle,
+.app .widget .mixTune {
+  width: var(--control);
+  height: var(--control);
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  top: 5px;
+  inset-inline: auto 4px;
+  position: absolute;
+  opacity: 0;
+  padding: 0;
+  color: var(--muted);
+  border-radius: var(--edge);
+  z-index: 2;
+  transition:
+    opacity 0.16s ease,
+    color 0.16s ease,
+    background-color 0.16s ease;
+}
+.app .widget .handle {
+  inset-inline: 4px auto;
+  cursor: grab;
+}
+.app .widget .mixTune {
+  inset-inline: auto 32px;
+}
+.app .widget .mixTune svg {
+  width: 15px;
+  height: 15px;
+}
+.app
+  .widget:is(:hover, :focus-within, [data-tuning="true"])
+  :is(.handle, .fold, .mixTune) {
+  opacity: 1;
+}
+.app
+  .widget
+  :is(.handle, .fold, .mixTune):is(
+    :hover,
+    :focus-visible,
+    [aria-expanded="true"]
+  ) {
+  color: var(--accent);
+  background: var(--soft);
+}
+.app
+  .widget[data-mini="false"]
+  .fold[aria-expanded="true"]:not(:hover, :focus-visible) {
+  background: none;
+  color: var(--muted);
+}
+.app .widget:not([data-flat="true"]) :is(.panelTitle, .dataTitle) {
+  position: relative;
+  margin-block: 0 12px;
+  min-height: 40px;
+  padding-block: 6px;
+  padding-right: 34px;
+  gap: 8px;
+  white-space: normal;
+}
+.app
+  .widget[data-surface="true"][data-flat="false"]
+  :is(.panelTitle, .dataTitle) {
+  padding-right: 36px;
+  min-height: 40px;
+  margin-bottom: var(--inset);
+}
+.app
+  .widget:is(:hover, :focus-within, [data-tuning="true"]):has(.handle)
+  :is(.panelTitle, .dataTitle)
+  > svg:first-child {
+  opacity: 0;
+}
+.app .widget :is(.panelTitle, .dataTitle) > svg {
+  flex: none;
+  transition: opacity 0.15s;
+}
+.app .widget .dataTitle .inlineTune {
+  min-width: 26px;
+  flex-shrink: 0;
+  margin: 0 -4px 0 auto;
+  padding: 4px;
+}
+.app .widget[data-mini="true"] .fold {
+  white-space: normal;
+  text-align: left;
+}
+.app .widget[data-mini="true"]:has(.handle) .fold {
+  padding-left: 32px;
+}
+.app .widget[data-mini="true"]:has(.handle) .fold > svg:first-child {
+  display: none;
+}
+.app .widget[data-flat="true"] :is(.dataTitle, .panelTitle) {
+  padding: 6px 33px 6px 10px;
+  min-height: 38px;
+  margin-bottom: 6px;
+}
+.app :is(.compactWidgets, .desk aside) .widget[data-widget="means"] .means {
+  padding-block: 27px 5px;
+}
+.app .compactWidgets .widget {
+  margin: 0 auto;
+}
+.app .compactWidgets .widget .fold {
+  opacity: 1;
+}
+.app .widget[data-widget="means"] .means {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.app .desk .below .widget[data-widget="means"] .means {
+  width: fit-content;
+  max-width: 100%;
+  gap: 6px 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 20px;
+}
+.app .desk .below .widget .means > div {
+  padding: 0 clamp(6px, 3cqw, 26px);
+  font: 500 clamp(11px, calc(12px * var(--scale)), 15px)/1.4 var(--ui);
+}
+.app .desk .below .widget .means > div b {
+  font: 560 clamp(14px, calc(17px * var(--scale)), 21px)/1.35 var(--numbers);
+  font-variant-numeric: tabular-nums;
+}
+.app .desk .below .means .bestLabel {
+  letter-spacing: 0.045em;
+}
+.app .desk .widget[data-widget="means"] .means b[data-empty="true"] {
+  color: var(--muted);
+}
+.app .widget[data-widget="scramble"]:not([data-mini="true"]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: var(--panelWidth);
+  max-width: 100%;
+  padding-inline: 0;
+  min-height: 0;
+  flex: 0 1 auto;
+}
+.app .deskNorth > .widget[data-widget="scramble"] {
+  flex-shrink: 0;
+  margin-bottom: clamp(8px, 1.5svh, 21px);
+}
+.app .deskNorth > .widget[data-widget="scramble"][data-fixed="true"] {
+  flex-basis: min(var(--panelHeight), 30svh);
+}
+.app .widget[data-widget="scramble"][data-fixed="true"] .scramble {
+  min-height: min(var(--panelHeight), 24svh);
+}
+.app
+  .deskNorth:has(.above:not(:empty))
+  > .widget[data-widget="scramble"][data-fixed="true"] {
+  flex-basis: auto;
+}
+.app
+  .deskNorth:has(.above:not(:empty))
+  > .widget[data-widget="scramble"][data-fixed="true"]
+  .scramble {
+  min-height: min(var(--panelHeight), 14svh);
+}
+.app .deskNorth > .widget[data-widget="scramble"] .sequence {
+  max-height: min(21svh, 200px);
+}
+.app
+  .deskNorth:has(.above:not(:empty))
+  > .widget[data-widget="scramble"]
+  .sequence {
+  max-height: 16svh;
+}
+.app .home.desk .widget .scramble,
+.app .compactWidgets .widget .scramble {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  position: static;
+  transform: none;
+  gap: clamp(4px, 1.1svh, 14px);
+}
+.app
+  .widget[data-widget="scramble"][data-mini="false"]
+  :is(.handle, .fold, .mixTune) {
+  top: auto;
+  bottom: 2px;
+}
+.app .widget .moveTrack {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+}
+.app .widget .sequence .moveTrack {
+  font: 500 calc(clamp(16px, 2.95cqw, 28px) * var(--scale))/1.55 Mono;
+  font-variant-ligatures: none;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.app .widget .sequence[data-long="true"] .moveTrack {
+  font-size: calc(clamp(13px, 2.05cqw, 18px) * var(--scale));
+}
+.app
+  .widget[data-widget="scramble"]
+  .sequence
+  :is(.moveTrack button, .moveTrack mark) {
+  font: inherit;
+  letter-spacing: inherit;
+}
+.app .widget[data-widget="scramble"] .sequence .moveTrack button {
+  padding: 0 0.075em;
+  color: inherit;
+  line-height: 1.28;
+}
+.app
+  .widget[data-widget="scramble"]
+  .sequence
+  .moveTrack
+  button:is(:hover, [aria-pressed="true"]) {
+  color: var(--accent);
+}
+.app .widget[data-widget="scramble"] .mixActions {
+  flex-wrap: wrap;
+}
+.app[data-sky="personal"] .deskCore .widget .sequence .moveTrack button {
+  text-shadow:
+    0 1px 3px var(--chrome),
+    0 0 7px var(--chrome);
+}
+.app[data-sky="personal"] .deskNorth .widget .mixActions button:not(:hover) {
+  color: var(--ink);
+  opacity: 0.86;
+}
+.app .widget .scramble .sequence {
+  min-width: 0;
+  max-width: 100%;
+  max-height: min(27svh, 260px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.app .widget .scramble .sequence[data-long="true"] {
+  scrollbar-width: thin;
+}
+.app
+  :is(aside, .compactWidgets)
+  .widget[data-widget="scramble"]:not([data-mini="true"]) {
+  padding: 15px 10px 34px;
+  min-height: fit-content;
+  border: 1px solid var(--line);
+  border-radius: var(--panel-edge);
+  background: var(--pane, var(--base));
+}
+.app .widget[data-widget="scramble"][data-tuning="true"] .mixTune {
+  opacity: 1;
+}
+.app .widget[data-widget="scramble"] .tune {
+  width: min(480px, 100%);
+  margin: 0 auto 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  max-height: min(25svh, 240px);
+}
+.app .widget[data-widget="scramble"][data-tuning="true"] {
+  max-height: 100%;
+}
+.app .deskNorth .widget[data-widget="scramble"][data-tuning="true"] {
+  flex: 1 1 0;
+  justify-content: flex-end;
+}
+.app .deskNorth .widget[data-widget="scramble"][data-tuning="true"] .scramble {
+  flex-shrink: 0;
+}
+@container (min-width:450px) {
+  .app .widget[data-widget="scramble"] .tune fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 16px;
+  }
+  .app .widget[data-widget="scramble"] .tune fieldset .swatches {
+    gap: 8px;
+    justify-content: flex-end;
+  }
+}
+.app .widget[data-widget="scramble"] .tune fieldset {
+  margin-bottom: 0;
+}
+.app[data-glass="true"] .widget[data-widget="scramble"] .tune fieldset,
+.app[data-glass="true"][data-sky="personal"] .deskNorth > .widget .mixActions {
+  background: var(--pane);
+  backdrop-filter: var(--frost);
+  border-radius: var(--panel-edge);
+}
+.app[data-sky="personal"]
+  .deskCore
+  :is(.moveTrack, .digits, .means, .caseContext) {
+  text-shadow: 0 1px 5px var(--chrome);
+}
+.app[data-sky="personal"] .deskNorth > .widget .mixActions {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: 5px;
+}
+.app .sampleMix {
+  font: 550 12px/1.6 Mono;
+  text-align: center;
+  color: var(--ink);
+}
+/* One compact editor for the gallery and the live dashboard. */
+.app :is(.widget, .widgetEditor) .tune fieldset {
+  margin: 0 0 var(--inset, 10px);
+  padding: clamp(11px, 4cqw, 15px);
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--panel-edge);
+  background: var(--quiet);
+  min-width: 0;
+  width: 100%;
+}
+.app .widget .tune {
+  margin: 0;
+}
+.app .widgetEditor .arrange {
+  container-type: inline-size;
+}
+.app .widgetEditor .mapDesk {
+  --side: max(88px, var(--rail-share));
+  grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+}
+@container (max-width:350px) {
+  .app .widgetEditor .mapDesk {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app .widgetEditor .mapCenter {
+    grid-column: 1/-1;
+    order: -1;
+  }
+}
+.app .widgetEditor .planPane {
+  padding: clamp(12px, 1.35vw, 22px);
+  border-radius: var(--panel-edge);
+}
+.app .screen .widgetEditor .galleryIntro {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--panel-edge);
+}
+.app[data-glass="true"] .screen .widgetEditor .galleryIntro {
+  background: color-mix(in srgb, var(--chrome) 82%, transparent);
+  backdrop-filter: var(--frost);
+}
+.app[data-glass="true"]
+  .screen
+  .widgetEditor
+  :is(.presets, .mapDesk, .widgetSample) {
+  background: var(--quiet);
+}
+.app .widgetEditor .mapTime {
+  margin: 0;
+  order: 2;
+  border-radius: var(--edge);
+  font-size: clamp(19px, 2.4vw, 36px);
+}
+.app .widgetEditor [data-member="scramble"] {
+  order: -1;
+}
+.app .widgetEditor [data-member="means"] {
+  order: 3;
+}
+.app .widgetEditor .addHere {
+  order: 4;
+}
+.app .widgetEditor .zoneHead,
+.app .widgetEditor .zoneStack button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.app .widgetEditor .mapZone .mapAlign button {
+  padding: 3px;
+  min-width: 0;
+}
+.app .widgetEditor .widgetChoice .widgetCaption {
+  min-width: 0;
+}
+.app .widgetEditor .widgetChoice[data-enabled="true"] {
+  border-left: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.app[data-glass="false"]
+  .widget[data-surface="true"][data-flat="false"]:not([data-mini="true"]) {
+  backdrop-filter: none;
+}
+
+.app :is(.widget, .widgetEditor) .tune label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink);
+  text-align: left;
+  min-width: 0;
+}
+.app :is(.widget, .widgetEditor) .tune :is(input, select) {
+  flex: 0 1 46%;
+  max-width: 148px;
+  min-width: min(100%, 74px);
+  padding: 6px 8px;
+  height: 33px;
+  font: 500 12px var(--ui);
+  margin: 0;
+  color: var(--ink);
+  background-color: color-mix(in srgb, var(--field) 67%, transparent);
+  border: 1px solid var(--frame);
+  border-radius: var(--edge);
+}
+.app :is(.widget, .widgetEditor) .tune .swatches {
+  padding: 5px 3px 4px;
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 3.8cqw, 12px);
+  flex-wrap: wrap;
+}
+.app :is(.widget, .widgetEditor) .tune .swatches button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 4px;
+  background: var(--line);
+  color: var(--ink);
+  min-width: 0;
+  min-height: 0;
+  width: clamp(16px, 8cqw, 21px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.app .tune .swatches button[aria-pressed="true"] {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.app .tune .swatches button svg {
+  width: 13px;
+  height: 13px;
+}
+html[data-motion="true"] .app dialog.eye[open] {
+  animation: revealInk 0.24s var(--ease);
+}
+@keyframes revealInk {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes openSettings {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+[data-motion="true"] .app .tune[open] fieldset,
+[data-motion="true"] .app .widget .tune,
+[data-motion="true"] .app .afterSolve,
+[data-motion="true"] .app .widgetChoice .widgetControls {
+  animation: openSettings 0.22s var(--ease);
+}
+[data-motion="true"] .app .widget .tune fieldset {
+  animation: none;
+}
+[data-motion="true"] .app .widget .inlineTune svg,
+[data-motion="true"] .app .widget .mixTune svg {
+  transition: transform 0.23s var(--ease);
+}
+[data-motion="true"] .app .widget [data-tuning="true"] svg,
+[data-motion="true"] .app .widget .inlineTune[aria-pressed="true"] svg,
+[data-motion="true"] .app .widget .mixTune[aria-expanded="true"] svg {
+  transform: scale(0.91);
+}
+/* Opacity on a whole rail would isolate the backdrop of its children. */
+html[data-motion="true"] .app[data-glass="true"] .desk aside {
+  opacity: 1;
+  transition: visibility 0.2s;
+}
+html[data-motion="true"]
+  .app[data-glass="true"][data-inspection="true"]
+  .desk
+  aside {
+  opacity: 1 !important;
+}
+html[data-motion="true"] .app[data-glass="true"] .desk aside > .widget,
+html[data-motion="true"] .app .desk .widget[data-widget="scramble"] {
+  transition:
+    opacity 0.2s var(--ease),
+    visibility 0.2s;
+}
+.app .desk aside[inert] > .widget,
+.app[data-inspection="true"] .desk aside > .widget {
+  opacity: 0;
+}
+.app[data-inspection="true"] .desk .widget[data-widget="scramble"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+/* A single stroke, tied to the time, outside the layout. */
+.record {
+  pointer-events: none;
+  position: absolute;
+  inset: auto 0 1px;
+  width: min(28%, 172px);
+  height: 2px;
+  margin: auto;
+}
+.record .pbStroke {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--spectrum);
+  border-radius: 1px;
+}
+.record .pbStroke[data-animate="true"] {
+  animation: personalBest 1.65s cubic-bezier(0.16, 0.8, 0.2, 1) both;
+}
+@keyframes personalBest {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  25%,
+  56% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(0.68);
+    opacity: 0;
+  }
+}
+/* The header remains compact, the numbers take the available height. */
+.app
+  .desk
+  aside
+  .widget[data-widget="stats"]:not([data-mini="true"], [data-tuning="true"]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  max-height: clamp(215px, 32svh, 352px);
+}
+.app .widget[data-widget="stats"] table {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+  color: var(--ink);
+  text-align: right;
+  font: 500 calc(clamp(12px, 5.3cqw, 16px) * var(--scale))/1.4 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.app .widget[data-widget="stats"] :is(th, td) {
+  padding: 0.42em 0;
+  overflow-wrap: anywhere;
+}
+.app .widget[data-widget="stats"] thead th {
+  font-size: 0.84em;
+  font-weight: 500;
+  padding-bottom: 0.8em;
+}
+.app .widget[data-widget="stats"] thead {
+  border-color: var(--line);
+}
+.app .widget[data-widget="stats"] th:first-child {
+  width: auto;
+  text-align: left;
+}
+.app .widget[data-widget="stats"] tbody tr + tr {
+  border-top: 1px solid var(--quiet);
+}
+.app .widget[data-widget="stats"] td {
+  font-weight: 550;
+  font-size: 1em;
+}
+.app .widget[data-widget="stats"][data-fixed="true"]:not([data-mini="true"]) {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  max-height: none;
+}
+.app .widget[data-widget="stats"] :is(thead, tbody) {
+  display: grid;
+  align-items: stretch;
+}
+.app .widget[data-widget="stats"] tbody {
+  flex: 1 0 auto;
+  grid-auto-rows: 1fr;
+}
+.app .widget[data-widget="stats"] tr {
+  display: grid;
+  grid-template-columns: 26% 37% 37%;
+  align-items: center;
+}
+.app .desk aside .widget[data-widget="stats"][data-fixed="true"] {
+  flex: 0 0 auto;
+  max-height: none;
+}
+.app .widget[data-fixed="true"] :is(.meters, .miniMetrics) {
+  flex: 1;
+  align-content: space-evenly;
+}
+.app .widget[data-fixed="true"]:has(.meters, .miniMetrics) {
+  display: flex;
+  flex-direction: column;
+}
+.app .widget .seriesPlot {
+  min-width: 0;
+}
+.app .widget .seriesPlot svg {
+  display: block;
+  width: 100%;
+  height: clamp(84px, 42cqw, 164px);
+  max-height: none;
+  overflow: hidden;
+}
+.app .desk .seriesPlot .plotLegend {
+  font: 500 clamp(10px, 4.2cqw, 13px)/1.4 var(--ui);
+}
+.app .widget[data-widget="trend"] .seriesPlot .plotLegend {
+  gap: 6px 12px;
+}
+.app .widget[data-widget="trend"][data-fixed="true"] .seriesPlot svg {
+  height: clamp(62px, calc(var(--panelHeight) - 100px), 43svh);
+}
+.app .widget .recentRow {
+  font-size: clamp(11px, calc(4.85cqw * var(--scale)), 15px);
+}
+.app .widget .timeList {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.app .widget .miniMetrics > *,
+.app .widget .dayInfo > * {
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  padding: 8px 3px;
+}
+.app .widget .progressLine {
+  row-gap: 7px;
+}
+.app .widget .meters,
+.app .widget .dayInfo {
+  min-width: 0;
+}
+.app .desk aside .widget[data-flat="false"] .dataTitle {
+  line-height: 1.35;
+}
+.app .widget[data-widget="recent"] .emptyTimes {
+  min-height: clamp(66px, 10svh, 104px);
+  padding: 10px 0;
+}
+.app .widget .emptyTimes button {
+  white-space: normal;
+}
+.app :is(.desk, .compactWidgets) .widget .panelTitle {
+  white-space: normal;
+}
+.app
+  .widget[data-flat="false"]:is([data-widget="splits"], [data-widget="recent"])
+  .panelTitle {
+  padding-right: 34px;
+}
+.app .widget .panelTitle > .lucide-chevron-right {
+  transition: translate 0.18s ease;
+}
+.app .widget .panelTitle:hover > .lucide-chevron-right {
+  translate: 2px 0;
+}
+.app .widget :is(.dataTitle, .panelTitle) > .lucide:first-child {
+  flex-shrink: 0;
+}
+.app .widget[data-widget="scramble"] .mixActions button {
+  min-width: 28px;
+}
+.app :is(.topSlot, .bottomSlot) .widget > .backToMix {
+  bottom: 2px;
+}
+.app .widget .recap + small {
+  overflow-wrap: anywhere;
+}
+.app .desk .widget .tune .swatches {
+  margin-inline: 0;
+}
+.app .desk aside .widget .timeList {
+  scroll-snap-type: y proximity;
+}
+.app .desk .widget .timeList button {
+  scroll-snap-align: start;
+}
+.app .desk .widget .tune button {
+  transition:
+    background-color 0.18s,
+    outline-color 0.18s;
+}
+@container (max-width:205px) {
+  .app .widget :is(.dataTitle, .panelTitle) {
+    gap: 5px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .app .widget :is(.dataTitle, .panelTitle) > svg:first-child {
+    display: none;
+  }
+  .app
+    .widget[data-surface="true"][data-flat="false"]
+    :is(.dataTitle, .panelTitle) {
+    padding-inline: 26px 28px;
+  }
+  .app .widget .miniMetrics,
+  .app .widget .dayInfo {
+    grid-template-columns: 1fr;
+  }
+  .app .widget .recentRow {
+    grid-template-columns: minmax(0, 0.52fr) repeat(2, minmax(0, 1.3fr));
+  }
+  .app .widget .recentRow span:nth-child(4) {
+    display: none;
+  }
+  .app .widget .tune label {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .app .widget .tune :is(input, select) {
+    width: 100%;
+    flex-basis: auto;
+    max-width: none;
+  }
+  .app .widget .tune .swatches {
+    gap: 10px;
+  }
+  .app .widget[data-widget="stats"] table {
+    font-size: clamp(10px, 6cqw, 12px);
+  }
+}
+@container (max-width:144px) {
+  .app .widget[data-widget="stats"] tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .app .widget[data-widget="stats"] tr th:first-child {
+    grid-column: span 2;
+  }
+  .app .widget[data-widget="stats"] tr :nth-child(2) {
+    text-align: left;
+  }
+  .app .widget .recentRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+  .app .widget .recentRow span:nth-child(3) {
+    display: none;
+  }
+  .app .widget .dataTitle,
+  .app .widget .panelTitle {
+    flex-wrap: wrap;
+  }
+}
+@container (max-width:288px) {
+  .app .widget[data-widget="scramble"] .mixActions {
+    padding-bottom: 26px;
+  }
+  .app .widget[data-widget="scramble"][data-lane="left"] .mixActions,
+  .app .widget[data-widget="scramble"][data-lane="right"] .mixActions {
+    padding-bottom: 0;
+  }
+  .app .desk .below .widget .means > div {
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+  .app .desk .below .widget .means > div b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 620px) {
+  .app .desk .below .widget[data-widget="means"] .means {
+    padding-inline: 8px;
+  }
+  .app .desk .widget[data-widget="scramble"] .sequence .moveTrack {
+    font-size: calc(15px * var(--scale));
+  }
+  .app
+    .desk
+    .widget[data-widget="scramble"]
+    .sequence[data-long="true"]
+    .moveTrack {
+    font-size: calc(12px * var(--scale));
+  }
+  .app .widget[data-widget="scramble"] .mixActions {
+    gap: 0;
+  }
+  .app .widget .tune .swatches {
+    gap: 9px;
+  }
+}
+@media (max-height: 620px) {
+  .deskNorth,
+  .deskSouth {
+    padding-block: 3px;
+  }
+  .app .deskNorth > .widget[data-widget="scramble"] {
+    margin-bottom: 4px;
+  }
+  .app .desk .balanced .deskNorth:has(.above:not(:empty)) {
+    padding-bottom: 3px;
+  }
+  .app .desk .widget[data-widget="scramble"] .sequence .moveTrack {
+    font-size: calc(13px * var(--scale));
+    line-height: 1.36;
+  }
+  .app .desk .widget .scramble {
+    gap: 3px;
+  }
+  .app .desk .widget .mixActions button {
+    height: 24px;
+  }
+  .app .balanced .deskSouth .below:not(:empty) {
+    margin-top: 4px;
+  }
+  .app .balanced .deskSouth .bottomSlot:not(:empty) {
+    margin-top: 6px;
+  }
+}
+@media (max-height: 500px) {
+  .app .balanced .above:has(.benchCube) .widget:has(.linkCube) {
+    position: absolute;
+    right: 0;
+    top: 15%;
+    width: 30%;
+  }
+  .app .balanced .above:has(.benchCube) {
+    position: relative;
+  }
+  .app .balanced .above:has(.benchCube) .widget:has(.linkCube) button {
+    white-space: normal;
+  }
+  .app .desk .balanced .deskNorth:has(.above:not(:empty)) > .widget .scramble {
+    gap: 0;
+  }
+  .app .desk .balanced .deskSouth .means > div {
+    flex-direction: row;
+    font-size: 11px;
+  }
+  .app .desk .balanced .deskSouth .means > div b {
+    font-size: 12px;
+  }
+}
+@media (hover: none) {
+  .app .widget .mixTune {
+    opacity: 1;
+  }
+  .app .widget .fold {
+    opacity: 0.85;
+  }
+}
+/* Settings keep section jump targets and share a single vertical scroll area. */
+.app[data-page] .preferencesPage {
+  width: min(1250px, 100% - 2 * var(--pad));
+  max-width: none;
+  grid-template-columns: clamp(168px, 15vw, 218px) minmax(0, 1fr);
+}
+.app .preferencesPage .stack.preferences {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(15px, 2.1vw, 30px);
+  gap: clamp(20px, 3svh, 36px);
+  overflow-x: hidden;
+  scroll-padding-top: 18px;
+  container-type: inline-size;
+}
+.app .preferences .prefGroup,
+.app .preferences .shortcuts {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px clamp(20px, 4.5cqw, 58px);
+  width: 100%;
+}
+.app .preferences .prefGroup + .prefGroup {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.app .preferences .prefGroup > * {
+  min-width: 0;
+}
+.app .preferencesPage .preferences .prefGroup h3,
+.app
+  .preferences
+  .prefGroup
+  > :is(
+    .shortcuts,
+    .mediaPicker,
+    .syncPhone,
+    small,
+    .choices,
+    .windowsDownload
+  ) {
+  grid-column: 1/-1;
+}
+.app .preferencesPage .preferences .prefGroup h3 {
+  font: 600 17px/1.45 var(--ui);
+  letter-spacing: -0.03em;
+  padding: 0;
+  border: none;
+  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.app .preferences .prefGroup label,
+.app .preferences .prefGroup .accentLine {
+  line-height: 1.45;
+  font-size: clamp(13px, 1.48cqw, 14px);
+  min-height: 38px;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+.app .preferences .prefGroup .accentLine {
+  display: flex;
+  align-items: center;
+}
+.app .preferencesPage .preferences .prefGroup .accentLine select {
+  margin-left: auto;
+}
+.app .preferencesPage .preferences .prefGroup label > select,
+.app .preferencesPage .preferences .accentLine select,
+.app .preferencesPage .preferences .prefGroup input[type="range"] {
+  margin: 0;
+  min-width: 0;
+  max-width: 60%;
+  width: 54%;
+  min-height: 36px;
+  padding: 6px 10px;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.app .preferencesPage .preferences .prefGroup input[type="range"] {
+  height: 22px;
+  padding-inline: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.app .prefGroup .accentSwatch {
+  display: block;
+  height: 24px;
+  width: 24px;
+  flex-shrink: 0;
+  position: relative;
+  border-radius: 5px;
+  background: var(--spectrum);
+  border: 1px solid var(--frame);
+}
+.app .preferences .accentSwatch input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+}
+.accentSwatch:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.app .preferences .prefGroup button:not(.shortcuts button) {
+  background: var(--quiet);
+  border: 1px solid var(--line);
+  border-radius: var(--edge);
+  font-weight: 510;
+  padding: 8px 12px;
+  min-height: 38px;
+  white-space: normal;
+}
+.app .preferences .prefGroup :is(button, .upload):hover {
+  color: var(--accent);
+  background: var(--soft);
+}
+.app .preferences .prefGroup button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--accent);
+}
+.app .preferences .prefGroup > button {
+  justify-content: flex-start;
+  gap: 10px;
+  align-self: center;
+}
+.app .preferences .prefGroup .holdSetting {
+  grid-row: span 2;
+}
+.app .preferencesPage .holdSetting small {
+  display: block;
+  max-width: 48ch;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.app .preferences .prefGroup input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  display: grid;
+  align-items: center;
+  height: 21px;
+  width: 36px;
+  margin: 0;
+  background: color-mix(in srgb, var(--ink) 17%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 3px;
+  cursor: pointer;
+}
+.app .preferences .prefGroup input[type="checkbox"]::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 0.2s var(--ease);
+}
+.app .preferences .prefGroup input[type="checkbox"]:checked {
+  background: var(--spectrum);
+}
+.app .preferences .prefGroup input[type="checkbox"]:checked::before {
+  transform: translateX(15px);
+  background: var(--chrome);
+}
+.app .preferences .shortcuts {
+  gap: 6px clamp(20px, 4.5cqw, 58px);
+}
+.app .preferences .shortcuts button {
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+  background: var(--quiet);
+}
+.app .preferences .shortcuts button[aria-pressed="true"] {
+  background: var(--soft);
+}
+.app .preferences .shortcuts button:last-child {
+  color: var(--accent);
+}
+@container (max-width:740px) {
+  .app .preferences .prefGroup,
+  .app .preferences .shortcuts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .preferences .prefGroup .holdSetting {
+    grid-row: auto;
+  }
+  .app .preferences .prefGroup label,
+  .app .preferences .prefGroup .accentLine {
+    font-size: 13px;
+  }
+  .app .preferences .prefGroup .accentLine {
+    gap: 5px;
+  }
+  .app .preferences .prefGroup .accentSwatch {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 820px) {
+  .app[data-page] .preferencesPage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .app .preferencesPage .stack.preferences {
+    padding: 14px;
+    gap: 18px;
+  }
+  .app .preferences .prefGroup {
+    gap: 8px;
+  }
+  .app .preferences .prefGroup label {
+    flex-wrap: wrap;
+  }
+  .app .preferences .prefGroup button {
+    font-size: 13px;
+  }
+  .app .preferences .prefGroup .choices {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+.app .toast {
+  max-width: min(94vw, 560px);
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: var(--panel-edge);
+}
+.app .toast button {
+  padding: 6px 8px;
+  text-decoration: none;
+  font-weight: 580;
+}
+.app .toast button:hover {
+  background: var(--soft);
+}
+.app[data-glass="true"] .academySplit .lessons section > div > button {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.app .academySplit .lessons section > div > button:hover {
+  background: var(--soft);
+  border-color: var(--rim);
+}
+.app
+  .academySplit[data-lab="false"]
+  .lessons
+  > section
+  > div:where(:not(.studyQueue):not(:has(.caseImage))) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+}
+.app
+  .academySplit[data-lab="false"]
+  .lessons
+  > section
+  > div:not(.studyQueue):not(:has(.caseImage))
+  > button {
+  justify-content: flex-start;
+  align-items: center;
+  text-align: left;
+  min-width: 0;
+  white-space: normal;
+  padding: 10px 12px;
+  line-height: 1.35;
+}
+.app .academySplit .lessons > section {
+  container-type: inline-size;
+}
+.app
+  .academySplit[data-lab="false"]
+  .lessons
+  > section:has(> div:only-of-type) {
+  display: flex;
+  flex-direction: column;
+}
+.app .academySplit[data-lab="false"] .lessons > section > div:only-of-type {
+  flex: 1;
+}
+.app
+  .academySplit[data-lab="false"]
+  .lessons
+  > section
+  > div:only-of-type
+  > button {
+  height: 100%;
+}
+@container (min-width:410px) {
+  .app
+    .academySplit[data-lab="false"]
+    .lessons
+    section
+    > div[data-lessons="inspection"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app
+    .academySplit[data-lab="false"]
+    .lessons
+    section
+    > div[data-lessons="pllRead"]:has(> button:nth-child(7)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .app
+    .academySplit
+    .lessons
+    section
+    > div[data-lessons="pllRead"]:has(> button:nth-child(7))
+    button:is(:nth-child(-n + 2), :last-child) {
+    grid-column: span 2;
+  }
+}
+.app .academySplit .lessons h2 {
+  margin-bottom: 14px;
+}
+.app .academySplit .lessons section button .glyph {
+  flex: none;
+}
+.app[data-glass="false"] :is(.accountPanel, .statCard) {
+  backdrop-filter: none;
+  background: var(--base);
+}
+html[data-motion="false"] .app *::before,
+html[data-motion="false"] .app *::after {
+  animation: none !important;
+  transition: none !important;
+}

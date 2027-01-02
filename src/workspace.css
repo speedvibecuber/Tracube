@@ -38,8 +38,7 @@
 .app[data-digits="sora"]
   .deskCore:not(:has(.above [data-mini="false"]))
   .digits
-  span,
-.app[data-digits="sora"].running .home.desk .digits span {
+  span {
   font-size: min(19svh, 14vw, calc(93vw / var(--places, 4)));
 }
 .app[data-page] {
@@ -449,8 +448,7 @@
   flex-shrink: 0;
 }
 @media (max-width: 960px) {
-  .app[data-digits="sora"] .home.desk .digits span,
-  .app[data-digits="sora"].running .home.desk .digits span {
+  .app[data-digits="sora"] .home.desk .digits span {
     font-size: min(13svh, 22vw, calc(125vw / var(--places, 4)));
   }
   .app .catalog,

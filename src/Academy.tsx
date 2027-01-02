@@ -621,7 +621,7 @@ export function Academy({
                     !!set.length && (
                       <section key={i}>
                         <h2>{sectionsText[i]}</h2>
-                        <div>
+                        <div data-lessons={set[0]}>
                           {set.map((id) => (
                             <button
                               key={id}

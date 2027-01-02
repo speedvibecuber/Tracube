@@ -11,7 +11,8 @@ export type Panel =
   | "distribution"
   | "summary"
   | "ladder"
-  | "last";
+  | "last"
+  | "scramble";
 export type Lane = "left" | "center" | "right" | "top" | "bottom";
 export type Widget = {
   id: Panel;
@@ -65,6 +66,7 @@ const defaults: [Panel, Lane][] = [
   ["summary", "right"],
   ["ladder", "right"],
   ["last", "left"],
+  ["scramble", "center"],
 ];
 
 export function preview(id: Panel) {
@@ -78,6 +80,7 @@ export function canPlace(id: Panel, lane: Lane, items: Widget[] = []) {
     lane === "right" ||
     (lane === "center" &&
       (id === "means" ||
+        id === "scramble" ||
         id === "connected" ||
         (preview(id) &&
           !items.some(
@@ -139,10 +142,11 @@ export function layout(mode: Preset, saved?: Widget[]): Widget[] {
         visible:
           typeof item?.visible === "boolean"
             ? item.visible
-            : mode === "simple"
-              ? id === "means"
-              : ["means", "recent", "net", "stats", "trend"].includes(id) ||
-                (["goals", "splits"].includes(id) && !order.length),
+            : id === "scramble" ||
+              (mode === "simple"
+                ? id === "means"
+                : ["means", "recent", "net", "stats", "trend"].includes(id) ||
+                  (["goals", "splits"].includes(id) && !order.length)),
         accent:
           typeof item?.accent === "string" &&
           /^#[a-f0-9]{6}$/i.test(item.accent)
@@ -210,7 +214,7 @@ export function readLayouts(): Layouts {
 }
 
 // Drop before another widget or append to a lane. The central positions
-// above and below the timer remain reserved for the cube and averages.
+// keep the scramble, cube and averages separate.
 export function move(items: Widget[], id: Panel, lane: Lane, before?: Panel) {
   const item = items.find((w) => w.id === id);
   if (!item || item.pinned || !canPlace(id, lane, items) || before === id)

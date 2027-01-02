@@ -78,7 +78,7 @@ test("gallery previews, visibility, model and correctly unfolded side rows", asy
   await p.goto("./");
   await button(p, "Widgets").click();
   const editor = p.locator(".widgetEditor");
-  await expect(editor.locator(".widgetSample")).toHaveCount(13);
+  await expect(editor.locator(".widgetSample")).toHaveCount(14);
   const activated = editor.locator("[data-panel=splits]");
   await expect(activated.getByRole("checkbox")).toBeChecked();
   await activated
